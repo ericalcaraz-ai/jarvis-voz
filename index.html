@@ -83,9 +83,9 @@
   .aviso{margin:0;border:1px solid var(--linea);border-radius:12px;background:var(--panel);
     padding:12px 14px;font-size:14.5px;color:var(--cobre);line-height:1.45}
   .nota{margin:0;font-size:13px;color:var(--gris);text-align:center;line-height:1.5}
-  input{width:100%;border:1px solid var(--linea);border-radius:12px;padding:14px;
+  input,select{width:100%;border:1px solid var(--linea);border-radius:12px;padding:14px;
     background:var(--panel);color:var(--tinta);font:400 17px inherit}
-  input:focus{outline:2px solid var(--verde)}
+  input:focus,select:focus{outline:2px solid var(--verde)}
 </style>
 </head>
 <body>
@@ -117,6 +117,8 @@
     <div style="height:8px"></div>
     <input id="token" type="text" placeholder="palabra de paso" autocomplete="off">
     <div style="height:8px"></div>
+    <select id="voces" aria-label="Voz"><option value="">La mejor de hombre que haya</option></select>
+    <div style="height:8px"></div>
     <button class="btn2" type="submit" style="width:100%">Guardar</button>
   </form>
 
@@ -137,10 +139,10 @@
   /* La dirección de fábrica se guarda aparte: si alguna vez se guarda el formulario con el campo
      vacío, se vuelve a ésta en vez de quedarse sin dirección (pasó el 1-12-2026). */
   var URL_DEFECTO = 'https://script.google.com/macros/s/AKfycbz23juofq9Na6uufvOp0GcMVTpZnfTOMRwlOC4H90BoH4U9IIjH-Q1fFf7ePyFn3S_9bw/exec';
-  var CFG = { url: URL_DEFECTO, token: '' };
+  var CFG = { url: URL_DEFECTO, token: '', voz: '' };
   try {
     var g = JSON.parse(localStorage.getItem('jarvis_voz_cfg') || 'null');
-    if (g) { CFG.url = g.url || CFG.url; CFG.token = g.token || ''; }
+    if (g) { CFG.url = g.url || CFG.url; CFG.token = g.token || ''; CFG.voz = g.voz || ''; }
   } catch (e) {}
 
   /* Guarda y COMPRUEBA que se ha guardado de verdad. Algunos navegadores (modo incógnito, o con
@@ -158,6 +160,7 @@
   $('ajustes').onclick = function () {
     $('config').hidden = !$('config').hidden;
     $('url').value = CFG.url; $('token').value = CFG.token;
+    pintaVoces();
   };
   $('config').onsubmit = function (ev) {
     ev.preventDefault();
@@ -165,6 +168,8 @@
        tiene que escribir Eric es la palabra de paso. */
     CFG.url = $('url').value.trim() || URL_DEFECTO;
     CFG.token = $('token').value.trim();
+    CFG.voz = $('voces') ? $('voces').value : '';
+    buscaVoz();
     var quedaGuardado = guardaCfg();
     $('config').hidden = true;
     pintaLuz();
@@ -214,6 +219,9 @@
   var orbe = $('orbe'), o = orbe.getContext('2d');
   var TONO = { listo:'#8FA862', oyendo:'#D89A64', pensando:'#C8DD9C', hablando:'#8FA862' };
   var modo = 'listo', t = 0, energia = 0;
+  /* El sorteo de siempre: para el mismo numero da el mismo resultado, pero sin orden
+     aparente. Asi cada destello tiene su sitio y su tamano propios y no cambian al recargar. */
+  function sorteo(x) { var n = Math.sin(x * 12.9898) * 43758.5453; return n - Math.floor(n); }
   function tinte(hex, a) {
     var n = parseInt(hex.slice(1), 16);
     return 'rgba(' + ((n>>16)&255) + ',' + ((n>>8)&255) + ',' + (n&255) + ',' + a + ')';
@@ -231,35 +239,38 @@
     halo.addColorStop(0, tinte(C, 0.16 + E*0.26));
     halo.addColorStop(1, 'rgba(0,0,0,0)');
     o.fillStyle = halo; o.beginPath(); o.arc(cx,cx,R*1.7,0,TAU); o.fill();
-    /* LOS DESTELLOS. Eric, 1-12-2026: "no me gusta el aspecto de los círculos de alrededor de la
-       bola verde, quiero que sean como destellos separados entre sí, no círculos deformes".
-       Así que no hay anillos: son rayos sueltos, cada uno con su sitio y su hueco al lado. Cada
-       uno tiene su propio vaivén, así que crecen y menguan a destiempo y nunca forman una
-       figura cerrada. Con voz se alargan y brillan; en silencio se quedan cortos y quietos. */
-    var N = 30, hueco = R * 0.30;              // menos destellos y mas separados de la bola
+    /* LOS DESTELLOS. Eric, 1-12-2026: primero "que sean como destellos separados entre si, no
+       circulos deformes"; y despues "asi son iguales y regulares, destellos de diferentes
+       tamanos". Lo que los hacia parecer la esfera de un reloj era que estaban repartidos a
+       intervalos iguales y median todos lo mismo. Aqui no:
+         - EL SITIO es irregular: cada uno se aparta de su hueco teorico lo suyo, asi que hay
+           claros y apreturas, como en los destellos de verdad.
+         - EL TAMANO va por familias: unos pocos muy largos y gruesos, unos cuantos medianos y
+           el resto chispas cortas.
+         - EL MOVIMIENTO es de cada uno: su propia velocidad y su propia fase, asi que nunca
+           suben ni bajan a la vez.
+       Con voz se alargan y brillan; en silencio se quedan cortos y quietos. */
+    var N = 22, hueco = R * 0.30;
     for (var d2 = 0; d2 < N; d2++) {
-      var ang = (d2 / N) * TAU + t * 0.0014;   // giran muy despacio, todos juntos
-      /* Cada destello tiene su propio caracter fijo: unos son largos y gruesos, otros cortos y
-         finos. Asi no parecen las marcas de un reloj, que es lo que pasaba cuando eran todos
-         iguales. El seno con decimales raros hace de sorteo: siempre sale lo mismo para el
-         mismo destello, pero sin orden aparente. */
-      var caracter = (Math.sin(d2 * 12.9898) * 43758.5453) % 1;
-      if (caracter < 0) caracter += 1;          // entre 0 y 1
-      /* Tres ondas con periodos que no encajan entre si: por eso el conjunto no se repite. */
-      var v = Math.sin(d2 * 0.7 + t * 0.045)
-            + Math.sin(d2 * 1.9 - t * 0.028)
-            + Math.sin(d2 * 0.33 + t * 0.016);
-      v = v / 3;                                // entre -1 y 1
-      var base = 0.35 + caracter * 1.3;         // unos destellos nacen mucho mas largos que otros
-      var largo = R * (0.09 + E * 0.60) * base * (0.5 + 0.5 * v) + R * 0.025;
-      if (largo < R * 0.015) largo = R * 0.015;
+      var s1 = sorteo(d2 * 1.7), s2 = sorteo(d2 * 3.1 + 11), s3 = sorteo(d2 * 5.3 + 29);
+      /* El sitio: su hueco teorico mas un desvio fijo suyo, de hasta media separacion. */
+      var ang = ((d2 + (s1 - 0.5) * 0.9) / N) * TAU + t * 0.0012;
+      /* La familia: 1 de cada 6 es de los largos, 2 de cada 5 medianos, el resto chispas. */
+      var familia = s2 < 0.17 ? 2.3 : (s2 < 0.55 ? 1.05 : 0.40);
+      /* Su propio vaiven: velocidad y fase suyas, dos ondas que no encajan. */
+      var vel = 0.030 + s3 * 0.075;
+      var v = Math.sin(t * vel + s1 * TAU) * 0.6
+            + Math.sin(t * vel * 0.41 + s2 * TAU) * 0.4;   // entre -1 y 1
+      var largo = R * (0.07 + E * 0.80) * familia * (0.40 + 0.60 * (v * 0.5 + 0.5)) + R * 0.018;
+      if (largo < R * 0.012) largo = R * 0.012;
       var r1 = R * 0.78 + hueco, r2 = r1 + largo;
       var cosA = Math.cos(ang), sinA = Math.sin(ang);
       o.beginPath();
       o.moveTo(cx + cosA * r1, cx + sinA * r1);
       o.lineTo(cx + cosA * r2, cx + sinA * r2);
-      o.strokeStyle = tinte(C, Math.min(0.95, 0.10 + caracter * 0.10 + E * 0.55 + Math.max(0, v) * 0.25));
-      o.lineWidth = (2.6 + caracter * 3.4 + E * 2.6) * (w / 520);
+      /* Los grandes mandan: brillan y pesan mas que las chispas. */
+      o.strokeStyle = tinte(C, Math.min(0.95, 0.07 + familia * 0.07 + E * 0.55 + Math.max(0, v) * 0.22));
+      o.lineWidth = (1.6 + familia * 1.7 + E * 2.4) * (w / 520);
       o.lineCap = 'round';
       o.stroke();
     }
@@ -278,23 +289,57 @@
   /* ------------------------------------------------------------------- la voz
    * La del navegador: gratis y en cualquier móvil. Se busca una voz en español. */
   var vozEs = null;
+  /* QUE SUENE A HOMBRE (Eric, 1-12-2026: "cambia la voz y pon una masculina").
+     La pega: la web no dice si una voz es de hombre o de mujer, solo da el nombre. Asi que se
+     mira el nombre contra las voces masculinas conocidas en espanol (Jorge en el iPhone, Pablo
+     y Alvaro en Windows, Diego, Carlos...) y se penalizan las femeninas conocidas. Si el movil
+     no trae ninguna de hombre, no se puede inventar: se usa la que haya con el tono mas grave,
+     que es lo mas parecido que permite el navegador.
+     Si aun asi no gusta, en Ajustes hay una lista con TODAS las voces del movil para elegir a
+     mano; la elegida se guarda y manda sobre todo esto. */
+  var HOMBRE = /jorge|pablo|[áa]lvaro|carlos|diego|juan|enrique|miguel|ra[úu]l|lucas|male|hombre|masculin/i;
+  var MUJER  = /m[óo]nica|helena|laura|elvira|paloma|sabina|marisol|esperanza|luc[íi]a|penelope|female|mujer|femenin/i;
+  var esHombre = false;
   function buscaVoz() {
     var vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
     var es = vs.filter(function (v) { return /^es/i.test(v.lang); });
-    /* No todas las voces españolas suenan igual: las de Google y las "natural/neural" son
-       bastante mejores que la que el móvil trae por defecto. Se elige la mejor que haya, y se
-       prefiere español de España. */
+    /* Si Eric ha elegido una a mano en Ajustes, esa y punto. */
+    var guardada = CFG.voz;
+    if (guardada) {
+      for (var i = 0; i < vs.length; i++) if (vs[i].name === guardada) {
+        vozEs = vs[i]; esHombre = HOMBRE.test(vs[i].name); pintaVoces(); return;
+      }
+    }
     function nota(v) {
       var n = 0;
-      if (/^es[-_]?ES/i.test(v.lang)) n += 4;
-      if (/google/i.test(v.name)) n += 3;
+      if (HOMBRE.test(v.name)) n += 10;          // lo primero: que sea de hombre
+      if (MUJER.test(v.name)) n -= 10;
+      if (/^es[-_]?ES/i.test(v.lang)) n += 4;    // espanol de Espana
       if (/natural|neural|enhanced|premium/i.test(v.name)) n += 3;
+      if (/google/i.test(v.name)) n += 2;
       if (/local|offline|compact/i.test(v.name)) n -= 1;
       return n;
     }
     es.sort(function (a, b) { return nota(b) - nota(a); });
     vozEs = es[0] || vs[0] || null;
+    esHombre = !!(vozEs && HOMBRE.test(vozEs.name));
+    pintaVoces();
   }
+  /* La lista de Ajustes, para elegir a mano. Se rellena cuando el movil suelta las voces. */
+  function pintaVoces() {
+    var sel = $('voces'); if (!sel) return;
+    var vs = speechSynthesis.getVoices();
+    if (!vs.length) return;
+    sel.innerHTML = '<option value="">La mejor de hombre que haya</option>';
+    for (var i = 0; i < vs.length; i++) {
+      if (!/^es/i.test(vs[i].lang)) continue;
+      var op = document.createElement('option');
+      op.value = vs[i].name; op.textContent = vs[i].name;
+      if (vozEs && vs[i].name === vozEs.name) op.selected = true;
+      sel.appendChild(op);
+    }
+  }
+
 
   /* LO QUE SE DICE EN VOZ ALTA NO ES LO QUE SE ESCRIBE.
      El cerebro contesta con formato (asteriscos para negrita, puntos de lista, enlaces), que en
@@ -334,8 +379,19 @@
     var u = new SpeechSynthesisUtterance(limpio);
     u.lang = 'es-ES';
     if (vozEs) u.voice = vozEs;
-    u.rate = 1.0; u.pitch = 1.0;
+    u.rate = 1.0;
+    /* Si la voz que hay no es de hombre, se le baja el tono. No la convierte en un hombre, pero
+       deja de sonar a mujer; es todo lo que permite el navegador sin pagar una voz de pago. */
+    u.pitch = esHombre ? 0.95 : 0.7;
     estado('hablando');
+    /* QUE LA BOLA SE MUEVA CON LO QUE DICE (Eric: "que se mueve cuando habla").
+       El navegador avisa al empezar cada palabra. Cada aviso es un golpe de energia, asi que los
+       destellos van al ritmo de la frase de verdad, y no haciendo una onda boba que da igual lo
+       que diga. Si el movil no avisa (algunos Android no lo hacen), queda el vaiven de abajo. */
+    u.onboundary = function (ev) {
+      if (ev.name && ev.name !== 'word') return;
+      energia = Math.min(1, energia + 0.45);
+    };
     /* AL TERMINAR DE HABLAR, VOLVER A ESCUCHAR. Esto es lo que hace que sea una conversación y
      * no un walkie-talkie. */
     u.onend = function () { estado('listo'); sigue(); };
