@@ -217,69 +217,141 @@
 
   /* ------------------------------------------------------------------ el orbe */
   var orbe = $('orbe'), o = orbe.getContext('2d');
-  var TONO = { listo:'#8FA862', oyendo:'#D89A64', pensando:'#C8DD9C', hablando:'#8FA862' };
+  /* EL ORBE: el HUD de los vídeos (Eric, 1-12-2026, con la foto delante).
+     Lo que hay en esa imagen son CIRCUNFERENCIAS PERFECTAS, no anillos ondulados: aros finos y
+     brillantes, arcos partidos que giran cada uno a su aire, y dos bandas de marcas de escala,
+     con el nombre en medio. Eso es justo lo contrario de lo que yo había hecho antes ("círculos
+     deformes"): aquí nada se deforma, lo que cambia es el GIRO y el BRILLO.
+     Y la voz entra por las marcas de escala, que se alargan como un ecualizador puesto en
+     redondo. Así reacciona sin romper la geometría. */
+  var TONO = { listo:'#3FD8EC', oyendo:'#F2A65A', pensando:'#8FE3F2', hablando:'#5CE1F2' };
   var modo = 'listo', t = 0, energia = 0;
-  /* El sorteo de siempre: para el mismo numero da el mismo resultado, pero sin orden
-     aparente. Asi cada destello tiene su sitio y su tamano propios y no cambian al recargar. */
+  /* El sorteo de siempre: para el mismo número da el mismo resultado, pero sin orden aparente.
+     Sirve para que cada marca de escala tenga su propio vaivén y no se muevan todas a la vez. */
   function sorteo(x) { var n = Math.sin(x * 12.9898) * 43758.5453; return n - Math.floor(n); }
   function tinte(hex, a) {
     var n = parseInt(hex.slice(1), 16);
     return 'rgba(' + ((n>>16)&255) + ',' + ((n>>8)&255) + ',' + (n&255) + ',' + a + ')';
   }
-  (function pinta() {
-    t++;
-    var w = orbe.width, cx = w/2, R = w*0.30, C = TONO[modo] || TONO.listo, TAU = Math.PI*2;
-    o.clearRect(0,0,w,w);
-    energia *= 0.90;
-    if (modo === 'hablando') energia = Math.max(energia, 0.42 + Math.sin(t*0.09)*0.2);
-    else if (modo === 'oyendo') energia = Math.max(energia, 0.16 + Math.sin(t*0.03)*0.06);
-    else if (modo === 'pensando') energia = Math.max(energia, 0.26 + Math.sin(t*0.12)*0.1);
-    var E = energia;
-    var halo = o.createRadialGradient(cx,cx,R*0.25,cx,cx,R*1.7);
-    halo.addColorStop(0, tinte(C, 0.16 + E*0.26));
-    halo.addColorStop(1, 'rgba(0,0,0,0)');
-    o.fillStyle = halo; o.beginPath(); o.arc(cx,cx,R*1.7,0,TAU); o.fill();
-    /* LOS DESTELLOS. Eric, 1-12-2026: primero "que sean como destellos separados entre si, no
-       circulos deformes"; y despues "asi son iguales y regulares, destellos de diferentes
-       tamanos". Lo que los hacia parecer la esfera de un reloj era que estaban repartidos a
-       intervalos iguales y median todos lo mismo. Aqui no:
-         - EL SITIO es irregular: cada uno se aparta de su hueco teorico lo suyo, asi que hay
-           claros y apreturas, como en los destellos de verdad.
-         - EL TAMANO va por familias: unos pocos muy largos y gruesos, unos cuantos medianos y
-           el resto chispas cortas.
-         - EL MOVIMIENTO es de cada uno: su propia velocidad y su propia fase, asi que nunca
-           suben ni bajan a la vez.
-       Con voz se alargan y brillan; en silencio se quedan cortos y quietos. */
-    var N = 22, hueco = R * 0.30;
-    for (var d2 = 0; d2 < N; d2++) {
-      var s1 = sorteo(d2 * 1.7), s2 = sorteo(d2 * 3.1 + 11), s3 = sorteo(d2 * 5.3 + 29);
-      /* El sitio: su hueco teorico mas un desvio fijo suyo, de hasta media separacion. */
-      var ang = ((d2 + (s1 - 0.5) * 0.9) / N) * TAU + t * 0.0012;
-      /* La familia: 1 de cada 6 es de los largos, 2 de cada 5 medianos, el resto chispas. */
-      var familia = s2 < 0.17 ? 2.3 : (s2 < 0.55 ? 1.05 : 0.40);
-      /* Su propio vaiven: velocidad y fase suyas, dos ondas que no encajan. */
-      var vel = 0.030 + s3 * 0.075;
-      var v = Math.sin(t * vel + s1 * TAU) * 0.6
-            + Math.sin(t * vel * 0.41 + s2 * TAU) * 0.4;   // entre -1 y 1
-      var largo = R * (0.07 + E * 0.80) * familia * (0.40 + 0.60 * (v * 0.5 + 0.5)) + R * 0.018;
-      if (largo < R * 0.012) largo = R * 0.012;
-      var r1 = R * 0.78 + hueco, r2 = r1 + largo;
+
+  /* --- las piezas con las que se dibuja el HUD --- */
+  var cx = 0, R = 0, C = TONO.listo, u1 = 1;   // centro, radio y grosor base, para no pasarlos mil veces
+
+  function aro(r, grosor, alfa, brillo) {
+    o.beginPath(); o.arc(cx, cx, r, 0, Math.PI*2);
+    o.strokeStyle = tinte(C, alfa); o.lineWidth = grosor * u1;
+    o.shadowBlur = brillo ? 14 * u1 : 0; o.shadowColor = tinte(C, 0.8);
+    o.stroke(); o.shadowBlur = 0;
+  }
+  /* Un aro partido: trozos de circunferencia girando juntos. Los trozos van en vueltas (0 a 1),
+     que es más fácil de leer que los radianes: [dónde empieza, cuánto ocupa]. */
+  function partido(r, trozos, vuelta, grosor, alfa, brillo) {
+    var TAU = Math.PI*2;
+    o.strokeStyle = tinte(C, alfa); o.lineWidth = grosor * u1; o.lineCap = 'butt';
+    o.shadowBlur = brillo ? 12 * u1 : 0; o.shadowColor = tinte(C, 0.9);
+    for (var i = 0; i < trozos.length; i++) {
+      var a0 = (trozos[i][0] + vuelta) * TAU, a1 = a0 + trozos[i][1] * TAU;
+      o.beginPath(); o.arc(cx, cx, r, a0, a1); o.stroke();
+    }
+    o.shadowBlur = 0;
+  }
+  /* La banda de marcas de escala. Es por donde entra la voz: con energía se alargan y brillan,
+     cada una a su ritmo, como un ecualizador doblado en círculo. */
+  function escala(r, cuantas, largo, vuelta, grosor, alfa, E, reactiva, sectores) {
+    var TAU = Math.PI*2;
+    o.lineCap = 'butt'; o.lineWidth = grosor * u1;
+    for (var i = 0; i < cuantas; i++) {
+      var sitio = i / cuantas;
+      /* Los huecos: en la foto la escala no da toda la vuelta seguida, va a tramos. Si se pasan
+         sectores, sólo se pintan las marcas que caen dentro de uno de ellos. */
+      if (sectores) {
+        var dentro = false;
+        for (var k = 0; k < sectores.length; k++) {
+          var d = sitio - sectores[k][0];
+          if (d < 0) d += 1;
+          if (d <= sectores[k][1]) { dentro = true; break; }
+        }
+        if (!dentro) continue;
+      }
+      var ang = (sitio + vuelta) * TAU;
+      var l = largo, a = alfa;
+      if (reactiva) {
+        var s1 = sorteo(i * 2.3), s2 = sorteo(i * 7.1 + 5);
+        var v = Math.sin(t * (0.05 + s1 * 0.09) + s2 * TAU) * 0.5 + 0.5;   // 0 a 1, cada una la suya
+        l = largo * (0.45 + 0.55 * v) + largo * E * 2.6 * v;
+        a = alfa + E * 0.45 * v;
+      }
       var cosA = Math.cos(ang), sinA = Math.sin(ang);
       o.beginPath();
-      o.moveTo(cx + cosA * r1, cx + sinA * r1);
-      o.lineTo(cx + cosA * r2, cx + sinA * r2);
-      /* Los grandes mandan: brillan y pesan mas que las chispas. */
-      o.strokeStyle = tinte(C, Math.min(0.95, 0.07 + familia * 0.07 + E * 0.55 + Math.max(0, v) * 0.22));
-      o.lineWidth = (1.6 + familia * 1.7 + E * 2.4) * (w / 520);
-      o.lineCap = 'round';
+      o.moveTo(cx + cosA * r, cx + sinA * r);
+      o.lineTo(cx + cosA * (r + l), cx + sinA * (r + l));
+      o.strokeStyle = tinte(C, Math.min(0.95, a));
       o.stroke();
     }
-    var rn = R*0.46*(1+Math.sin(t*0.03)*0.03+E*0.2);
-    var g1 = o.createRadialGradient(cx-rn*0.25,cx-rn*0.3,rn*0.1,cx,cx,rn);
-    g1.addColorStop(0, 'rgba(232,237,224,' + (0.55+E*0.35) + ')');
-    g1.addColorStop(0.45, tinte(C, 0.42+E*0.25));
-    g1.addColorStop(1, tinte(C, 0.05));
-    o.beginPath(); o.arc(cx,cx,rn,0,TAU); o.fillStyle = g1; o.fill();
+  }
+
+  (function pinta() {
+    t++;
+    var w = orbe.width, TAU = Math.PI*2;
+    cx = w/2; R = w*0.38; C = TONO[modo] || TONO.listo; u1 = w/520;
+    o.clearRect(0,0,w,w);
+    energia *= 0.90;
+    if (modo === 'hablando') energia = Math.max(energia, 0.30 + Math.sin(t*0.09)*0.12);
+    else if (modo === 'oyendo') energia = Math.max(energia, 0.12 + Math.sin(t*0.03)*0.05);
+    else if (modo === 'pensando') energia = Math.max(energia, 0.20 + Math.sin(t*0.12)*0.08);
+    var E = energia;
+    var g = t * 0.0006;                    // la vuelta lenta de la que cuelga todo lo demás
+    var prisa = 1 + E * 2.2;               // con voz, todo gira más deprisa
+
+    /* el resplandor de detrás, que es lo que lo despega del fondo negro */
+    var halo = o.createRadialGradient(cx,cx,R*0.3,cx,cx,R*1.35);
+    halo.addColorStop(0, tinte(C, 0.10 + E*0.14));
+    halo.addColorStop(0.65, tinte(C, 0.05 + E*0.08));
+    halo.addColorStop(1, 'rgba(0,0,0,0)');
+    o.fillStyle = halo; o.beginPath(); o.arc(cx,cx,R*1.35,0,TAU); o.fill();
+
+    /* 1. EL ARO DE FUERA, doble y brillante: es el que da la forma. */
+    aro(R, 2.6 + E*1.4, 0.85 + E*0.15, true);
+    aro(R*0.962, 1.1, 0.40, false);
+
+    /* 2. Justo por dentro, un aro partido en cuatro trozos desiguales que gira despacio. */
+    partido(R*0.915, [[0,0.17],[0.22,0.07],[0.37,0.26],[0.70,0.12],[0.86,0.05]],
+            g*2.1*prisa, 4.5 + E*2, 0.75, true);
+
+    /* 3. LA ESCALA GRANDE: 76 marcas. Aquí es donde se ve la voz. */
+    escala(R*0.80, 76, R*0.055, -g*1.3, 1.5, 0.30, E, true,
+           [[0.00,0.30],[0.355,0.195],[0.60,0.135],[0.775,0.175]]);
+
+    /* 4. Un aro fino de separación y otro partido girando al revés. */
+    aro(R*0.735, 1.0, 0.35, false);
+    partido(R*0.690, [[0.05,0.22],[0.33,0.09],[0.50,0.30],[0.88,0.07]],
+            -g*3.4*prisa, 6 + E*2.5, 0.60, true);
+
+    /* 5. LA ESCALA PEQUEÑA, más apretada y girando al contrario que la grande. */
+    escala(R*0.600, 52, R*0.038, g*2.6, 1.2, 0.26, E, true,
+           [[0.08,0.26],[0.42,0.16],[0.66,0.22]]);
+
+    /* 6. El aro de dentro, donde se apoya el nombre. */
+    aro(R*0.545, 1.6 + E*0.8, 0.70 + E*0.2, true);
+    partido(R*0.490, [[0.12,0.13],[0.60,0.18]], g*5.0*prisa, 2.5, 0.55, false);
+
+    /* 7. EL PULSO: cuando habla, un aro que sale del centro y se deshace. Es lo que hace que
+          parezca que está diciendo algo y no que es un dibujo quieto. */
+    if (E > 0.06) {
+      var p = (t % 90) / 90;                       // de 0 a 1, una y otra vez
+      aro(R*0.30 + R*0.62*p, 1.4, (1-p) * E * 0.55, false);
+    }
+
+    /* 8. EL NOMBRE EN EL CENTRO, como en la foto. */
+    o.save();
+    o.textAlign = 'center'; o.textBaseline = 'middle';
+    o.font = '600 ' + Math.round(R*0.155) + 'px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+    try { o.letterSpacing = Math.round(R*0.03) + 'px'; } catch (e) {}
+    o.shadowBlur = 16 * u1; o.shadowColor = tinte(C, 0.9);
+    o.fillStyle = 'rgba(236,252,255,' + (0.82 + E*0.18) + ')';
+    o.fillText('J.A.R.V.I.S.', cx, cx);
+    o.restore();
+
     requestAnimationFrame(pinta);
   })();
 
