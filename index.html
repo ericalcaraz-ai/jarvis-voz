@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jarvis · Voz</title>
+<!--
+  JARVIS · HABLAR DE VERDAD  (1-12-2026)
+
+  POR QUÉ ESTA PÁGINA EXISTE, Y FUERA DE CLAUDE.
+  Eric necesita hablar con Jarvis en conversación seguida, sin pulsar un botón cada vez. Dentro
+  del panel de Claude no se ha conseguido: la página vive dentro del marco de Claude y el
+  micrófono no llega, ni por la capacidad de Claude ni por el del navegador. Aquí no pasa eso:
+  esta página es suya, servida desde su propia dirección, y el micrófono es del navegador y de
+  nadie más. Funciona en Chrome de Android, que es donde él lo necesita.
+
+  CÓMO FUNCIONA, de principio a fin:
+    1. El micrófono del navegador escucha SEGUIDO (webkitSpeechRecognition, continuous).
+    2. Cuando termina una frase, se PARA EL MICRO (si no, Jarvis se oye a sí mismo y se contesta
+       solo; esto ya pasó el 25-11 y está apuntado en el registro).
+    3. La frase va a Apps Script, al MISMO cerebro que contesta en Google Chat, con sus
+       herramientas: obras, retales, cortes, pedidos, internet, agenda y correo.
+    4. Lo que conteste se dice EN VOZ ALTA con la voz del navegador.
+    5. Al terminar de hablar, vuelve a escuchar solo. Y así hasta que se apague.
+
+  LO QUE NO LLEVA DENTRO, A PROPÓSITO: ninguna clave. El token de acceso se escribe UNA VEZ en el
+  móvil y se queda guardado en ese móvil (localStorage). En el código no hay nada secreto, así que
+  esta página puede estar en una dirección pública sin riesgo.
+
+  SIN COBERTURA: lo que no se pueda enviar NO SE PIERDE. Se queda en una cola dentro del móvil y
+  se reintenta solo. En 7 horas de carretera hay zonas sin señal.
+-->
+<style>
+  :root{
+    --verde:#8FA862; --claro:#C8DD9C; --cobre:#D89A64;
+    --fondo:#070A06; --panel:#121710; --linea:#2A331F;
+    --tinta:#EAF0E2; --gris:#8D9683; --rojo:#D4705F;
+    color-scheme: dark;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--fondo); color:var(--tinta);
+    font:400 17px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right))
+            max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+    background-image:radial-gradient(80% 50% at 50% 0%, rgba(143,168,98,.12), transparent 70%);
+    -webkit-text-size-adjust:100%;
+  }
+  .pant{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:14px}
+  .cab{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .cab b{font-size:20px;letter-spacing:.14em}
+  .luz{display:inline-flex;align-items:center;gap:7px;font-size:11px;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--gris)}
+  .luz i{width:9px;height:9px;border-radius:50%;background:var(--gris)}
+  .luz.on i{background:var(--verde);box-shadow:0 0 10px var(--verde)}
+  .luz.mal i{background:var(--rojo);box-shadow:0 0 10px var(--rojo)}
+
+  .centro{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+  canvas{width:min(78vw,300px);height:min(78vw,300px);display:block}
+  .rot{margin:0;font-size:12px;letter-spacing:.26em;text-transform:uppercase;color:var(--verde)}
+  .oido{margin:0;text-align:center;font-size:17px;color:var(--gris);font-style:italic;min-height:24px}
+  .resp{margin:0;text-align:center;font-size:clamp(19px,5vw,24px);line-height:1.35;min-height:30px}
+
+  .btn{width:100%;border:2px solid var(--verde);border-radius:14px;padding:20px;
+    background:rgba(143,168,98,.12);color:var(--claro);font:700 19px/1 inherit;cursor:pointer;
+    touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .btn.on{border-color:var(--cobre);color:#F3D7A8;background:rgba(216,154,100,.16)}
+  .btn:active{transform:scale(.99)}
+  .fila{display:flex;gap:10px}
+  .btn2{flex:1;border:1px solid var(--linea);background:var(--panel);color:var(--tinta);
+    border-radius:12px;padding:14px;font:600 15px inherit;cursor:pointer}
+  .aviso{margin:0;border:1px solid var(--linea);border-radius:12px;background:var(--panel);
+    padding:12px 14px;font-size:14.5px;color:var(--cobre);line-height:1.45}
+  .nota{margin:0;font-size:13px;color:var(--gris);text-align:center;line-height:1.5}
+  input{width:100%;border:1px solid var(--linea);border-radius:12px;padding:14px;
+    background:var(--panel);color:var(--tinta);font:400 17px inherit}
+  input:focus{outline:2px solid var(--verde)}
+</style>
+</head>
+<body>
+<div class="pant">
+  <div class="cab">
+    <b>JARVIS</b>
+    <span class="luz" id="luz"><i></i><span id="luzTxt">Sin conectar</span></span>
+  </div>
+
+  <div class="centro">
+    <canvas id="orbe" width="520" height="520"></canvas>
+    <p class="rot" id="rotulo">Listo</p>
+    <p class="oido" id="oido"></p>
+    <p class="resp" id="resp">Dale a conversación y háblame.</p>
+  </div>
+
+  <p class="aviso" id="cola" hidden></p>
+
+  <button class="btn" id="conv" type="button">Conversación apagada</button>
+  <div class="fila">
+    <button class="btn2" id="repetir" type="button">Repetir</button>
+    <button class="btn2" id="ajustes" type="button">Ajustes</button>
+  </div>
+
+  <form id="config" hidden>
+    <p class="nota" style="text-align:left">La dirección de tu Jarvis en Google y tu palabra de
+    paso. Se guardan en este móvil y no salen de aquí.</p>
+    <input id="url" type="url" placeholder="https://script.google.com/…/exec" autocomplete="off">
+    <div style="height:8px"></div>
+    <input id="token" type="text" placeholder="palabra de paso" autocomplete="off">
+    <div style="height:8px"></div>
+    <button class="btn2" type="submit" style="width:100%">Guardar</button>
+  </form>
+
+  <p class="nota" id="pie">Ponlo en el soporte y no lo mires: te contesto en voz alta.</p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ------------------------------------------------------------------ ajustes
+   * La dirección y la palabra de paso viven en ESTE móvil, no en el código. Así la página puede
+   * estar en una dirección pública sin que contenga nada secreto. */
+  var CFG = { url: '', token: '' };
+  try { CFG = JSON.parse(localStorage.getItem('jarvis_voz_cfg') || 'null') || CFG; } catch (e) {}
+
+  function guardaCfg() {
+    try { localStorage.setItem('jarvis_voz_cfg', JSON.stringify(CFG)); } catch (e) {}
+  }
+  function hayCfg() { return !!(CFG.url && CFG.token); }
+
+  $('ajustes').onclick = function () {
+    $('config').hidden = !$('config').hidden;
+    $('url').value = CFG.url; $('token').value = CFG.token;
+  };
+  $('config').onsubmit = function (ev) {
+    ev.preventDefault();
+    CFG.url = $('url').value.trim(); CFG.token = $('token').value.trim();
+    guardaCfg();
+    $('config').hidden = true;
+    pintaLuz();
+    decir(hayCfg() ? 'Guardado. Ya puedes darle a conversación.' : 'Me falta la dirección o la palabra de paso.');
+  };
+
+  function pintaLuz() {
+    var l = $('luz');
+    l.className = 'luz' + (hayCfg() ? ' on' : ' mal');
+    $('luzTxt').textContent = hayCfg() ? 'Listo' : 'Falta configurar';
+  }
+
+  /* ------------------------------------------------------------------- la cola
+   * En carretera hay zonas sin cobertura. Lo que no se pueda enviar se queda aquí y se reintenta
+   * solo: no se pierde nada de lo que Eric diga. */
+  var cola = [];
+  try { cola = JSON.parse(localStorage.getItem('jarvis_voz_cola') || '[]') || []; } catch (e) {}
+  function guardaCola() {
+    try { localStorage.setItem('jarvis_voz_cola', JSON.stringify(cola)); } catch (e) {}
+  }
+  function pintaCola() {
+    $('cola').hidden = !cola.length;
+    if (cola.length) {
+      $('cola').textContent = cola.length === 1
+        ? 'Hay 1 cosa esperando a que vuelva la cobertura.'
+        : 'Hay ' + cola.length + ' cosas esperando a que vuelva la cobertura.';
+    }
+  }
+  function vaciaCola() {
+    if (!cola.length || !hayCfg()) return;
+    var f = cola[0];
+    preguntaAlServidor(f).then(function () {
+      cola.shift(); guardaCola(); pintaCola();
+      if (cola.length) vaciaCola();
+    }, function () { /* sigue sin señal: se reintenta luego */ });
+  }
+  setInterval(vaciaCola, 20000);
+
+  /* ------------------------------------------------------------------ el orbe */
+  var orbe = $('orbe'), o = orbe.getContext('2d');
+  var TONO = { listo:'#8FA862', oyendo:'#D89A64', pensando:'#C8DD9C', hablando:'#8FA862' };
+  var modo = 'listo', t = 0, energia = 0;
+  function tinte(hex, a) {
+    var n = parseInt(hex.slice(1), 16);
+    return 'rgba(' + ((n>>16)&255) + ',' + ((n>>8)&255) + ',' + (n&255) + ',' + a + ')';
+  }
+  (function pinta() {
+    t++;
+    var w = orbe.width, cx = w/2, R = w*0.30, C = TONO[modo] || TONO.listo, TAU = Math.PI*2;
+    o.clearRect(0,0,w,w);
+    energia *= 0.90;
+    if (modo === 'hablando') energia = Math.max(energia, 0.42 + Math.sin(t*0.09)*0.2);
+    else if (modo === 'oyendo') energia = Math.max(energia, 0.16 + Math.sin(t*0.03)*0.06);
+    else if (modo === 'pensando') energia = Math.max(energia, 0.26 + Math.sin(t*0.12)*0.1);
+    var E = energia;
+    var halo = o.createRadialGradient(cx,cx,R*0.25,cx,cx,R*1.7);
+    halo.addColorStop(0, tinte(C, 0.16 + E*0.26));
+    halo.addColorStop(1, 'rgba(0,0,0,0)');
+    o.fillStyle = halo; o.beginPath(); o.arc(cx,cx,R*1.7,0,TAU); o.fill();
+    for (var capa=0; capa<4; capa++) {
+      var rad = R*(0.60+capa*0.15), sent = capa%2 ? -1 : 1;
+      var vel = sent*(0.010+capa*0.006)*(1+E*2.2);
+      o.beginPath();
+      for (var k=0;k<=140;k++) {
+        var a = (k/140)*TAU;
+        var d = Math.sin(a*(3+capa)+t*vel+capa*1.7)*(0.045+E*0.17)
+              + Math.sin(a*(7-capa)-t*vel*0.7+capa)*(0.028+E*0.11);
+        var rr = rad*(1+d), x = cx+Math.cos(a)*rr, y = cx+Math.sin(a)*rr;
+        if (k) o.lineTo(x,y); else o.moveTo(x,y);
+      }
+      o.closePath();
+      o.strokeStyle = tinte(C, Math.max(0.06, 0.26+E*0.42-capa*0.045));
+      o.lineWidth = (1.8+E*1.8)*(w/520); o.stroke();
+    }
+    var rn = R*0.46*(1+Math.sin(t*0.03)*0.03+E*0.2);
+    var g1 = o.createRadialGradient(cx-rn*0.25,cx-rn*0.3,rn*0.1,cx,cx,rn);
+    g1.addColorStop(0, 'rgba(232,237,224,' + (0.55+E*0.35) + ')');
+    g1.addColorStop(0.45, tinte(C, 0.42+E*0.25));
+    g1.addColorStop(1, tinte(C, 0.05));
+    o.beginPath(); o.arc(cx,cx,rn,0,TAU); o.fillStyle = g1; o.fill();
+    requestAnimationFrame(pinta);
+  })();
+
+  var ROT = { listo:'Listo', oyendo:'Te escucho', pensando:'Pensando', hablando:'Hablando' };
+  function estado(e) { modo = e; $('rotulo').textContent = ROT[e] || 'Listo'; }
+
+  /* ------------------------------------------------------------------- la voz
+   * La del navegador: gratis y en cualquier móvil. Se busca una voz en español. */
+  var vozEs = null;
+  function buscaVoz() {
+    var vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+    vozEs = vs.filter(function (v) { return /^es/i.test(v.lang); })[0] || vs[0] || null;
+  }
+  if (window.speechSynthesis) {
+    buscaVoz();
+    speechSynthesis.onvoiceschanged = buscaVoz;
+  }
+  var ultima = '';
+  function decir(txt) {
+    ultima = txt;
+    $('resp').textContent = txt;
+    if (!window.speechSynthesis) { estado('listo'); sigue(); return; }
+    try { speechSynthesis.cancel(); } catch (e) {}
+    var u = new SpeechSynthesisUtterance(txt);
+    u.lang = 'es-ES';
+    if (vozEs) u.voice = vozEs;
+    u.rate = 1.02;
+    estado('hablando');
+    /* AL TERMINAR DE HABLAR, VOLVER A ESCUCHAR. Esto es lo que hace que sea una conversación y
+     * no un walkie-talkie. */
+    u.onend = function () { estado('listo'); sigue(); };
+    u.onerror = function () { estado('listo'); sigue(); };
+    speechSynthesis.speak(u);
+  }
+  $('repetir').onclick = function () { if (ultima) decir(ultima); };
+
+  /* ------------------------------------------------------------- el micrófono
+   * El del navegador. Escucha seguido y va soltando lo que entiende. */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var rec = null, conversando = false, pensando = false, quiero = false;
+
+  function creaRec() {
+    if (!SR) return null;
+    var r = new SR();
+    r.lang = 'es-ES'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
+    r.onstart = function () { estado('oyendo'); };
+    r.onresult = function (ev) {
+      var parcial = '', fin = '';
+      for (var i = ev.resultIndex; i < ev.results.length; i++) {
+        if (ev.results[i].isFinal) fin += ev.results[i][0].transcript;
+        else parcial += ev.results[i][0].transcript;
+      }
+      if (parcial) { $('oido').textContent = '“' + parcial + '”'; energia = Math.min(1, energia + 0.25); }
+      if (fin.trim()) {
+        $('oido').textContent = '“' + fin.trim() + '”';
+        /* SE PARA EL MICRO ANTES DE CONTESTAR. Si no, Jarvis se oye a sí mismo y se contesta
+         * solo; pasó el 25-11 y está apuntado en el registro del proyecto. */
+        quiero = false;
+        try { r.stop(); } catch (e) {}
+        pregunta(fin.trim());
+      }
+    };
+    r.onend = function () { if (quiero) { try { r.start(); } catch (e) {} } };
+    r.onerror = function (ev) {
+      var c = ev && ev.error;
+      if (c === 'not-allowed' || c === 'service-not-allowed') {
+        conversando = false; quiero = false; pintaConv();
+        decir('No me has dado permiso para el micrófono. Dale a conversación otra vez y acepta.');
+      } else if (c === 'no-speech') {
+        /* Normal en el coche: se calla un rato y no pasa nada. Se sigue escuchando. */
+      }
+    };
+    return r;
+  }
+
+  function escucha() {
+    if (!conversando || pensando) return;
+    if (!rec) rec = creaRec();
+    if (!rec) { decir('Este navegador no tiene micrófono para páginas. Prueba con Chrome.'); return; }
+    quiero = true;
+    try { rec.start(); } catch (e) { /* ya estaba escuchando */ }
+  }
+  function sigue() { if (conversando) setTimeout(escucha, 250); }
+
+  function pintaConv() {
+    var b = $('conv');
+    b.className = 'btn' + (conversando ? ' on' : '');
+    b.textContent = conversando ? 'Conversación encendida · tócame para parar' : 'Conversación apagada';
+    $('pie').textContent = conversando
+      ? 'Habla con normalidad. Te escucho, te contesto y vuelvo a escuchar yo solo.'
+      : 'Ponlo en el soporte y no lo mires: te contesto en voz alta.';
+  }
+
+  $('conv').onclick = function () {
+    if (!SR) { decir('Este navegador no deja usar el micrófono. Prueba con Chrome.'); return; }
+    if (!hayCfg()) {
+      $('config').hidden = false;
+      decir('Primero dime la dirección de tu Jarvis y la palabra de paso, en ajustes.');
+      return;
+    }
+    conversando = !conversando;
+    pintaConv();
+    if (conversando) {
+      /* La pantalla no se apaga mientras conversa: en el coche no se puede andar tocándola. */
+      if (navigator.wakeLock && navigator.wakeLock.request) {
+        navigator.wakeLock.request('screen').catch(function () {});
+      }
+      decir('Te escucho.');
+    } else {
+      quiero = false;
+      try { if (rec) rec.stop(); } catch (e) {}
+      try { speechSynthesis.cancel(); } catch (e) {}
+      estado('listo');
+    }
+  };
+
+  /* ---------------------------------------------------------------- preguntar */
+  function preguntaAlServidor(dicho) {
+    /* Content-Type text/plain a propósito: así el navegador no manda una petición previa de
+     * permiso (preflight), que Apps Script no sabe contestar. */
+    return fetch(CFG.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ token: CFG.token, dicho: dicho })
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+  }
+
+  function pregunta(dicho) {
+    pensando = true;
+    estado('pensando');
+    preguntaAlServidor(dicho).then(function (d) {
+      pensando = false;
+      if (d && d.error) { decir(d.error); return; }
+      decir((d && d.texto) || 'No he sabido qué contestarte.');
+    }, function () {
+      pensando = false;
+      cola.push(dicho); guardaCola(); pintaCola();
+      decir('Sin cobertura. Me lo guardo y te lo paso en cuanto haya señal.');
+    });
+  }
+
+  /* ------------------------------------------------------------------ arrancar */
+  pintaLuz(); pintaCola(); pintaConv(); estado('listo');
+  if (!hayCfg()) {
+    $('config').hidden = false;
+    $('resp').textContent = 'Dime la dirección de tu Jarvis y la palabra de paso para empezar.';
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') vaciaCola();
+  });
+})();
+</script>
+</body>
+</html>
