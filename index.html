@@ -124,10 +124,10 @@
   /* La dirección va puesta de fábrica: no es ningún secreto (sin la palabra de paso no contesta
      nada) y así Eric sólo tiene que pegar una cosa, no dos. Es el despliegue del proyecto Jarvis
      en Apps Script, versión 38. */
-  var CFG = {
-    url: 'https://script.google.com/macros/s/AKfycbz23juofq9Na6uufvOp0GcMVTpZnfTOMRwlOC4H90BoH4U9IIjH-Q1fFf7ePyFn3S_9bw/exec',
-    token: ''
-  };
+  /* La dirección de fábrica se guarda aparte: si alguna vez se guarda el formulario con el campo
+     vacío, se vuelve a ésta en vez de quedarse sin dirección (pasó el 1-12-2026). */
+  var URL_DEFECTO = 'https://script.google.com/macros/s/AKfycbz23juofq9Na6uufvOp0GcMVTpZnfTOMRwlOC4H90BoH4U9IIjH-Q1fFf7ePyFn3S_9bw/exec';
+  var CFG = { url: URL_DEFECTO, token: '' };
   try {
     var g = JSON.parse(localStorage.getItem('jarvis_voz_cfg') || 'null');
     if (g) { CFG.url = g.url || CFG.url; CFG.token = g.token || ''; }
@@ -144,7 +144,10 @@
   };
   $('config').onsubmit = function (ev) {
     ev.preventDefault();
-    CFG.url = $('url').value.trim(); CFG.token = $('token').value.trim();
+    /* Si deja la dirección en blanco NO se borra: vuelve a la de fábrica. Lo único que de verdad
+       tiene que escribir Eric es la palabra de paso. */
+    CFG.url = $('url').value.trim() || URL_DEFECTO;
+    CFG.token = $('token').value.trim();
     guardaCfg();
     $('config').hidden = true;
     pintaLuz();
