@@ -239,7 +239,44 @@
   var vozEs = null;
   function buscaVoz() {
     var vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
-    vozEs = vs.filter(function (v) { return /^es/i.test(v.lang); })[0] || vs[0] || null;
+    var es = vs.filter(function (v) { return /^es/i.test(v.lang); });
+    /* No todas las voces españolas suenan igual: las de Google y las "natural/neural" son
+       bastante mejores que la que el móvil trae por defecto. Se elige la mejor que haya, y se
+       prefiere español de España. */
+    function nota(v) {
+      var n = 0;
+      if (/^es[-_]?ES/i.test(v.lang)) n += 4;
+      if (/google/i.test(v.name)) n += 3;
+      if (/natural|neural|enhanced|premium/i.test(v.name)) n += 3;
+      if (/local|offline|compact/i.test(v.name)) n -= 1;
+      return n;
+    }
+    es.sort(function (a, b) { return nota(b) - nota(a); });
+    vozEs = es[0] || vs[0] || null;
+  }
+
+  /* LO QUE SE DICE EN VOZ ALTA NO ES LO QUE SE ESCRIBE.
+     El cerebro contesta con formato (asteriscos para negrita, puntos de lista, enlaces), que en
+     pantalla está bien pero que el móvil LEE LITERALMENTE: "asterisco asterisco". Esto lo quita
+     antes de hablar, y deja el texto escrito tal cual en la pantalla. */
+  function paraDecir(txt) {
+    return String(txt || '')
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')      // enlaces: se dice el texto, no la dirección
+      .replace(/https?:\/\/\S+/g, '')               // direcciones sueltas: no se leen
+      .replace(/\*\*([^*]+)\*\*/g, '$1')            // negrita
+      .replace(/\*([^*]+)\*/g, '$1')                // cursiva
+      .replace(/__([^_]+)__/g, '$1')
+      .replace(/`([^`]+)`/g, '$1')
+      .replace(/^#{1,6}\s*/gm, '')                  // títulos
+      .replace(/^[\s>]*[-·•*]\s+/gm, '')            // viñetas: la pausa la da el punto de abajo
+      .replace(/[✅✔️❌⚠️🔴🟢📌→←↑↓]/g, '')
+      .replace(/\s*·\s*/g, ', ')                    // el punto medio, al oído, es ruido
+      .replace(/\|/g, ' ')                          // tablas
+      .replace(/\n{2,}/g, '. ')                     // párrafo = pausa
+      .replace(/\n/g, '. ')
+      .replace(/\.{2,}/g, '.')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
   }
   if (window.speechSynthesis) {
     buscaVoz();
@@ -251,10 +288,12 @@
     $('resp').textContent = txt;
     if (!window.speechSynthesis) { estado('listo'); sigue(); return; }
     try { speechSynthesis.cancel(); } catch (e) {}
-    var u = new SpeechSynthesisUtterance(txt);
+    var limpio = paraDecir(txt);
+    if (!limpio) { estado('listo'); sigue(); return; }
+    var u = new SpeechSynthesisUtterance(limpio);
     u.lang = 'es-ES';
     if (vozEs) u.voice = vozEs;
-    u.rate = 1.02;
+    u.rate = 1.0; u.pitch = 1.0;
     estado('hablando');
     /* AL TERMINAR DE HABLAR, VOLVER A ESCUCHAR. Esto es lo que hace que sea una conversación y
      * no un walkie-talkie. */
