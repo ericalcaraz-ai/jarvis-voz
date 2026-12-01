@@ -303,6 +303,19 @@
   }
   $('repetir').onclick = function () { if (ultima) decir(ultima); };
 
+  /* CALLARLA TOCANDO LA PANTALLA (1-12-2026).
+   * Eric: "tampoco para si se lo pido". Mientras habla, el micrófono está parado a propósito
+   * (para que no se oiga a sí misma), así que decirle "calla" no llega a ninguna parte. La forma
+   * de cortarla sin esperar es tocar: un toque en cualquier parte del centro la calla y vuelve a
+   * escuchar enseguida. Es un gesto a ciegas, sin mirar, que es lo que vale en el coche. */
+  document.querySelector('.centro').addEventListener('click', function () {
+    if (modo !== 'hablando') return;
+    try { speechSynthesis.cancel(); } catch (e) {}
+    estado('listo');
+    $('resp').textContent = ultima;
+    sigue();
+  });
+
   /* ------------------------------------------------------------- el micrófono
    * El del navegador. Escucha seguido y va soltando lo que entiende. */
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
