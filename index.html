@@ -4,6 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Jarvis · Voz</title>
+<!-- Para que se pueda añadir a la pantalla de inicio y se abra COMO UNA APP: sin barra de
+     direcciones, a pantalla completa y con su icono. En el coche, cada toque de menos cuenta. -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#070A06">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Jarvis">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icono.svg">
 <!--
   JARVIS · HABLAR DE VERDAD  (1-12-2026)
 
@@ -133,8 +143,15 @@
     if (g) { CFG.url = g.url || CFG.url; CFG.token = g.token || ''; }
   } catch (e) {}
 
+  /* Guarda y COMPRUEBA que se ha guardado de verdad. Algunos navegadores (modo incógnito, o con
+     "borrar datos al cerrar" puesto) aceptan el guardado y luego no conservan nada: entonces la
+     página pediría la palabra de paso cada vez sin explicar por qué. Más vale decirlo. */
   function guardaCfg() {
-    try { localStorage.setItem('jarvis_voz_cfg', JSON.stringify(CFG)); } catch (e) {}
+    try {
+      localStorage.setItem('jarvis_voz_cfg', JSON.stringify(CFG));
+      var leido = JSON.parse(localStorage.getItem('jarvis_voz_cfg') || 'null');
+      return !!(leido && leido.token === CFG.token);
+    } catch (e) { return false; }
   }
   function hayCfg() { return !!(CFG.url && CFG.token); }
 
@@ -148,10 +165,17 @@
        tiene que escribir Eric es la palabra de paso. */
     CFG.url = $('url').value.trim() || URL_DEFECTO;
     CFG.token = $('token').value.trim();
-    guardaCfg();
+    var quedaGuardado = guardaCfg();
     $('config').hidden = true;
     pintaLuz();
-    decir(hayCfg() ? 'Guardado. Ya puedes darle a conversación.' : 'Me falta la dirección o la palabra de paso.');
+    if (!hayCfg()) {
+      decir('Me falta la palabra de paso.');
+    } else if (!quedaGuardado) {
+      decir('Funciona, pero tu navegador no me deja recordarlo: te la volverá a pedir. ' +
+            'Mira si tienes puesto borrar los datos al cerrar, o si estás en una pestaña privada.');
+    } else {
+      decir('Guardado. Ya puedes darle a conversación.');
+    }
   };
 
   function pintaLuz() {
