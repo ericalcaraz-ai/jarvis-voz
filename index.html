@@ -121,8 +121,17 @@
   /* ------------------------------------------------------------------ ajustes
    * La dirección y la palabra de paso viven en ESTE móvil, no en el código. Así la página puede
    * estar en una dirección pública sin que contenga nada secreto. */
-  var CFG = { url: '', token: '' };
-  try { CFG = JSON.parse(localStorage.getItem('jarvis_voz_cfg') || 'null') || CFG; } catch (e) {}
+  /* La dirección va puesta de fábrica: no es ningún secreto (sin la palabra de paso no contesta
+     nada) y así Eric sólo tiene que pegar una cosa, no dos. Es el despliegue del proyecto Jarvis
+     en Apps Script, versión 38. */
+  var CFG = {
+    url: 'https://script.google.com/macros/s/AKfycbz23juofq9Na6uufvOp0GcMVTpZnfTOMRwlOC4H90BoH4U9IIjH-Q1fFf7ePyFn3S_9bw/exec',
+    token: ''
+  };
+  try {
+    var g = JSON.parse(localStorage.getItem('jarvis_voz_cfg') || 'null');
+    if (g) { CFG.url = g.url || CFG.url; CFG.token = g.token || ''; }
+  } catch (e) {}
 
   function guardaCfg() {
     try { localStorage.setItem('jarvis_voz_cfg', JSON.stringify(CFG)); } catch (e) {}
@@ -364,7 +373,7 @@
   pintaLuz(); pintaCola(); pintaConv(); estado('listo');
   if (!hayCfg()) {
     $('config').hidden = false;
-    $('resp').textContent = 'Dime la dirección de tu Jarvis y la palabra de paso para empezar.';
+    $('resp').textContent = 'Pega tu palabra de paso aquí abajo y dale a guardar. Sólo una vez.';
   }
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') vaciaCola();
