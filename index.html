@@ -86,6 +86,39 @@
   input,select{width:100%;border:1px solid var(--linea);border-radius:12px;padding:14px;
     background:var(--panel);color:var(--tinta);font:400 17px inherit}
   input:focus,select:focus{outline:2px solid var(--verde)}
+
+/* EL PANEL. En el móvil va debajo, que es donde estorba menos conduciendo; en pantalla ancha va
+   AL LADO del orbe, para ver las dos cosas a la vez, que es lo que pidió Eric para el ordenador. */
+.panel{border:1px solid var(--linea);border-radius:14px;background:var(--panel);
+  padding:14px;margin-top:18px;display:flex;flex-direction:column;gap:12px;text-align:left}
+.pcab{display:flex;justify-content:space-between;align-items:baseline;gap:10px;
+  border-bottom:1px solid var(--linea);padding-bottom:9px}
+.pcab b{font:600 11px/1 ui-monospace,Consolas,monospace;letter-spacing:.2em;color:#9FBE68}
+.pcab span{font:400 11px/1 ui-monospace,Consolas,monospace;color:#8C9682}
+.pcifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:9px}
+.pcifra{border:1px solid var(--linea);border-radius:9px;padding:9px 10px;min-width:0}
+.pcifra b{display:block;font:600 21px/1 inherit;font-variant-numeric:tabular-nums}
+.pcifra span{display:block;font:400 10px/1.3 ui-monospace,Consolas,monospace;
+  letter-spacing:.1em;text-transform:uppercase;color:#8C9682;margin-top:3px}
+.ptitulo{font:600 10px/1 ui-monospace,Consolas,monospace;letter-spacing:.18em;
+  text-transform:uppercase;color:#8C9682;margin:4px 0 2px}
+.pfila{display:flex;gap:9px;align-items:baseline;padding:5px 0;border-bottom:1px solid #161C12;
+  font-size:14px;min-width:0}
+.pfila:last-child{border-bottom:0}
+.pfila .pt{width:7px;height:7px;border-radius:50%;flex:none;align-self:center}
+.pfila .nom{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pfila .der{font:400 12px ui-monospace,Consolas,monospace;color:#8C9682;flex:none}
+@media (min-width:900px){
+  /* En el ordenador: la voz a la izquierda, el panel a la derecha, las dos cosas a la vez.
+     TODO lo que no sea la cabecera ni el panel va a la columna 1; si no, el reparto automático
+     del grid manda los botones a la columna del panel (pasó al primer intento). */
+  .pant{max-width:none;display:grid;grid-template-columns:minmax(0,430px) minmax(0,540px);
+    gap:28px;align-items:start;justify-content:center}
+  .pant>*{grid-column:1}
+  .pant>.cab{grid-column:1 / -1}
+  .panel{margin-top:0;grid-column:2;grid-row:2 / span 20;align-self:start;position:sticky;
+    top:max(16px,env(safe-area-inset-top,0px));max-height:calc(100vh - 90px);overflow-y:auto}
+}
 </style>
 </head>
 <body>
@@ -107,6 +140,7 @@
   <button class="btn" id="conv" type="button">Conversación apagada</button>
   <div class="fila">
     <button class="btn2" id="repetir" type="button">Repetir</button>
+    <button class="btn2" id="panelBtn" type="button">Panel</button>
     <button class="btn2" id="ajustes" type="button">Ajustes</button>
   </div>
 
@@ -124,6 +158,21 @@
   </form>
 
   <p class="nota" id="pie">Ponlo en el soporte y no lo mires: te contesto en voz alta.</p>
+
+  <!-- EL PANEL, EN EL MISMO SITIO QUE LA VOZ (2-12-2026). Eric: "volvemos a tener dos
+       aplicaciones". Los datos son los MISMOS que lee el panel de siempre (vienen de Apps Script,
+       que los saca de las hojas); aquí no se copia ningún dato, se piden por la misma puerta que
+       la voz y con la misma palabra de paso. -->
+  <aside class="panel" id="panel" hidden>
+    <div class="pcab">
+      <b>EL CONJUNTO</b>
+      <span id="pcuando">—</span>
+    </div>
+    <div id="pcifras" class="pcifras"></div>
+    <div id="pobras"></div>
+    <div id="pagentes"></div>
+    <p class="nota" id="pnota">Leyendo tus hojas…</p>
+  </aside>
 </div>
 
 <script>
@@ -960,8 +1009,105 @@
     });
   }
 
+  /* ------------------------------------------------------------------- el panel
+   * Los datos de siempre (agentes, obras, facturas) pedidos por la MISMA puerta que la voz. No
+   * se guarda ni se duplica nada: se piden, se pintan y ya. Se refrescan al abrirlo y cada cinco
+   * minutos mientras esté a la vista. */
+  var panelAbierto = false, panelReloj = null;
+
+  function pidePanel() {
+    if (!hayCfg()) { $('pnota').textContent = 'Primero la palabra de paso, en ajustes.'; return; }
+    $('pnota').textContent = 'Leyendo tus hojas…';
+    fetch(CFG.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ token: CFG.token, accion: 'panel' })
+    }).then(function (r) { return r.json(); }).then(function (d) {
+      if (!d || d.error) { $('pnota').textContent = (d && d.error) || 'No he podido leerlas.'; return; }
+      pintaPanel(d.panel || {});
+    }, function () {
+      $('pnota').textContent = 'Sin cobertura para leer tus hojas.';
+    });
+  }
+
+  function esc(x) {
+    return String(x == null ? '' : x)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function pintaPanel(d) {
+    var obras = (d.obras || []).slice();
+    var rev = d.revisar || { n: 0 };
+    var suma = function (k) {
+      return obras.reduce(function (t, o) { return t + (o[k] || 0); }, 0);
+    };
+    var abiertas = obras.filter(function (o) { return o.obra !== 'Sin obra'; }).length;
+
+    /* LAS CIFRAS, las mismas que el panel de siempre */
+    var cifras = [
+      ['Obras', abiertas], ['Pedidos', suma('ped')], ['Con albarán', suma('alb')],
+      ['Facturados', suma('fac')], ['Avisos', suma('alertas')],
+      ['Por decidir', (d.propuestas || []).length + (rev.n || 0)]
+    ];
+    $('pcifras').innerHTML = cifras.map(function (k) {
+      return '<div class="pcifra"><b>' + k[1] + '</b><span>' + esc(k[0]) + '</span></div>';
+    }).join('');
+
+    /* LAS OBRAS CON AVISOS PRIMERO: es lo único que hay que mirar de un vistazo */
+    obras.sort(function (a, b) {
+      return (b.alertas - a.alertas) || (b.ped - a.ped) ||
+             String(a.obra).localeCompare(String(b.obra));
+    });
+    var filasObras = obras.slice(0, 12).map(function (o) {
+      var col = o.alertas >= 5 ? '#D4705F' : (o.alertas > 0 ? '#C89A5C' : '#8FA862');
+      return '<div class="pfila"><span class="pt" style="background:' + col + '"></span>' +
+        '<span class="nom">' + esc(o.obra) + '</span>' +
+        '<span class="der">' + (o.alertas ? o.alertas + ' avisos · ' : '') +
+        (o.alb || 0) + '/' + (o.ped || 0) + '</span></div>';
+    }).join('');
+    $('pobras').innerHTML = obras.length
+      ? '<p class="ptitulo">Obras · ' + obras.length + '</p>' + filasObras
+      : '';
+
+    /* LOS AGENTES: el nombre y cuándo corrió cada uno por última vez */
+    var ult = {};
+    (d.ejecuciones || []).forEach(function (e) {
+      if (!ult[e.agente] || e.f > ult[e.agente].f) ult[e.agente] = e;
+    });
+    var filasAg = (d.agentes || []).map(function (a) {
+      var u = ult[a.id], col = '#8C9682', der = 'a mano';
+      if (u) {
+        col = u.estado === 'Error' ? '#D4705F' : '#8FA862';
+        der = String(u.estado || '');
+      } else if (a.tipo === 'Automático') {
+        col = '#C89A5C'; der = 'sin correr';
+      }
+      return '<div class="pfila"><span class="pt" style="background:' + col + '"></span>' +
+        '<span class="nom">' + esc(a.nombre || a.id) + '</span>' +
+        '<span class="der">' + esc(der) + '</span></div>';
+    }).join('');
+    $('pagentes').innerHTML = (d.agentes || []).length
+      ? '<p class="ptitulo">Agentes · ' + d.agentes.length + '</p>' + filasAg
+      : '';
+
+    var h = new Date();
+    $('pcuando').textContent = ('0' + h.getHours()).slice(-2) + ':' + ('0' + h.getMinutes()).slice(-2);
+    $('pnota').textContent = 'Son tus hojas de siempre. Pregúntame por voz lo que quieras de esto.';
+  }
+
+  function abrePanel(si) {
+    panelAbierto = si;
+    $('panel').hidden = !si;
+    $('panelBtn').className = 'btn2' + (si ? ' on' : '');
+    if (panelReloj) { clearInterval(panelReloj); panelReloj = null; }
+    if (si) { pidePanel(); panelReloj = setInterval(pidePanel, 300000); }
+  }
+  $('panelBtn').onclick = function () { abrePanel(!panelAbierto); };
+
   /* ------------------------------------------------------------------ arrancar */
   pintaLuz(); pintaCola(); pintaConv(); estado('listo');
+  /* En el ordenador se abre solo, que es donde Eric quiere ver las dos cosas a la vez. En el
+     móvil no: ahí manda la voz y el panel se abre si lo pide. */
+  if (window.matchMedia && window.matchMedia('(min-width:900px)').matches) abrePanel(true);
   if (!hayCfg()) {
     $('config').hidden = false;
     $('resp').textContent = 'Pega tu palabra de paso aquí abajo y dale a guardar. Sólo una vez.';
