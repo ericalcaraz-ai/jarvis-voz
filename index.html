@@ -785,8 +785,16 @@
     r.onerror = function (ev) {
       var c = ev && ev.error;
       if (c === 'not-allowed' || c === 'service-not-allowed') {
-        conversando = false; quiero = false; pintaConv();
-        decir('No me has dado permiso para el micrófono. Dale a conversación otra vez y acepta.');
+        conversando = false; quiero = false;
+        /* Si el oído seguía cogido, el problema NO es el permiso: es que el micrófono estaba
+           ocupado. Decir "no me has dado permiso" en ese caso es mentirle y mandarle a buscar
+           donde no hay nada. */
+        var ocupado = oido.activo;
+        paraOido();
+        pintaConv();
+        decir(ocupado
+          ? 'Tenía el micrófono cogido yo mismo. Ya lo he soltado: dale a conversación otra vez.'
+          : 'No me has dado permiso para el micrófono. Dale a conversación otra vez y acepta.');
       } else if (c === 'no-speech') {
         /* Normal en el coche: se calla un rato y no pasa nada. Se sigue escuchando. */
       }
@@ -834,14 +842,23 @@
    * exige que el pico sea varias veces ese fondo Y pase de un mínimo. Dos picos separados entre
    * 0,12 y 0,7 segundos son dos palmadas. Hablar no lo dispara porque la voz sube y baja suave,
    * sin ese salto. */
-  var oido = { ctx:null, an:null, datos:null, activo:false, fondo:0.012, reloj:null };
+  var oido = { ctx:null, an:null, datos:null, activo:false, fondo:0.012, reloj:null, flujo:null };
   var ultimoPico = 0, enPico = false, picoAnterior = 0;
 
   function umbralPalmada() {
     return CFG.palmadas === 'sensible' ? 0.10 : 0.17;
   }
+  /* EL OÍDO Y EL RECONOCEDOR NO PUEDEN A LA VEZ. Esto lo aprendí a base de romperlo el
+     2-12-2026: con las palmadas encendidas, la página se quedaba con el micrófono cogido (se veía
+     el icono del micro en la barra de estado del móvil) y entonces el reconocedor de voz devolvía
+     "not-allowed", o sea que Jarvis decía que no le habían dado permiso cuando el permiso estaba
+     dado y lo que pasaba es que el micrófono estaba ocupado POR ÉL MISMO. En Android no se puede
+     tener dos cosas escuchando el micrófono a la vez.
+     Así que el oído sólo trabaja con la CONVERSACIÓN APAGADA, que es justo cuando hace falta
+     (para oír las palmadas y despertar). En cuanto se enciende la conversación, suelta el
+     micrófono y se calla. */
   function revisaOido() {
-    var hace_falta = !!CFG.palmadas || conversando;
+    var hace_falta = !!CFG.palmadas && !conversando;
     if (hace_falta && !oido.activo) arrancaOido();
     else if (!hace_falta && oido.activo) paraOido();
   }
@@ -853,6 +870,7 @@
     navigator.mediaDevices.getUserMedia({ audio: {
       echoCancellation: true, noiseSuppression: false, autoGainControl: false
     } }).then(function (flujo) {
+      oido.flujo = flujo;                                // hay que guardarlo para poder soltarlo
       oido.ctx = new AC();
       oido.an = oido.ctx.createAnalyser();
       oido.an.fftSize = 1024;
@@ -867,6 +885,16 @@
   function paraOido() {
     if (oido.reloj) { clearInterval(oido.reloj); oido.reloj = null; }
     if (oido.ctx) { try { oido.ctx.close(); } catch (e) {} oido.ctx = null; }
+    /* ESTO ES LO QUE FALTABA Y LO ROMPIÓ TODO: cerrar el AudioContext NO suelta el micrófono.
+       Hay que parar las pistas del flujo una a una; si no, el móvil sigue con el micro cogido
+       para siempre y ya no deja escuchar a nadie más. */
+    if (oido.flujo) {
+      try {
+        var pistas = oido.flujo.getTracks();
+        for (var i = 0; i < pistas.length; i++) pistas[i].stop();
+      } catch (e) {}
+      oido.flujo = null;
+    }
     oido.an = null; oido.activo = false;
   }
   function mideOido() {
@@ -878,10 +906,12 @@
     /* el ruido de fondo, con una media muy lenta: el motor del coche, la radio, el taller */
     oido.fondo = oido.fondo * 0.995 + nivel * 0.005;
 
-    /* 1. el orbe, con su voz de verdad: sólo mientras le toca hablar a él */
-    if (modo === 'oyendo') energia = Math.max(energia, Math.min(1, nivel * 3.2));
+    /* El orbe late un poco con lo que se oye mientras está en reposo, para que se vea que está
+       despierto esperando la palmada. Mientras CONVERSA no puede ser: ahí el micrófono lo tiene
+       el reconocedor y este oído está apagado a propósito (ver revisaOido). */
+    if (!conversando && nivel > 0.03) energia = Math.max(energia, Math.min(0.5, nivel * 1.6));
 
-    /* 2. las palmadas, sólo con la conversación apagada y si él las ha encendido */
+    /* las palmadas, si él las ha encendido */
     if (!CFG.palmadas || conversando || modo === 'hablando') { enPico = false; return; }
     var ahora = Date.now(), minimo = umbralPalmada();
     if (!enPico && nivel > minimo && nivel > oido.fondo * 5 && ahora - ultimoPico > 110) {
@@ -910,6 +940,9 @@
       return;
     }
     conversando = forzarEncendido ? true : !conversando;
+    /* Primero se suelta el micrófono (si lo tenía el oído) y luego ya se escucha. En este orden,
+       que al revés se pisan. */
+    if (conversando) paraOido();
     pintaConv();
     revisaOido();
     if (conversando) {
