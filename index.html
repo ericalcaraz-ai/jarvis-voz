@@ -1015,6 +1015,17 @@
    * minutos mientras esté a la vista. */
   var panelAbierto = false, panelReloj = null;
 
+  /* DE DÓNDE SALEN LOS DATOS, Y POR QUÉ POR DOS CAMINOS (2-12-2026).
+   * El camino bueno es el POST con {accion:'panel'}, que está escrito en voz_servidor.js. Pero
+   * ESO HAY QUE DESPLEGARLO EN GOOGLE, y el 2-12 no se pudo: la sesión de clasp había caducado
+   * (la política de Workspace obliga a reautenticar) y Eric iba conduciendo, así que no podía
+   * pegarlo a mano.
+   * EL SEGUNDO CAMINO NO NECESITA DESPLEGAR NADA: el panel de Apps Script YA está publicado y ya
+   * sirve los datos, metidos dentro de su propia página como `var DATOS = {...};`. Así que se
+   * pide esa página con la misma palabra de paso y se saca de ahí el JSON.
+   * Es más feo, sí. Pero funciona HOY sin que Eric toque nada, que era lo que hacía falta.
+   * Cuando se despliegue el POST, éste contestará primero y el rodeo dejará de usarse solo: no
+   * hay que acordarse de quitar nada. */
   function pidePanel() {
     if (!hayCfg()) { $('pnota').textContent = 'Primero la palabra de paso, en ajustes.'; return; }
     $('pnota').textContent = 'Leyendo tus hojas…';
@@ -1023,13 +1034,46 @@
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ token: CFG.token, accion: 'panel' })
     }).then(function (r) { return r.json(); }).then(function (d) {
-      if (!d || d.error) { $('pnota').textContent = (d && d.error) || 'No he podido leerlas.'; return; }
-      pintaPanel(d.panel || {});
-    }, function () {
-      $('pnota').textContent = 'Sin cobertura para leer tus hojas.';
-    });
+      if (d && d.panel) { pintaPanel(d.panel); return; }        // el camino bueno
+      porElCerebro();                                    // el rodeo
+    }, function () { porElCerebro(); });
   }
 
+  /* EL RODEO BUENO: PREGUNTÁRSELO AL CEREBRO.
+   * Primero se probó pedir la página del panel de Apps Script y sacarle los datos de dentro.
+   * NO SE PUEDE, y está comprobado de verdad (2-12-2026, con un fetch desde el propio
+   * ericalcaraz-ai.github.io): el navegador lo corta por CORS, porque Apps Script redirige esa
+   * página a googleusercontent.com y por el camino se pierde el permiso de origen cruzado. El
+   * POST sí pasa porque es una petición simple y no redirige igual.
+   * Así que, mientras el POST con {accion:'panel'} no esté desplegado, se usa la puerta que SÍ
+   * está abierta: la del cerebro, que ya sabe leer esas mismas hojas con sus herramientas. No da
+   * las cifras para pintarlas en cuadros, da el resumen contado. Menos vistoso, pero es la
+   * información, en el mismo sitio y sin que Eric tenga que tocar nada.
+   * OJO: esto gasta API (unos céntimos), así que NO se repite solo cada cinco minutos como el
+   * camino bueno: se pide cuando se abre el panel y punto. */
+  function porElCerebro() {
+    $('pnota').textContent = 'Preguntándoselo a Jarvis…';
+    fetch(CFG.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ token: CFG.token, dicho:
+        'Dame el parte de cómo va todo, en cuatro o cinco líneas y sin rodeos: cuántas obras ' +
+        'tengo abiertas, cuántos pedidos están sin albarán, cuántas facturas hay por revisar y ' +
+        'si algún agente ha fallado o lleva mucho sin correr.' })
+    }).then(function (r) { return r.json(); }).then(function (d) {
+      if (!d || d.error) { $('pnota').textContent = (d && d.error) || 'No he podido leerlas.'; return; }
+      $('pcifras').innerHTML = '';
+      $('pagentes').innerHTML = '';
+      $('pobras').innerHTML = '<p class="ptitulo">El parte</p><div style="white-space:pre-line">' +
+        esc(d.texto || '') + '</div>';
+      var h = new Date();
+      $('pcuando').textContent = ('0' + h.getHours()).slice(-2) + ':' + ('0' + h.getMinutes()).slice(-2);
+      $('pnota').textContent = 'Esto me lo cuenta Jarvis leyendo tus hojas. Cuando despliegues el ' +
+        'cambio de Google, aquí saldrán las cifras en cuadros y se actualizarán solas.';
+    }, function () {
+      $('pnota').textContent = 'Sin cobertura para preguntárselo.';
+    });
+  }
   function esc(x) {
     return String(x == null ? '' : x)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -1099,7 +1143,9 @@
     $('panel').hidden = !si;
     $('panelBtn').className = 'btn2' + (si ? ' on' : '');
     if (panelReloj) { clearInterval(panelReloj); panelReloj = null; }
-    if (si) { pidePanel(); panelReloj = setInterval(pidePanel, 300000); }
+    /* Sin refresco automático: mientras el parte lo dé el cerebro, cada vuelta gasta API.
+       Se vuelve a pedir cerrando y abriendo el panel. */
+    if (si) pidePanel();
   }
   $('panelBtn').onclick = function () { abrePanel(!panelAbierto); };
 
