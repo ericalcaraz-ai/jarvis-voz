@@ -118,6 +118,7 @@
     <input id="token" type="text" placeholder="palabra de paso" autocomplete="off">
     <div style="height:8px"></div>
     <select id="voces" aria-label="Voz"><option value="">La mejor de hombre que haya</option></select>
+    <p class="nota" id="sobreVoces" style="text-align:left;margin:6px 0 0"></p>
     <div style="height:8px"></div>
     <button class="btn2" type="submit" style="width:100%">Guardar</button>
   </form>
@@ -669,19 +670,43 @@
     esHombre = !!(vozEs && HOMBRE.test(vozEs.name));
     pintaVoces();
   }
-  /* La lista de Ajustes, para elegir a mano. Se rellena cuando el movil suelta las voces. */
+  /* La lista de Ajustes, para elegir a mano.
+     SE PRUEBA AL ELEGIRLA, sin tener que guardar ni hablarle: en cuanto Eric toca el desplegable,
+     la voz habla. Así puede ir bajando una a una hasta dar con la que le guste, que es la única
+     manera cuando no se sabe de antemano qué voces trae el móvil.
+     Y debajo se dice CUÁNTAS hay y si alguna es de hombre, porque si el móvil no trae ninguna no
+     es cosa de la página: hay que instalarla en los ajustes de Android. */
   function pintaVoces() {
     var sel = $('voces'); if (!sel) return;
     var vs = speechSynthesis.getVoices();
     if (!vs.length) return;
     sel.innerHTML = '<option value="">La mejor de hombre que haya</option>';
+    var cuantas = 0, hombres = 0;
     for (var i = 0; i < vs.length; i++) {
       if (!/^es/i.test(vs[i].lang)) continue;
+      cuantas++;
+      if (HOMBRE.test(vs[i].name)) hombres++;
       var op = document.createElement('option');
       op.value = vs[i].name; op.textContent = vs[i].name;
       if (vozEs && vs[i].name === vozEs.name) op.selected = true;
       sel.appendChild(op);
     }
+    var aviso = $('sobreVoces');
+    if (aviso) {
+      aviso.textContent = cuantas === 0
+        ? 'Tu móvil no me da ninguna voz en español.'
+        : (hombres > 0
+            ? 'Tu móvil tiene ' + cuantas + ' voces en español, ' + hombres + ' de hombre. Toca una y la oyes.'
+            : 'Tu móvil tiene ' + cuantas + ' voces en español y NINGUNA es de hombre, así que ' +
+              'bajo el tono todo lo que puedo. Para tener una de hombre de verdad hay que ' +
+              'instalarla en los ajustes de Android. Toca una y la oyes.');
+    }
+    /* al elegir, hablar en el momento: probar es más rápido que adivinar */
+    sel.onchange = function () {
+      CFG.voz = sel.value;
+      buscaVoz();
+      decir('Soy Jarvis. ¿Te vale esta voz?');
+    };
   }
 
 
@@ -724,9 +749,12 @@
     u.lang = 'es-ES';
     if (vozEs) u.voice = vozEs;
     u.rate = 1.0;
-    /* Si la voz que hay no es de hombre, se le baja el tono. No la convierte en un hombre, pero
-       deja de sonar a mujer; es todo lo que permite el navegador sin pagar una voz de pago. */
-    u.pitch = esHombre ? 0.95 : 0.7;
+    /* Si la voz que hay no es de hombre, se le baja el tono TODO LO QUE SE PUEDE sin que suene a
+       cinta rayada. No la convierte en un hombre —eso el navegador no lo sabe hacer— pero deja de
+       sonar a mujer. La voz masculina de verdad pasa por pagar un servicio de voz (ElevenLabs y
+       compañía), que está apuntado como pendiente. */
+    u.pitch = esHombre ? 0.95 : 0.55;
+    if (!esHombre) u.rate = 0.95;        // un pelín más lento: con el tono bajo se entiende mejor
     estado('hablando');
     /* QUE LA BOLA SE MUEVA CON LO QUE DICE (Eric: "que se mueve cuando habla").
        El navegador avisa al empezar cada palabra. Cada aviso es un golpe de energia, asi que los
