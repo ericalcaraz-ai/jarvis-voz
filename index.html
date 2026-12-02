@@ -737,6 +737,42 @@
     buscaVoz();
     speechSynthesis.onvoiceschanged = buscaVoz;
   }
+  /* ------------------------------------------------------- CALLARLA DE VIVA VOZ
+   * Eric, 2-12-2026: "para que mientras me está hablando yo le pueda parar, con decirle para, me
+   * escucha y se detiene".
+   * POR QUÉ NO LO HACÍA: mientras habla, el micrófono estaba PARADO a propósito, para que no se
+   * oyera a sí misma y se contestara sola (pasó el 25-11). Así que no había forma de que la
+   * oyera.
+   * CÓMO SE ARREGLA SIN VOLVER A ESE LÍO: mientras habla, el micrófono sigue puesto pero con las
+   * orejas tapadas para todo MENOS para que la mandes callar. Cualquier otra cosa que oiga en ese
+   * rato se tira a la basura, incluida su propia voz.
+   * LA TRAMPA, que es fina: "para" es una palabra que ella misma dice a menudo ("para la obra de
+   * Castella..."). Si bastara con oírla, se cortaría sola. Por eso se exigen DOS cosas:
+   *   - que lo oído sea una frase CORTA (tres palabras como mucho), porque una orden es corta;
+   *   - y que esa palabra NO esté en lo que está diciendo en ese momento.
+   * Con eso, oírse a sí misma no le hace daño. */
+  var CALLATE = /(?:^|\s)(para|pare|parad|calla|c[áa]llate|callate|basta|silencio|stop|ya\s+est[áa])(?:$|[\s.,!?])/i;
+  var diciendo = '';                 // lo que está diciendo ahora mismo, para no confundirse
+  var soloParar = false;             // true mientras habla: el micro sólo sirve para callarla
+
+  function mandaCallar(oido) {
+    if (!soloParar) return false;
+    var palabras = oido.trim().split(/\s+/);
+    if (palabras.length > 3) return false;            // una orden es corta
+    var m = oido.match(CALLATE);
+    if (!m) return false;
+    /* si esa palabra está en lo que ella misma está diciendo, es su propio eco */
+    if (diciendo && diciendo.toLowerCase().indexOf(m[1].toLowerCase()) >= 0) return false;
+    return true;
+  }
+  function callar() {
+    try { speechSynthesis.cancel(); } catch (e) {}
+    soloParar = false;
+    $('resp').textContent = ultima;
+    estado('listo');
+    sigue();
+  }
+
   var ultima = '';
   function decir(txt) {
     ultima = txt;
@@ -756,7 +792,11 @@
        LA VOZ MASCULINA DE VERDAD NO SALE DE AQUÍ: pasa por un servicio de voz de pago
        (ElevenLabs y compañía), con la clave en Google y nunca en esta página. Está apuntado. */
     u.pitch = esHombre ? 0.95 : 0.7;
+    diciendo = limpio;
     estado('hablando');
+    /* el micrófono, puesto mientras habla, sólo para oír que la mandan callar */
+    soloParar = true;
+    escuchaParaCallar();
     /* QUE LA BOLA SE MUEVA CON LO QUE DICE (Eric: "que se mueve cuando habla").
        El navegador avisa al empezar cada palabra. Cada aviso es un golpe de energia, asi que los
        destellos van al ritmo de la frase de verdad, y no haciendo una onda boba que da igual lo
@@ -767,17 +807,17 @@
     };
     /* AL TERMINAR DE HABLAR, VOLVER A ESCUCHAR. Esto es lo que hace que sea una conversación y
      * no un walkie-talkie. */
-    u.onend = function () { estado('listo'); sigue(); };
-    u.onerror = function () { estado('listo'); sigue(); };
+    u.onend = function () { soloParar = false; diciendo = ''; estado('listo'); sigue(); };
+    u.onerror = function () { soloParar = false; diciendo = ''; estado('listo'); sigue(); };
     speechSynthesis.speak(u);
   }
   $('repetir').onclick = function () { if (ultima) decir(ultima); };
 
   /* CALLARLA TOCANDO LA PANTALLA (1-12-2026).
-   * Eric: "tampoco para si se lo pido". Mientras habla, el micrófono está parado a propósito
-   * (para que no se oiga a sí misma), así que decirle "calla" no llega a ninguna parte. La forma
-   * de cortarla sin esperar es tocar: un toque en cualquier parte del centro la calla y vuelve a
-   * escuchar enseguida. Es un gesto a ciegas, sin mirar, que es lo que vale en el coche. */
+   * Eric: "tampoco para si se lo pido". Desde el 2-12-2026 ya se la puede callar hablando (ver
+   * CALLARLA DE VIVA VOZ, más arriba), pero el toque se queda: es un gesto a ciegas, sin mirar,
+   * que funciona aunque el micrófono no coja la orden con el altavoz a tope. En el coche eso
+   * importa. */
   document.querySelector('.centro').addEventListener('click', function () {
     if (modo !== 'hablando') return;
     try { speechSynthesis.cancel(); } catch (e) {}
@@ -801,6 +841,12 @@
       for (var i = ev.resultIndex; i < ev.results.length; i++) {
         if (ev.results[i].isFinal) fin += ev.results[i][0].transcript;
         else parcial += ev.results[i][0].transcript;
+      }
+      /* MIENTRAS HABLA: lo único que vale es que la mandes callar. Todo lo demás, a la basura
+         (ahí dentro está su propia voz, que el micrófono también recoge). */
+      if (soloParar) {
+        if (mandaCallar(parcial) || mandaCallar(fin)) { $('oido').textContent = '“callo”'; callar(); }
+        return;
       }
       if (parcial) { $('oido').textContent = '“' + parcial + '”'; energia = Math.min(1, energia + 0.25); }
       if (fin.trim()) {
@@ -828,6 +874,17 @@
     return r;
   }
 
+  /* Arranca el micrófono MIENTRAS habla, sólo para poder callarla. Si el navegador no deja
+     (hay Android que no dejan grabar y hablar a la vez), no pasa nada: se sigue pudiendo cortar
+     tocando la pantalla, que es como se hacía hasta ahora. */
+  function escuchaParaCallar() {
+    if (!conversando) return;
+    if (!rec) rec = creaRec();
+    if (!rec) return;
+    quiero = true;
+    try { rec.start(); } catch (e) { /* ya estaba escuchando: mejor todavía */ }
+  }
+
   function escucha() {
     if (!conversando || pensando) return;
     if (!rec) rec = creaRec();
@@ -842,7 +899,7 @@
     b.className = 'btn' + (conversando ? ' on' : '');
     b.textContent = conversando ? 'Conversación encendida · tócame para parar' : 'Conversación apagada';
     $('pie').textContent = conversando
-      ? 'Habla con normalidad. Te escucho, te contesto y vuelvo a escuchar yo solo.'
+      ? 'Habla y te contesto. Si me enrollo, dime “calla” o toca la pantalla.'
       : 'Ponlo en el soporte y no lo mires: te contesto en voz alta.';
   }
 
