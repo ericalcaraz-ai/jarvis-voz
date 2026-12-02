@@ -314,7 +314,7 @@ la página de verdad: por eso el movimiento es el ritmo de la frase y no una ond
    * que dice. Así que no es un adorno que da igual lo que hable: son las palabras, una a una.
    * Cada haz entra de golpe, se estira hacia fuera y se apaga. Se pintan sumando luz
    * ('lighter'), que es lo que hace que parezcan luz y no pintura. */
-  var destellos = [], eAntes = 0;
+  var destellos = [], eAntes = 0, ultimoBrote = 0;
   function nuevoDestello() {
     if (destellos.length > 34) return;              // ni se amontonan ni se come el móvil
     destellos.push({
@@ -373,9 +373,21 @@ la página de verdad: por eso el movimiento es el ritmo de la frase y no una ond
     else if (modo === 'pensando') energia = Math.max(energia, 0.20 + Math.sin(t*0.12)*0.08);
     var E = energia;
     /* El salto de energía es una palabra dicha: ahí nace el destello. */
-    /* Eric, 2-12-2026: "salen muy pocas, unas pocas más". Tres por palabra, y a veces una
-       cuarta, que es lo que llena la vuelta sin que parezca una rueda de feria. */
-    if (E - eAntes > 0.10) {
+    /* DE DÓNDE SALEN LOS DESTELLOS. Esto estuvo MAL Y HAY QUE RECORDARLO (2-12-2026): los hacía
+       nacer SÓLO con el aviso de palabra del navegador (onboundary), los probé en la página de
+       prueba —que ese aviso lo FINGE— y canté victoria. En el móvil de Eric no salía ninguno,
+       porque Chrome en Android no siempre avisa por palabra. Probar una cosa contra su propia
+       imitación no es probarla.
+       Ahora hay dos fuentes, y la primera no depende de nadie:
+         1. MIENTRAS HABLA, a su ritmo: cada pocos fotogramas nace un grupo. Esto funciona
+            siempre, avise el navegador o no.
+         2. SI EL NAVEGADOR AVISA por palabra, ese golpe de energía suelta otro grupo y de paso
+            reengancha el ritmo, así que donde sí avisa van clavados con la frase. */
+    var brote = false;
+    if (E - eAntes > 0.10) { brote = true; }                    // el navegador ha avisado
+    else if (modo === 'hablando' && t - ultimoBrote > 11 + Math.random() * 9) { brote = true; }
+    if (brote) {
+      ultimoBrote = t;
       nuevoDestello(); nuevoDestello(); nuevoDestello();
       if (Math.random() < 0.5) nuevoDestello();
     }
