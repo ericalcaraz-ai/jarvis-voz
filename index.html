@@ -843,9 +843,17 @@
     u.pitch = esHombre ? 0.95 : 0.7;
     diciendo = limpio;
     estado('hablando');
-    /* el micrófono, puesto mientras habla, sólo para oír que la mandan callar */
-    soloParar = true;
-    escuchaParaCallar();
+    /* EL MICRÓFONO SE QUEDA PARADO MIENTRAS HABLA, Y ASÍ SE QUEDA (2-12-2026).
+     * Hoy probé a dejarlo puesto para poder mandarla callar de viva voz, y **la hice
+     * contestarse sola**: el reconocedor seguía corriendo desde que ella empezaba a hablar, y en
+     * cuanto terminaba, lo que había recogido DE SU PROPIA VOZ entraba como si lo hubiera dicho
+     * Eric. Él lo vio enseguida ("se va contestando sola").
+     * Es el mismo error del 25-11, y ya van dos: con el altavoz sonando, el micrófono abierto
+     * SIEMPRE acaba oyéndose a sí misma, por mucho filtro que se le ponga, porque el filtro sólo
+     * mira QUÉ se oye, no QUIÉN lo dice.
+     * Para callarla está el toque en la pantalla, que funciona siempre y es un gesto a ciegas.
+     * (El filtro de "calla" se queda escrito más arriba, probado, por si algún día hay una forma
+     * de saber que lo que entra no es el altavoz; hoy no la hay.) */
     /* QUE LA BOLA SE MUEVA CON LO QUE DICE (Eric: "que se mueve cuando habla").
        El navegador avisa al empezar cada palabra. Cada aviso es un golpe de energia, asi que los
        destellos van al ritmo de la frase de verdad, y no haciendo una onda boba que da igual lo
@@ -923,17 +931,6 @@
     return r;
   }
 
-  /* Arranca el micrófono MIENTRAS habla, sólo para poder callarla. Si el navegador no deja
-     (hay Android que no dejan grabar y hablar a la vez), no pasa nada: se sigue pudiendo cortar
-     tocando la pantalla, que es como se hacía hasta ahora. */
-  function escuchaParaCallar() {
-    if (!conversando) return;
-    if (!rec) rec = creaRec();
-    if (!rec) return;
-    quiero = true;
-    try { rec.start(); } catch (e) { /* ya estaba escuchando: mejor todavía */ }
-  }
-
   function escucha() {
     if (!conversando || pensando) return;
     if (!rec) rec = creaRec();
@@ -948,7 +945,7 @@
     b.className = 'btn' + (conversando ? ' on' : '');
     b.textContent = conversando ? 'Conversación encendida · tócame para parar' : 'Conversación apagada';
     $('pie').textContent = conversando
-      ? 'Habla y te contesto. Si me enrollo, dime “calla” o toca la pantalla.'
+      ? 'Habla y te contesto. Si me enrollo, toca la pantalla y me callo.'
       : 'Ponlo en el soporte y no lo mires: te contesto en voz alta.';
   }
 
@@ -1039,40 +1036,21 @@
     }, function () { porElCerebro(); });
   }
 
-  /* EL RODEO BUENO: PREGUNTÁRSELO AL CEREBRO.
-   * Primero se probó pedir la página del panel de Apps Script y sacarle los datos de dentro.
-   * NO SE PUEDE, y está comprobado de verdad (2-12-2026, con un fetch desde el propio
-   * ericalcaraz-ai.github.io): el navegador lo corta por CORS, porque Apps Script redirige esa
-   * página a googleusercontent.com y por el camino se pierde el permiso de origen cruzado. El
-   * POST sí pasa porque es una petición simple y no redirige igual.
-   * Así que, mientras el POST con {accion:'panel'} no esté desplegado, se usa la puerta que SÍ
-   * está abierta: la del cerebro, que ya sabe leer esas mismas hojas con sus herramientas. No da
-   * las cifras para pintarlas en cuadros, da el resumen contado. Menos vistoso, pero es la
-   * información, en el mismo sitio y sin que Eric tenga que tocar nada.
-   * OJO: esto gasta API (unos céntimos), así que NO se repite solo cada cinco minutos como el
-   * camino bueno: se pide cuando se abre el panel y punto. */
+  /* POR QUÉ AQUÍ NO SE LE PREGUNTA AL CEREBRO (2-12-2026).
+   * Se probó: con el POST de datos sin desplegar, el botón Panel le pedía el parte al cerebro.
+   * Y el cerebro, al no poder leer lo que se le pedía, **se lo inventó**: le dijo a Eric que
+   * había mirado los agentes sin haberlos mirado. Eric lo pilló al vuelo.
+   * UN PANEL QUE SE INVENTA LAS CIFRAS ES PEOR QUE NO TENER PANEL, porque sobre esas cifras se
+   * toman decisiones de obra. Así que mientras los datos de verdad no estén desplegados, aquí no
+   * se enseña NADA: se dice lo que falta y ya está. Nada de rellenar el hueco con un cuento. */
   function porElCerebro() {
-    $('pnota').textContent = 'Preguntándoselo a Jarvis…';
-    fetch(CFG.url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ token: CFG.token, dicho:
-        'Dame el parte de cómo va todo, en cuatro o cinco líneas y sin rodeos: cuántas obras ' +
-        'tengo abiertas, cuántos pedidos están sin albarán, cuántas facturas hay por revisar y ' +
-        'si algún agente ha fallado o lleva mucho sin correr.' })
-    }).then(function (r) { return r.json(); }).then(function (d) {
-      if (!d || d.error) { $('pnota').textContent = (d && d.error) || 'No he podido leerlas.'; return; }
-      $('pcifras').innerHTML = '';
-      $('pagentes').innerHTML = '';
-      $('pobras').innerHTML = '<p class="ptitulo">El parte</p><div style="white-space:pre-line">' +
-        esc(d.texto || '') + '</div>';
-      var h = new Date();
-      $('pcuando').textContent = ('0' + h.getHours()).slice(-2) + ':' + ('0' + h.getMinutes()).slice(-2);
-      $('pnota').textContent = 'Esto me lo cuenta Jarvis leyendo tus hojas. Cuando despliegues el ' +
-        'cambio de Google, aquí saldrán las cifras en cuadros y se actualizarán solas.';
-    }, function () {
-      $('pnota').textContent = 'Sin cobertura para preguntárselo.';
-    });
+    $('pcifras').innerHTML = '';
+    $('pobras').innerHTML = '';
+    $('pagentes').innerHTML = '';
+    $('pcuando').textContent = 'sin datos';
+    $('pnota').textContent = 'Todavía no puedo leer tus hojas desde aquí: falta subir a Google ' +
+      'el cambio que abre esa puerta (el de voz_servidor.js). Hasta entonces no te enseño nada, ' +
+      'porque unas cifras inventadas son peores que ninguna. Pregúntame por voz lo que necesites.';
   }
   function esc(x) {
     return String(x == null ? '' : x)
