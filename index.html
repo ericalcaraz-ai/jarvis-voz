@@ -749,12 +749,13 @@
     u.lang = 'es-ES';
     if (vozEs) u.voice = vozEs;
     u.rate = 1.0;
-    /* Si la voz que hay no es de hombre, se le baja el tono TODO LO QUE SE PUEDE sin que suene a
-       cinta rayada. No la convierte en un hombre —eso el navegador no lo sabe hacer— pero deja de
-       sonar a mujer. La voz masculina de verdad pasa por pagar un servicio de voz (ElevenLabs y
-       compañía), que está apuntado como pendiente. */
-    u.pitch = esHombre ? 0.95 : 0.55;
-    if (!esHombre) u.rate = 0.95;        // un pelín más lento: con el tono bajo se entiende mejor
+    /* EL TONO SE QUEDA EN 0,7 Y NO SE TOCA MÁS. El 2-12-2026 lo bajé a 0,55 para que sonara
+       más a hombre y Eric fue claro: "antes era pasable, ahora sí que es un robot". Es que bajar
+       el tono no hace una voz de hombre: hace la misma voz deformada, y cuanto más se baja, más
+       se nota la máquina. 0,7 es el punto donde deja de sonar a mujer sin sonar a robot.
+       LA VOZ MASCULINA DE VERDAD NO SALE DE AQUÍ: pasa por un servicio de voz de pago
+       (ElevenLabs y compañía), con la clave en Google y nunca en esta página. Está apuntado. */
+    u.pitch = esHombre ? 0.95 : 0.7;
     estado('hablando');
     /* QUE LA BOLA SE MUEVA CON LO QUE DICE (Eric: "que se mueve cuando habla").
        El navegador avisa al empezar cada palabra. Cada aviso es un golpe de energia, asi que los
