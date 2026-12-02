@@ -226,8 +226,9 @@
      la Tierra girando con el símbolo de EYGHT WORLD delante, que es la marca de verdad.
      El cian de la foto pasa a VERDE, y el naranja de la foto pasa a MADERA. Es la misma pieza
      en los colores de la casa.
-     La voz entra por las marcas de escala, que se alargan como un ecualizador puesto en redondo,
-     y por la prisa: con voz todo gira más deprisa. La geometría no se toca. */
+     La voz entra por los DESTELLOS DE LUZ (uno por palabra) y por las marcas de escala, que se
+     alargan como un ecualizador puesto en redondo. El GIRO NO: gira siempre igual, hable o no,
+     porque atarlo a la voz hacía que la rueda diera tirones. La geometría no se toca. */
   var TONO     = { listo:'#8FA862', oyendo:'#C8A227', pensando:'#C8DD9C', hablando:'#A8C46E' };
   var MADERA   = '#C89A5C';        // el acento, donde la foto llevaba naranja
   var HUESO    = '#E8EDE0';        // el blanco de la casa
@@ -451,7 +452,7 @@
    * ('lighter'), que es lo que hace que parezcan luz y no pintura. */
   var destellos = [], eAntes = 0;
   function nuevoDestello() {
-    if (destellos.length > 16) return;              // ni se amontonan ni se come el móvil
+    if (destellos.length > 34) return;              // ni se amontonan ni se come el móvil
     destellos.push({
       ang: Math.random(),                           // dónde sale, en vueltas
       nace: t,
@@ -508,15 +509,21 @@
     else if (modo === 'pensando') energia = Math.max(energia, 0.20 + Math.sin(t*0.12)*0.08);
     var E = energia;
     /* El salto de energía es una palabra dicha: ahí nace el destello. */
-    if (E - eAntes > 0.10) { nuevoDestello(); if (Math.random() < 0.35) nuevoDestello(); }
+    /* Eric, 2-12-2026: "salen muy pocas, unas pocas más". Tres por palabra, y a veces una
+       cuarta, que es lo que llena la vuelta sin que parezca una rueda de feria. */
+    if (E - eAntes > 0.10) {
+      nuevoDestello(); nuevoDestello(); nuevoDestello();
+      if (Math.random() < 0.5) nuevoDestello();
+    }
     eAntes = E;
-    /* LA VELOCIDAD, A LA MITAD Y MENOS (Eric, 2-12-2026: "me marea un poco que gire tan
-       rápido"). Esto es una pantalla que va a estar horas puesta en el soporte del coche, no
-       un efecto de tres segundos: tiene que poder mirarse sin cansar. El giro de la voz ahora
-       casi no se nota en la velocidad, porque lo que avisa de que está hablando son los
-       destellos de luz, que es lo que pidió. */
+    /* EL GIRO ES CONSTANTE Y SE ACABÓ (Eric, 2-12-2026: "que no haga esos giros intermitentes
+       la rueda, o que no se mueva o que se mueva constante").
+       EL FALLO ERA MÍO: tenía la velocidad atada a la energía de la voz, así que con cada
+       palabra la rueda aceleraba y frenaba, aceleraba y frenaba. Eso es lo que se veía como
+       tirones. Ahora la velocidad NO DEPENDE DE NADA: gira siempre igual, hable o no hable.
+       Que esté hablando se enseña con los destellos de luz y con el brillo, que para eso están.
+       Y despacio, porque esta pantalla va a estar horas en el soporte del coche. */
     var g = t * 0.00024;                   // la vuelta lenta de la que cuelga todo lo demás
-    var prisa = 1 + E * 0.5;               // con voz, apenas un poco más
 
     /* el resplandor de detrás, que es lo que lo despega del fondo */
     var halo = o.createRadialGradient(cx,cx,R*0.3,cx,cx,R*1.35);
@@ -531,7 +538,7 @@
 
     /* 2. Justo por dentro, un aro partido en trozos desiguales que gira despacio. */
     partido(R*0.915, [[0,0.17],[0.22,0.07],[0.37,0.26],[0.70,0.12],[0.86,0.05]],
-            g*1.4*prisa, 4.5 + E*2, 0.75, true);
+            g*1.4, 4.5 + E*2, 0.75, true);
 
     /* 3. LA ESCALA GRANDE: 76 marcas a cuatro tramos. Aquí es donde se ve la voz. */
     escala(R*0.80, 76, R*0.055, -g*0.8, 1.5, 0.30, E, true,
@@ -540,7 +547,7 @@
     /* 4. EL ARCO DE MADERA, que es el acento: donde la foto llevaba naranja. */
     aro(R*0.735, 1.0, 0.35, false);
     partido(R*0.690, [[0.05,0.22],[0.33,0.09],[0.50,0.30],[0.88,0.07]],
-            -g*1.9*prisa, 6 + E*2.5, 0.80, true, MADERA);
+            -g*1.9, 6 + E*2.5, 0.80, true, MADERA);
 
     /* 5. LA ESCALA PEQUEÑA, más apretada y girando al contrario que la grande. */
     escala(R*0.600, 52, R*0.038, g*1.5, 1.2, 0.26, E, true,
@@ -548,7 +555,7 @@
 
     /* 6. El aro de dentro: el marco de la Tierra. */
     aro(R*0.545, 1.6 + E*0.8, 0.70 + E*0.2, true);
-    partido(R*0.498, [[0.12,0.13],[0.60,0.18]], g*2.4*prisa, 2.5, 0.55, false, MADERA);
+    partido(R*0.498, [[0.12,0.13],[0.60,0.18]], g*2.4, 2.5, 0.55, false, MADERA);
 
     /* 7. LA TIERRA, girando, y el símbolo de EYGHT delante. */
     bolaDelMundo(R*0.46, t * 0.028, E);
