@@ -229,7 +229,13 @@
      La voz entra por los DESTELLOS DE LUZ (uno por palabra) y por las marcas de escala, que se
      alargan como un ecualizador puesto en redondo. El GIRO NO: gira siempre igual, hable o no,
      porque atarlo a la voz hacía que la rueda diera tirones. La geometría no se toca. */
-  var TONO     = { listo:'#8FA862', oyendo:'#C8A227', pensando:'#C8DD9C', hablando:'#A8C46E' };
+  /* UN SOLO VERDE, SIEMPRE EL MISMO (Eric, 2-12-2026: "el color verde quiero el mismo siempre
+     [...] en escuchando queda feo naranja"). Antes cada estado tenía su tono y quedaba como si
+     la pantalla cambiara de humor. El estado se lee en el rótulo y en los destellos, no en el
+     color. Se deja la tabla por estados para poder tocar uno suelto si alguna vez hace falta,
+     pero hoy los cuatro son el verde de la casa. */
+  var VERDE    = '#8FA862';        // el verde de KTORCE, y punto
+  var TONO     = { listo:VERDE, oyendo:VERDE, pensando:VERDE, hablando:VERDE };
   var MADERA   = '#C89A5C';        // el acento, donde la foto llevaba naranja
   var HUESO    = '#E8EDE0';        // el blanco de la casa
   var LUZ      = '#D8EFA8';        // el verde claro de los destellos: luz, no pintura
@@ -370,8 +376,67 @@
     }
     o.stroke();
   }
+
+  /* LA TIERRA FIRME, RECORTADA COMO ES DEBIDO.
+   * Aquí estaba "la sombra cuadrada que pasa por encima del mapa" que vio Eric el 2-12-2026, y
+   * conviene dejar escrito por qué salía: antes, los puntos de un contorno que caían en la cara
+   * de atrás se empujaban al borde del disco. Con un continente pequeño eso cuela, pero Eurasia
+   * y la Antártida dan la vuelta entera al planeta, así que medio contorno estaba detrás y al
+   * empujarlo al borde el relleno se cerraba CRUZANDO el disco: una banda oscura atravesando el
+   * mapa. No era una sombra, era un continente mal cosido.
+   * Lo correcto es esto: se parte el contorno en los TRAMOS que de verdad se ven, y cada tramo
+   * se cierra siguiendo el BORDE del planeta (por el camino corto), que es por donde pasa de
+   * verdad la línea del horizonte. */
+  function tierraFirme(r, gir, alfa) {
+    var i, j, k, m;
+    o.fillStyle = tinte(C, alfa);
+    for (i = 0; i < CONTINENTES.length; i++) {
+      var cn = CONTINENTES[i], n = cn.length / 2, ps = [], hay = false, todos = true;
+      for (j = 0; j < n; j++) {
+        var p = puntoTierra(cn[j*2], cn[j*2+1] + gir, r);
+        if (p.visible) hay = true; else todos = false;
+        ps.push(p);
+      }
+      if (!hay) continue;                       // está entera en la cara de atrás
+      if (todos) { rellenaTramo(ps, r, false); continue; }
+
+      /* se empieza justo donde asoma por el horizonte, para no partir un tramo por la mitad */
+      var arranque = -1;
+      for (k = 0; k < n; k++) {
+        if (ps[k].visible && !ps[(k - 1 + n) % n].visible) { arranque = k; break; }
+      }
+      if (arranque < 0) { rellenaTramo(ps, r, false); continue; }
+      var tramo = [];
+      for (m = 0; m < n; m++) {
+        var idx = (arranque + m) % n;
+        if (ps[idx].visible) tramo.push(ps[idx]);
+        else if (tramo.length) { rellenaTramo(tramo, r, true); tramo = []; }
+      }
+      if (tramo.length) rellenaTramo(tramo, r, true);
+    }
+  }
+  /* Pinta un tramo. Si va cortado, se cierra por el borde del planeta. */
+  function rellenaTramo(pts, r, cortado) {
+    if (pts.length < 3) return;
+    var i;
+    o.beginPath();
+    o.moveTo(cx + pts[0].x, cx + pts[0].y);
+    for (i = 1; i < pts.length; i++) o.lineTo(cx + pts[i].x, cx + pts[i].y);
+    if (cortado) {
+      var ult = pts[pts.length - 1];
+      var a1 = Math.atan2(ult.y, ult.x), a0 = Math.atan2(pts[0].y, pts[0].x);
+      /* por el camino corto: el largo se iría por el otro lado del planeta */
+      var vuelta = a0 - a1;
+      while (vuelta > Math.PI) vuelta -= Math.PI*2;
+      while (vuelta < -Math.PI) vuelta += Math.PI*2;
+      o.arc(cx, cx, r, a1, a1 + vuelta, vuelta < 0);
+    }
+    o.closePath();
+    o.fill();
+  }
+
   function bolaDelMundo(r, gir, E) {
-    var TAU = Math.PI*2, i, j;
+    var TAU = Math.PI*2, i;
     /* el mar: casi nada, sólo lo justo para que se note que hay una esfera */
     var mar = o.createRadialGradient(cx - r*0.3, cx - r*0.35, r*0.1, cx, cx, r);
     mar.addColorStop(0, tinte(HUESO, 0.22 + E*0.10));
@@ -381,27 +446,7 @@
     o.save();
     o.beginPath(); o.arc(cx, cx, r, 0, TAU); o.clip();
 
-    /* la tierra firme */
-    o.fillStyle = tinte(C, 0.60 + E*0.22);
-    for (i = 0; i < CONTINENTES.length; i++) {
-      var c = CONTINENTES[i], algo = false, pts = [];
-      for (j = 0; j < c.length; j += 2) {
-        var p = puntoTierra(c[j], c[j+1] + gir, r);
-        if (p.visible) algo = true;
-        else {
-          /* lo que cae por detrás se empuja al borde, para que el contorno no se pliegue hacia
-             dentro y salgan picos que no existen */
-          var d = Math.sqrt(p.x*p.x + p.y*p.y) || 1;
-          p = { x: p.x / d * r, y: p.y / d * r };
-        }
-        pts.push(p);
-      }
-      if (!algo) continue;                       // está entera en la cara de atrás
-      o.beginPath();
-      o.moveTo(cx + pts[0].x, cx + pts[0].y);
-      for (j = 1; j < pts.length; j++) o.lineTo(cx + pts[j].x, cx + pts[j].y);
-      o.closePath(); o.fill();
-    }
+    tierraFirme(r, gir, 0.60 + E*0.22);
 
     /* la retícula, poca y muy tenue: sólo para que se lea el giro */
     o.strokeStyle = tinte(HUESO, 0.17 + E*0.08);
@@ -410,13 +455,8 @@
     for (i = 0; i < 180; i += 45) reticula(r, gir, null, i);
     o.restore();
 
-    /* el bulto: sombra en el borde de abajo, para que no parezca una pegatina */
-    var som = o.createRadialGradient(cx - r*0.35, cx - r*0.4, r*0.2, cx, cx, r);
-    som.addColorStop(0, 'rgba(0,0,0,0)');
-    som.addColorStop(0.75, 'rgba(0,0,0,0)');
-    som.addColorStop(1, 'rgba(0,0,0,0.45)');
-    o.beginPath(); o.arc(cx, cx, r, 0, TAU); o.fillStyle = som; o.fill();
-    /* y el filo, que es lo que la recorta contra el fondo */
+    /* SIN SOMBRA EN EL BORDE: Eric la quitó el 2-12-2026. Lo que recorta la bola contra el
+       fondo es el filo, no una sombra. */
     aro(r, 1.2, 0.55, false, HUESO);
   }
 
@@ -558,7 +598,9 @@
     partido(R*0.498, [[0.12,0.13],[0.60,0.18]], g*2.4, 2.5, 0.55, false, MADERA);
 
     /* 7. LA TIERRA, girando, y el símbolo de EYGHT delante. */
-    bolaDelMundo(R*0.46, t * 0.028, E);
+    /* LA BOLA GIRA DE VERDAD: una vuelta al minuto. A 0,028 grados por fotograma tardaba tres
+       minutos y medio y parecía quieta (Eric: "la bola del mundo tiene que girar"). */
+    bolaDelMundo(R*0.46, t * 0.10, E);
     simboloEyght(R*0.27, 0.92 + E*0.08);
 
     /* 8. LOS DESTELLOS DE LUZ, encima de todo: son las palabras saliendo. */
