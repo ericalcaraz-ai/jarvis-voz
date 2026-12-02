@@ -231,6 +231,7 @@
   var TONO     = { listo:'#8FA862', oyendo:'#C8A227', pensando:'#C8DD9C', hablando:'#A8C46E' };
   var MADERA   = '#C89A5C';        // el acento, donde la foto llevaba naranja
   var HUESO    = '#E8EDE0';        // el blanco de la casa
+  var LUZ      = '#D8EFA8';        // el verde claro de los destellos: luz, no pintura
   var modo = 'listo', t = 0, energia = 0;
   /* El sorteo de siempre: para el mismo número da el mismo resultado, pero sin orden aparente.
      Sirve para que cada marca de escala tenga su propio vaivén y no se muevan todas a la vez. */
@@ -441,6 +442,61 @@
     o.restore();
   }
 
+  /* --- LOS DESTELLOS DE LUZ (Eric, 2-12-2026: "¿no puedes hacer como en la foto, que salgan
+   * destellos de luz cuando habla?") ---
+   * En la foto son haces que salen de dentro y atraviesan los aros. Aquí nace uno cada vez que
+   * la energía pega un salto, y en la página de verdad la energía pega un salto POR CADA PALABRA
+   * que dice. Así que no es un adorno que da igual lo que hable: son las palabras, una a una.
+   * Cada haz entra de golpe, se estira hacia fuera y se apaga. Se pintan sumando luz
+   * ('lighter'), que es lo que hace que parezcan luz y no pintura. */
+  var destellos = [], eAntes = 0;
+  function nuevoDestello() {
+    if (destellos.length > 16) return;              // ni se amontonan ni se come el móvil
+    destellos.push({
+      ang: Math.random(),                           // dónde sale, en vueltas
+      nace: t,
+      vida: 30 + Math.random() * 34,                // medio segundo largo, cada uno el suyo
+      ancho: 0.012 + Math.random() * 0.030,
+      fuerza: 0.55 + Math.random() * 0.45
+    });
+  }
+  function pintaDestellos() {
+    if (!destellos.length) return;
+    var TAU = Math.PI*2;
+    o.save();
+    o.globalCompositeOperation = 'lighter';         // la luz se suma, no tapa
+    for (var i = destellos.length - 1; i >= 0; i--) {
+      var d = destellos[i], p = (t - d.nace) / d.vida;
+      if (p >= 1) { destellos.splice(i, 1); continue; }
+      /* entra de golpe y se va despacio: así se ve el golpe de la palabra */
+      var fuerza = d.fuerza * (p < 0.12 ? p / 0.12 : Math.pow(1 - (p - 0.12) / 0.88, 0.65));
+      /* el haz atraviesa los aros y se sale por fuera, como en la foto */
+      var r0 = R * 0.48, r1 = R * (0.56 + 0.74 * p);
+      var med = d.ang * TAU, mitad = d.ancho * TAU / 2;
+      var gr = o.createRadialGradient(cx, cx, r0, cx, cx, r1);
+      gr.addColorStop(0, tinte(LUZ, 0.95 * fuerza));
+      gr.addColorStop(0.35, tinte(LUZ, 0.55 * fuerza));
+      gr.addColorStop(1, tinte(LUZ, 0));
+      o.beginPath();
+      o.arc(cx, cx, r0, med - mitad, med + mitad);
+      o.arc(cx, cx, r1, med + mitad, med - mitad, true);
+      o.closePath();
+      o.fillStyle = gr; o.fill();
+      /* el filamento de dentro: una raya fina y casi blanca, que es lo que da el chispazo */
+      var gl = o.createLinearGradient(cx + Math.cos(med)*r0, cx + Math.sin(med)*r0,
+                                      cx + Math.cos(med)*r1, cx + Math.sin(med)*r1);
+      gl.addColorStop(0, tinte(HUESO, 0.95 * fuerza));
+      gl.addColorStop(1, tinte(HUESO, 0));
+      o.beginPath();
+      o.moveTo(cx + Math.cos(med)*r0, cx + Math.sin(med)*r0);
+      o.lineTo(cx + Math.cos(med)*r1, cx + Math.sin(med)*r1);
+      o.strokeStyle = gl; o.lineWidth = Math.max(1.2, 2.6 * u1); o.lineCap = 'round';
+      o.shadowBlur = 10 * u1; o.shadowColor = tinte(LUZ, 0.8 * fuerza);
+      o.stroke(); o.shadowBlur = 0;
+    }
+    o.restore();
+  }
+
   (function pinta() {
     t++;
     var w = orbe.width, TAU = Math.PI*2;
@@ -451,8 +507,16 @@
     else if (modo === 'oyendo') energia = Math.max(energia, 0.12 + Math.sin(t*0.03)*0.05);
     else if (modo === 'pensando') energia = Math.max(energia, 0.20 + Math.sin(t*0.12)*0.08);
     var E = energia;
-    var g = t * 0.0006;                    // la vuelta lenta de la que cuelga todo lo demás
-    var prisa = 1 + E * 2.2;               // con voz, todo gira más deprisa
+    /* El salto de energía es una palabra dicha: ahí nace el destello. */
+    if (E - eAntes > 0.10) { nuevoDestello(); if (Math.random() < 0.35) nuevoDestello(); }
+    eAntes = E;
+    /* LA VELOCIDAD, A LA MITAD Y MENOS (Eric, 2-12-2026: "me marea un poco que gire tan
+       rápido"). Esto es una pantalla que va a estar horas puesta en el soporte del coche, no
+       un efecto de tres segundos: tiene que poder mirarse sin cansar. El giro de la voz ahora
+       casi no se nota en la velocidad, porque lo que avisa de que está hablando son los
+       destellos de luz, que es lo que pidió. */
+    var g = t * 0.00024;                   // la vuelta lenta de la que cuelga todo lo demás
+    var prisa = 1 + E * 0.5;               // con voz, apenas un poco más
 
     /* el resplandor de detrás, que es lo que lo despega del fondo */
     var halo = o.createRadialGradient(cx,cx,R*0.3,cx,cx,R*1.35);
@@ -467,34 +531,36 @@
 
     /* 2. Justo por dentro, un aro partido en trozos desiguales que gira despacio. */
     partido(R*0.915, [[0,0.17],[0.22,0.07],[0.37,0.26],[0.70,0.12],[0.86,0.05]],
-            g*2.1*prisa, 4.5 + E*2, 0.75, true);
+            g*1.4*prisa, 4.5 + E*2, 0.75, true);
 
     /* 3. LA ESCALA GRANDE: 76 marcas a cuatro tramos. Aquí es donde se ve la voz. */
-    escala(R*0.80, 76, R*0.055, -g*1.3, 1.5, 0.30, E, true,
+    escala(R*0.80, 76, R*0.055, -g*0.8, 1.5, 0.30, E, true,
            [[0.00,0.30],[0.355,0.195],[0.60,0.135],[0.775,0.175]]);
 
     /* 4. EL ARCO DE MADERA, que es el acento: donde la foto llevaba naranja. */
     aro(R*0.735, 1.0, 0.35, false);
     partido(R*0.690, [[0.05,0.22],[0.33,0.09],[0.50,0.30],[0.88,0.07]],
-            -g*3.4*prisa, 6 + E*2.5, 0.80, true, MADERA);
+            -g*1.9*prisa, 6 + E*2.5, 0.80, true, MADERA);
 
     /* 5. LA ESCALA PEQUEÑA, más apretada y girando al contrario que la grande. */
-    escala(R*0.600, 52, R*0.038, g*2.6, 1.2, 0.26, E, true,
+    escala(R*0.600, 52, R*0.038, g*1.5, 1.2, 0.26, E, true,
            [[0.08,0.26],[0.42,0.16],[0.66,0.22]]);
 
     /* 6. El aro de dentro: el marco de la Tierra. */
     aro(R*0.545, 1.6 + E*0.8, 0.70 + E*0.2, true);
-    partido(R*0.498, [[0.12,0.13],[0.60,0.18]], g*5.0*prisa, 2.5, 0.55, false, MADERA);
+    partido(R*0.498, [[0.12,0.13],[0.60,0.18]], g*2.4*prisa, 2.5, 0.55, false, MADERA);
 
     /* 7. LA TIERRA, girando, y el símbolo de EYGHT delante. */
-    bolaDelMundo(R*0.46, t * 0.07, E);
+    bolaDelMundo(R*0.46, t * 0.028, E);
     simboloEyght(R*0.27, 0.92 + E*0.08);
 
-    /* 8. EL PULSO: cuando habla, un aro que sale de la bola y se deshace contra el borde. Es lo
-          que hace que parezca que está diciendo algo y no que es un dibujo quieto. */
+    /* 8. LOS DESTELLOS DE LUZ, encima de todo: son las palabras saliendo. */
+    pintaDestellos();
+
+    /* 9. EL PULSO: un aro que sale de la bola y se deshace contra el borde. */
     if (E > 0.06) {
-      var p = (t % 90) / 90;                       // de 0 a 1, una y otra vez
-      aro(R*0.48 + R*0.50*p, 1.4, (1-p) * E * 0.55, false);
+      var p = (t % 120) / 120;                     // de 0 a 1, una y otra vez
+      aro(R*0.48 + R*0.50*p, 1.4, (1-p) * E * 0.45, false);
     }
 
     requestAnimationFrame(pinta);
