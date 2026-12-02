@@ -9,7 +9,7 @@
   "background_color": "#070A06",
   "theme_color": "#070A06",
   "icons": [
-    { "src": "icono.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "icono.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+    { "src": "icono-orbe.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icono-orbe.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
   ]
 }
