@@ -119,6 +119,12 @@
     <div style="height:8px"></div>
     <select id="voces" aria-label="Voz"><option value="">La mejor de hombre que haya</option></select>
     <div style="height:8px"></div>
+    <select id="palmadas" aria-label="Palmadas para despertar">
+      <option value="">Palmadas para despertar: no</option>
+      <option value="normal">Palmadas: sí (normal)</option>
+      <option value="sensible">Palmadas: sí (más sensible)</option>
+    </select>
+    <div style="height:8px"></div>
     <button class="btn2" type="submit" style="width:100%">Guardar</button>
   </form>
 
@@ -139,10 +145,11 @@
   /* La dirección de fábrica se guarda aparte: si alguna vez se guarda el formulario con el campo
      vacío, se vuelve a ésta en vez de quedarse sin dirección (pasó el 1-12-2026). */
   var URL_DEFECTO = 'https://script.google.com/macros/s/AKfycbz23juofq9Na6uufvOp0GcMVTpZnfTOMRwlOC4H90BoH4U9IIjH-Q1fFf7ePyFn3S_9bw/exec';
-  var CFG = { url: URL_DEFECTO, token: '', voz: '' };
+  var CFG = { url: URL_DEFECTO, token: '', voz: '', palmadas: '' };
   try {
     var g = JSON.parse(localStorage.getItem('jarvis_voz_cfg') || 'null');
-    if (g) { CFG.url = g.url || CFG.url; CFG.token = g.token || ''; CFG.voz = g.voz || ''; }
+    if (g) { CFG.url = g.url || CFG.url; CFG.token = g.token || ''; CFG.voz = g.voz || '';
+             CFG.palmadas = g.palmadas || ''; }
   } catch (e) {}
 
   /* Guarda y COMPRUEBA que se ha guardado de verdad. Algunos navegadores (modo incógnito, o con
@@ -160,6 +167,7 @@
   $('ajustes').onclick = function () {
     $('config').hidden = !$('config').hidden;
     $('url').value = CFG.url; $('token').value = CFG.token;
+    $('palmadas').value = CFG.palmadas;
     pintaVoces();
   };
   $('config').onsubmit = function (ev) {
@@ -169,7 +177,9 @@
     CFG.url = $('url').value.trim() || URL_DEFECTO;
     CFG.token = $('token').value.trim();
     CFG.voz = $('voces') ? $('voces').value : '';
+    CFG.palmadas = $('palmadas') ? $('palmadas').value : '';
     buscaVoz();
+    revisaOido();
     var quedaGuardado = guardaCfg();
     $('config').hidden = true;
     pintaLuz();
@@ -799,18 +809,109 @@
     b.textContent = conversando ? 'Conversación encendida · tócame para parar' : 'Conversación apagada';
     $('pie').textContent = conversando
       ? 'Habla con normalidad. Te escucho, te contesto y vuelvo a escuchar yo solo.'
-      : 'Ponlo en el soporte y no lo mires: te contesto en voz alta.';
+      : (CFG.palmadas
+          ? 'Dos palmadas y te escucho. No hace falta que toques nada.'
+          : 'Ponlo en el soporte y no lo mires: te contesto en voz alta.');
   }
 
-  $('conv').onclick = function () {
+  /* ------------------------------------------------------------------ el oído
+   * EL MICRÓFONO CRUDO, que es otra cosa que el reconocedor de voz: el reconocedor da PALABRAS,
+   * esto da SONIDO. Hasta que la voz salió de Claude esto no se podía hacer (una página de
+   * Claude no recibe sonido), y por eso lo de las palmadas llevaba meses aparcado.
+   * Sirve para dos cosas:
+   *   1. LAS PALMADAS para despertar a Jarvis sin tocar la pantalla, que es lo que Eric pidió
+   *      desde el principio y lo que vale de verdad en el coche: las manos en el volante.
+   *   2. Que el orbe se mueva con el VOLUMEN REAL de su voz mientras habla él, en vez de a
+   *      golpes de palabra reconocida.
+   *
+   * EL MICRÓFONO ABIERTO ES DECISIÓN SUYA, NO MÍA: para oír palmadas con la conversación
+   * apagada hay que tener el micrófono escuchando todo el rato. Por eso viene APAGADO de fábrica
+   * y hay que encenderlo en Ajustes. Nada de lo que oye sale del móvil: no se graba, no se
+   * manda a ningún sitio, sólo se mide cómo de fuerte suena.
+   *
+   * CÓMO SE RECONOCE UNA PALMADA: es un golpe seco. El sonido salta de golpe muy por encima del
+   * ruido de fondo y se apaga enseguida. Así que se mide el fondo con una media muy lenta y se
+   * exige que el pico sea varias veces ese fondo Y pase de un mínimo. Dos picos separados entre
+   * 0,12 y 0,7 segundos son dos palmadas. Hablar no lo dispara porque la voz sube y baja suave,
+   * sin ese salto. */
+  var oido = { ctx:null, an:null, datos:null, activo:false, fondo:0.012, reloj:null };
+  var ultimoPico = 0, enPico = false, picoAnterior = 0;
+
+  function umbralPalmada() {
+    return CFG.palmadas === 'sensible' ? 0.10 : 0.17;
+  }
+  function revisaOido() {
+    var hace_falta = !!CFG.palmadas || conversando;
+    if (hace_falta && !oido.activo) arrancaOido();
+    else if (!hace_falta && oido.activo) paraOido();
+  }
+  function arrancaOido() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    if (oido.activo) return;
+    oido.activo = true;                                  // para no pedirlo dos veces a la vez
+    navigator.mediaDevices.getUserMedia({ audio: {
+      echoCancellation: true, noiseSuppression: false, autoGainControl: false
+    } }).then(function (flujo) {
+      oido.ctx = new AC();
+      oido.an = oido.ctx.createAnalyser();
+      oido.an.fftSize = 1024;
+      oido.an.smoothingTimeConstant = 0;                 // sin suavizar: hay que ver el golpe
+      oido.ctx.createMediaStreamSource(flujo).connect(oido.an);
+      oido.datos = new Uint8Array(oido.an.fftSize);
+      oido.reloj = setInterval(mideOido, 20);
+    }, function () {
+      oido.activo = false;                               // dijo que no, o no hay micrófono
+    });
+  }
+  function paraOido() {
+    if (oido.reloj) { clearInterval(oido.reloj); oido.reloj = null; }
+    if (oido.ctx) { try { oido.ctx.close(); } catch (e) {} oido.ctx = null; }
+    oido.an = null; oido.activo = false;
+  }
+  function mideOido() {
+    if (!oido.an) return;
+    oido.an.getByteTimeDomainData(oido.datos);
+    var suma = 0, i, v;
+    for (i = 0; i < oido.datos.length; i++) { v = (oido.datos[i] - 128) / 128; suma += v * v; }
+    var nivel = Math.sqrt(suma / oido.datos.length);     // de 0 a 1
+    /* el ruido de fondo, con una media muy lenta: el motor del coche, la radio, el taller */
+    oido.fondo = oido.fondo * 0.995 + nivel * 0.005;
+
+    /* 1. el orbe, con su voz de verdad: sólo mientras le toca hablar a él */
+    if (modo === 'oyendo') energia = Math.max(energia, Math.min(1, nivel * 3.2));
+
+    /* 2. las palmadas, sólo con la conversación apagada y si él las ha encendido */
+    if (!CFG.palmadas || conversando || modo === 'hablando') { enPico = false; return; }
+    var ahora = Date.now(), minimo = umbralPalmada();
+    if (!enPico && nivel > minimo && nivel > oido.fondo * 5 && ahora - ultimoPico > 110) {
+      enPico = true;
+      ultimoPico = ahora;
+      var hueco = ahora - picoAnterior;
+      picoAnterior = ahora;
+      nuevoDestello();                                   // un chispazo: así se ve que ha oído algo
+      if (hueco > 120 && hueco < 700) {
+        picoAnterior = 0;
+        $('oido').textContent = '👏👏';
+        cambiaConversacion(true);                        // DOS palmadas: a despertar
+      }
+    } else if (enPico && nivel < minimo * 0.55) {
+      enPico = false;
+    }
+  }
+
+  /* Encender o apagar la conversación. Lo llaman el botón y las palmadas, para que hagan
+     exactamente lo mismo y no haya dos caminos que se separen con el tiempo. */
+  function cambiaConversacion(forzarEncendido) {
     if (!SR) { decir('Este navegador no deja usar el micrófono. Prueba con Chrome.'); return; }
     if (!hayCfg()) {
       $('config').hidden = false;
       decir('Primero dime la dirección de tu Jarvis y la palabra de paso, en ajustes.');
       return;
     }
-    conversando = !conversando;
+    conversando = forzarEncendido ? true : !conversando;
     pintaConv();
+    revisaOido();
     if (conversando) {
       /* La pantalla no se apaga mientras conversa: en el coche no se puede andar tocándola. */
       if (navigator.wakeLock && navigator.wakeLock.request) {
@@ -823,7 +924,9 @@
       try { speechSynthesis.cancel(); } catch (e) {}
       estado('listo');
     }
-  };
+  }
+
+  $('conv').onclick = function () { cambiaConversacion(false); };
 
   /* ---------------------------------------------------------------- preguntar */
   function preguntaAlServidor(dicho) {
@@ -855,6 +958,14 @@
 
   /* ------------------------------------------------------------------ arrancar */
   pintaLuz(); pintaCola(); pintaConv(); estado('listo');
+  revisaOido();
+  /* EL RESCATE DEL OÍDO. Algunos navegadores dejan el audio dormido hasta que tocas la
+     pantalla una vez. Así que al primer toque se le da un empujón; si ya estaba despierto,
+     esto no hace nada. */
+  document.addEventListener('pointerdown', function () {
+    if (oido.ctx && oido.ctx.state === 'suspended') { try { oido.ctx.resume(); } catch (e) {} }
+    revisaOido();
+  });
   if (!hayCfg()) {
     $('config').hidden = false;
     $('resp').textContent = 'Pega tu palabra de paso aquí abajo y dale a guardar. Sólo una vez.';
