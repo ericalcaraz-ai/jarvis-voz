@@ -2531,6 +2531,80 @@
   }
 
 
+  /* ----------------------------------------------------- QUE LA MUEVAN HABLANDO
+   * Eric, 3-12-2026: "que se pueda mover dentro de ella para que me lo enseñe según lo que yo le
+   * pido". Esto es lo que traduce un nombre dicho de viva voz ("el taller", "Contabilidad",
+   * "Lanette", "sal fuera") en un movimiento de la vista.
+   * VIVE AQUÍ DENTRO a propósito: desde fuera no se puede señalar una estancia, porque eso es
+   * cosa de variables internas del dibujo. Así la página sólo tiene que decir QUÉ quiere ver, y
+   * el dibujo se encarga del CÓMO.
+   * Devuelve lo que ha encontrado, o null si no ha entendido el sitio: la página decide entonces
+   * si decir algo o callarse. */
+  function sinTildes(x) {
+    return String(x || '').toLowerCase()
+      .replace(/[áàä]/g, 'a').replace(/[éèë]/g, 'e').replace(/[íìï]/g, 'i')
+      .replace(/[óòö]/g, 'o').replace(/[úùü]/g, 'u').replace(/ñ/g, 'n');
+  }
+  /* Las palabras con las que Eric llama a cada estancia. Se buscan dentro de la frase, así que
+   * "enséñame el taller" o "¿qué pasa en el almacén?" valen igual. */
+  var APODOS = {
+    'plan-corte':     ['taller', 'sierra', 'corte', 'cortes', 'plan de corte', 'seccionadora'],
+    'retales':        ['almacen', 'retales', 'retal', 'planchas', 'tableros'],
+    'pedido-equip':   ['compras', 'pedidos', 'pedido', 'equip', 'proveedor', 'proveedores'],
+    'facturas-hoja':  ['contabilidad', 'facturas', 'factura', 'facturacion'],
+    'facturas-drive': ['recepcion', 'entrada', 'drive'],
+    'emparejar-docs': ['archivo', 'albaranes', 'albaran', 'documentos', 'papeles'],
+    'nota-pedidos':   ['estudio', 'presupuestos', 'presupuesto', 'notas', 'nota de visita'],
+    'resumen-diario': ['despacho', 'resumen', 'diario', 'parte del dia'],
+    '__centro':       ['centro de mando', 'centro', 'mando', 'nucleo'],
+    '__descanso':     ['descanso', 'parados', 'quietos', 'zona de descanso']
+  };
+  function mira(loDicho) {
+    var txt = sinTildes(loDicho), i, k;
+    if (!txt) return null;
+
+    /* 1. salir fuera */
+    if (/(fuera|salir|sal|conjunto|urbanizacion|todas las empresas|vista general|atras)/.test(txt)) {
+      salir();
+      return { que: 'fuera', nombre: 'el conjunto' };
+    }
+
+    /* 2. una empresa por su nombre */
+    for (i = 0; i < EMPRESAS.length; i++) {
+      var E = EMPRESAS[i];
+      var nom = sinTildes(E.nombre).split(' ')[0];
+      if (nom.length > 3 && txt.indexOf(nom) >= 0) {
+        if (VISTA === 'dentro' && E.id !== 'ktorce') salir();
+        if (E.dentro) { EMPRESA_VISTA = E; entrar(E); }
+        else { EMPRESA_VISTA = E; if (typeof fichaEmpresa === 'function') fichaEmpresa(E); }
+        return { que: 'empresa', id: E.id, nombre: E.nombre };
+      }
+    }
+
+    /* 3. una estancia: si hace falta, se entra primero en KTORCE, que es la que tiene dentro */
+    for (k in APODOS) {
+      if (!APODOS.hasOwnProperty(k)) continue;
+      var apodos = APODOS[k];
+      for (i = 0; i < apodos.length; i++) {
+        if (txt.indexOf(sinTildes(apodos[i])) < 0) continue;
+        var S = null;
+        for (var j = 0; j < SALAS.length; j++) if (SALAS[j].id === k) S = SALAS[j];
+        if (!S) continue;
+        if (VISTA !== 'dentro') {
+          var K = null;
+          for (var m = 0; m < EMPRESAS.length; m++) if (EMPRESAS[m].id === 'ktorce') K = EMPRESAS[m];
+          if (K) { EMPRESA_VISTA = K; entrar(K); }
+        }
+        salaElegida = S;
+        var b = agenteDe(S);
+        if (b) { elegido = b; ficha(b, true); }
+        else { elegido = null; if (typeof fichaSala === 'function') fichaSala(S); }
+        return { que: 'estancia', id: S.id, nombre: S.nombre };
+      }
+    }
+    return null;
+  }
+
   /* Lo que la página necesita tocar desde fuera. */
   raiz.URBANIZACION = {
     pintar: pintar,
@@ -2544,6 +2618,7 @@
     agenteEn: typeof agenteEn === 'function' ? agenteEn : null,
     elige: function (E) { if (typeof fichaEmpresa === 'function' && E) fichaEmpresa(E); },
     construir: construir,
+    mira: mira,
     mover: typeof mover === 'function' ? mover : null,
     cifras: typeof cifras === 'function' ? cifras : null,
     datos: function (d) { if (d) { for (var k in d) if (d[k]) datos[k] = d[k]; } return datos; },
