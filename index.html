@@ -87,6 +87,25 @@
     background:var(--panel);color:var(--tinta);font:400 17px inherit}
   input:focus,select:focus{outline:2px solid var(--verde)}
 
+/* LA URBANIZACIÓN dentro del panel. El lienzo manda el ancho y guarda su proporción. */
+.urb{display:flex;flex-direction:column;gap:8px}
+.urb canvas{width:100%;height:auto;display:block;background:#080A06;border-radius:10px;cursor:pointer}
+.urbpie{display:flex;gap:10px;align-items:center;justify-content:space-between;
+  font:400 11px/1.3 ui-monospace,Consolas,monospace;color:#8C9682}
+.urbpie button{border:1px solid var(--linea);background:var(--panel);color:#C8DD9C;
+  border-radius:8px;padding:6px 10px;font:400 11px inherit;cursor:pointer}
+.ficha{display:flex;flex-direction:column;gap:5px;font-size:13.5px}
+.ficha h3{margin:0;font:600 17px/1.2 inherit}
+.ficha .sala{font:400 10px/1 ui-monospace,Consolas,monospace;letter-spacing:.15em;
+  text-transform:uppercase;color:#8C9682}
+.ficha .dato{display:flex;gap:8px;color:#8C9682}
+.ficha .dato b{color:var(--tinta);min-width:66px;flex:none;
+  font:400 10px/1.6 ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase}
+.ficha .sem{display:inline-flex;align-items:center;gap:6px;
+  font:400 10px/1 ui-monospace,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase}
+.ficha .sem i{width:8px;height:8px;border-radius:50%}
+.ficha .vacio,.ficha .nota{margin:0;color:#8C9682;font-size:12.5px}
+
 /* EL PANEL. En el móvil va debajo, que es donde estorba menos conduciendo; en pantalla ancha va
    AL LADO del orbe, para ver las dos cosas a la vez, que es lo que pidió Eric para el ordenador. */
 .panel{border:1px solid var(--linea);border-radius:14px;background:var(--panel);
@@ -165,8 +184,28 @@
        la voz y con la misma palabra de paso. -->
   <aside class="panel" id="panel" hidden>
     <div class="pcab">
-      <b>EL CONJUNTO</b>
+      <b id="tituloCasa">EL CONJUNTO</b>
       <span id="pcuando">—</span>
+    </div>
+
+    <!-- LA URBANIZACIÓN. El mismo dibujo del panel de EYGHT WORLD, sacado a urbanizacion.js
+         para que funcione aquí fuera. Tocar una parcela la enseña; tocarla otra vez entra. -->
+    <div class="urb">
+      <canvas id="casa" width="1000" height="700"></canvas>
+      <div class="urbpie">
+        <span id="pista">Toca una casa para ver su empresa; otra vez para entrar</span>
+        <button type="button" id="volver" hidden>← Volver fuera</button>
+      </div>
+      <div class="ficha" id="ficha"></div>
+    </div>
+
+    <!-- Lo que el dibujo escribe y aquí no se enseña: existe para que no se queje. -->
+    <div hidden>
+      <span id="casaPie"></span><span id="fichaPie"></span><span id="donde"></span>
+      <span id="reloj"></span><span id="cifras"></span><span id="obrasN"></span>
+      <span id="facturasN"></span><span id="ejecN"></span><span id="resumenPie"></span>
+      <span id="chip"></span><span id="nota"></span><span id="respuesta"></span>
+      <span id="conversar"></span><span id="permiso"></span>
     </div>
     <div id="pcifras" class="pcifras"></div>
     <div id="pobras"></div>
@@ -175,6 +214,8 @@
   </aside>
 </div>
 
+<!-- La urbanización, en su propio archivo: son más de dos mil líneas y así la página se lee. -->
+<script src="urbanizacion.js"></script>
 <script>
 (function () {
   'use strict';
@@ -1111,9 +1152,37 @@
       ? '<p class="ptitulo">Agentes · ' + d.agentes.length + '</p>' + filasAg
       : '';
 
+    /* LOS MISMOS DATOS AL DIBUJO: los agentes aparecen andando por sus estancias. */
+    if (U) {
+      try {
+        U.datos({ agentes: d.agentes || [], ejecuciones: d.ejecuciones || [],
+                  obras: d.obras || [], revisar: d.revisar || [], diario: d.diario || [] });
+        U.construir();
+      } catch (e) {}
+    }
     var h = new Date();
     $('pcuando').textContent = ('0' + h.getHours()).slice(-2) + ':' + ('0' + h.getMinutes()).slice(-2);
     $('pnota').textContent = 'Son tus hojas de siempre. Pregúntame por voz lo que quieras de esto.';
+  }
+
+  /* ---------------------------------------------------------- la urbanización
+   * El dibujo vive en urbanizacion.js, sacado del panel de EYGHT WORLD con
+   * Automatización/extrae_urbanizacion.js. Trae puestos sus propios clics (tocar una casa la
+   * enseña, tocarla otra vez entra, y el botón de volver sale), así que aquí sólo hay que
+   * mantener el reloj andando y pasarle los datos.
+   * Si el archivo no cargara, la página sigue funcionando: sólo faltaría el dibujo. */
+  var U = window.URBANIZACION || null, urbViva = false;
+
+  function arrancaUrbanizacion() {
+    if (!U || urbViva) return;
+    urbViva = true;
+    var n = 0;
+    (function vuelta() {
+      U.reloj(n++);
+      if (U.mover) { try { U.mover(); } catch (e) {} }
+      try { U.pintar(); } catch (e) {}
+      requestAnimationFrame(vuelta);
+    })();
   }
 
   function abrePanel(si) {
@@ -1123,7 +1192,7 @@
     if (panelReloj) { clearInterval(panelReloj); panelReloj = null; }
     /* Sin refresco automático: mientras el parte lo dé el cerebro, cada vuelta gasta API.
        Se vuelve a pedir cerrando y abriendo el panel. */
-    if (si) pidePanel();
+    if (si) { arrancaUrbanizacion(); pidePanel(); }
   }
   $('panelBtn').onclick = function () { abrePanel(!panelAbierto); };
 
