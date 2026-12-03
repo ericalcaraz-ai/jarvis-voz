@@ -2563,17 +2563,32 @@
     var txt = sinTildes(loDicho), i, k;
     if (!txt) return null;
 
-    /* 1. salir fuera */
-    if (/(fuera|salir|sal|conjunto|urbanizacion|todas las empresas|vista general|atras)/.test(txt)) {
-      salir();
-      return { que: 'fuera', nombre: 'el conjunto' };
+    /* 1. salir fuera.
+       SIN EXPRESIONES CON BARRAS: aquí la primera versión usaba \b (marca de palabra) y el
+       escape acabó interpretándose DOS veces —una al escribir este archivo y otra al generar
+       urbanizacion.js—, así que lo que quedaba en la regla era un carácter de RETROCESO
+       invisible y no casaba nunca. Se veía igual en el código y no funcionaba. Así que esto se
+       hace partiendo la frase en palabras, que no necesita escapes de ninguna clase. */
+    var palabras = txt.split(/[^a-z0-9]+/);
+    var FUERA = ['fuera', 'salir', 'sal', 'conjunto', 'urbanizacion', 'general', 'atras', 'todas'];
+    for (i = 0; i < palabras.length; i++) {
+      if (FUERA.indexOf(palabras[i]) >= 0) {
+        salir();
+        return { que: 'fuera', nombre: 'el conjunto' };
+      }
     }
 
     /* 2. una empresa por su nombre */
     for (i = 0; i < EMPRESAS.length; i++) {
       var E = EMPRESAS[i];
       var nom = sinTildes(E.nombre).split(' ')[0];
-      if (nom.length > 3 && txt.indexOf(nom) >= 0) {
+      /* EL DICTADO PARTE LOS NOMBRES RAROS: "Lanette" le sale como "la nette" o "la Net", y
+         "Futurey" como "futuro y". Por eso se compara también con la frase SIN ESPACIOS, y con
+         los primeros cinco caracteres, que es lo que el dictado suele acertar. */
+      var pegado = txt.split(' ').join('');
+      var trozo = nom.slice(0, 5);
+      if (nom.length > 3 && (txt.indexOf(nom) >= 0 || pegado.indexOf(nom) >= 0 ||
+                             (trozo.length >= 4 && pegado.indexOf(trozo) >= 0))) {
         if (VISTA === 'dentro' && E.id !== 'ktorce') salir();
         if (E.dentro) { EMPRESA_VISTA = E; entrar(E); }
         else { EMPRESA_VISTA = E; if (typeof fichaEmpresa === 'function') fichaEmpresa(E); }

@@ -1091,6 +1091,18 @@
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ token: CFG.token, accion: 'panel' })
     }).then(function (r) { return r.json(); }).then(function (d) {
+      /* UN ERROR NO SE PINTA COMO CEROS (3-12-2026). Eric vio el panel con todo a cero y las
+         casas diciendo "sin datos", y parecía que no tenía nada cuando lo que pasaba era que la
+         lectura de las hojas había fallado. Un cero es un dato; un fallo es otra cosa y hay que
+         decirlo con su motivo. */
+      if (d && d.panel && d.panel.error) {
+        $('pcifras').innerHTML = '';
+        $('pobras').innerHTML = '';
+        $('pagentes').innerHTML = '';
+        $('pcuando').textContent = 'no he podido';
+        $('pnota').textContent = 'No he podido leer tus hojas: ' + d.panel.error;
+        return;
+      }
       if (d && d.panel) { pintaPanel(d.panel); return; }        // el camino bueno
       porElCerebro();                                    // el rodeo
     }, function () { porElCerebro(); });
@@ -1117,6 +1129,15 @@
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
   function pintaPanel(d) {
+    /* Vacío del todo NO es "todo a cero": es que no ha llegado nada. */
+    if (!(d.obras && d.obras.length) && !(d.agentes && d.agentes.length)) {
+      $('pcifras').innerHTML = '';
+      $('pobras').innerHTML = '';
+      $('pagentes').innerHTML = '';
+      $('pnota').textContent = 'Tus hojas han contestado, pero vienen sin agentes y sin obras. ' +
+        'Si eso no es lo que esperabas, es que la lectura no está llegando bien.';
+      return;
+    }
     var obras = (d.obras || []).slice();
     var rev = d.revisar || { n: 0 };
     var suma = function (k) {
