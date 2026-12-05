@@ -272,7 +272,15 @@
        tiene que escribir Eric es la palabra de paso. */
     CFG.url = $('url').value.trim() || URL_DEFECTO;
     CFG.token = $('token').value.trim();
-    CFG.voz = $('voces') ? $('voces').value : '';
+    /* NO SE BORRA LA VOZ ELEGIDA SI LA LISTA AUN NO HA LLEGADO (5-12-2026).
+       ESTE ERA EL FALLO: aqui se escribia CFG.voz con lo que hubiera en el desplegable. Las voces
+       de Microsoft (las "Online (Natural)") no las da Android: las da el navegador y TARDAN, asi
+       que al abrir Ajustes el desplegable puede estar con una sola opcion, la de fabrica, que
+       vale "". Guardabas para otra cosa cualquiera y, de paso, tu voz elegida quedaba borrada.
+       Es el mismo error que la direccion en blanco del 1-12: un campo vacio NO es una orden de
+       borrar, es un campo que todavia no sabe nada. */
+    var selVoz = $('voces');
+    if (selVoz && selVoz.options.length > 1) CFG.voz = selVoz.value;
     buscaVoz();
     var quedaGuardado = guardaCfg();
     $('config').hidden = true;
@@ -782,7 +790,13 @@
   function pintaVoces() {
     var sel = $('voces'); if (!sel) return;
     var vs = speechSynthesis.getVoices();
-    if (!vs.length) return;
+    if (!vs.length) {
+      /* Antes se volvia sin decir nada y parecia que las voces habian desaparecido. */
+      var av0 = $('sobreVoces');
+      if (av0) av0.textContent = 'Tu navegador todavia no me ha dado la lista de voces. ' +
+        'Las de Microsoft tardan unos segundos porque vienen de internet; sigo preguntando.';
+      return;
+    }
     sel.innerHTML = '<option value="">La mejor de hombre que haya</option>';
     var cuantas = 0, hombres = 0;
     for (var i = 0; i < vs.length; i++) {
@@ -795,14 +809,23 @@
       sel.appendChild(op);
     }
     var aviso = $('sobreVoces');
+    /* Si Eric eligio una voz y hoy no esta, se dice: la eleccion NO se ha perdido, se usa en
+       cuanto el navegador la vuelva a dar. */
+    var faltaLaSuya = '';
+    if (CFG.voz) {
+      var estaLaSuya = false;
+      for (var k = 0; k < vs.length; k++) if (vs[k].name === CFG.voz) estaLaSuya = true;
+      if (!estaLaSuya) faltaLaSuya = ' La que elegiste (' + CFG.voz + ') ahora no me la da el ' +
+        'navegador, pero sigue guardada: la uso en cuanto vuelva.';
+    }
     if (aviso) {
-      aviso.textContent = cuantas === 0
+      aviso.textContent = faltaLaSuya + (cuantas === 0
         ? 'Tu móvil no me da ninguna voz en español.'
         : (hombres > 0
             ? 'Tu móvil tiene ' + cuantas + ' voces en español, ' + hombres + ' de hombre. Toca una y la oyes.'
             : 'Tu móvil tiene ' + cuantas + ' voces en español y NINGUNA es de hombre, así que ' +
               'bajo el tono todo lo que puedo. Para tener una de hombre de verdad hay que ' +
-              'instalarla en los ajustes de Android. Toca una y la oyes.');
+              'instalarla en los ajustes de Android. Toca una y la oyes.'));
     }
     /* al elegir, hablar en el momento: probar es más rápido que adivinar */
     sel.onchange = function () {
@@ -839,6 +862,20 @@
   if (window.speechSynthesis) {
     buscaVoz();
     speechSynthesis.onvoiceschanged = buscaVoz;
+    /* Y SE PREGUNTA VARIAS VECES, NO UNA (5-12-2026).
+       Las voces buenas de Microsoft ("Online (Natural)") no estan en el movil: las sirve el
+       navegador por internet y aparecen SEGUNDOS despues de abrir la pagina. El aviso
+       onvoiceschanged deberia contarlo, pero en Android no siempre llega. Asi que se vuelve a
+       preguntar unas cuantas veces, cada vez mas separado, y se redibuja solo cuando la lista ha
+       crecido: si no crece, no se toca nada. */
+    var cuantasHabia = 0;
+    var esperas = [400, 900, 1800, 3000, 5000, 8000, 12000];
+    esperas.forEach(function (ms) {
+      setTimeout(function () {
+        var ahora = speechSynthesis.getVoices().length;
+        if (ahora > cuantasHabia) { cuantasHabia = ahora; buscaVoz(); }
+      }, ms);
+    });
   }
   /* ------------------------------------------------------- CALLARLA DE VIVA VOZ
    * Eric, 2-12-2026: "para que mientras me está hablando yo le pueda parar, con decirle para, me
