@@ -1229,13 +1229,45 @@
       ? '<p class="ptitulo">Agentes · ' + d.agentes.length + '</p>' + filasAg
       : '';
 
-    /* LOS MISMOS DATOS AL DIBUJO: los agentes aparecen andando por sus estancias. */
+    /* LOS MISMOS DATOS AL DIBUJO: los agentes aparecen andando por sus estancias.
+     *
+     * POR QUE HAY QUE TRADUCIR (5-12-2026). Eric: "en jarvis no me sale ningun agente".
+     * El dibujo nacio dentro del panel de EYGHT WORLD, donde los datos venian de la hoja TAL
+     * CUAL, en filas: a[0] es el id, a[1] el nombre, a[2] lo que hace... Esta pagina, en cambio,
+     * los pide al endpoint, que los sirve ya masticados en OBJETOS: {id, nombre, que...}.
+     * Se los pasaba sin traducir, asi que el dibujo hacia a[0] sobre un objeto, le salia
+     * "undefined", los descartaba TODOS y se quedaba sin un solo agente. Siempre. No era que no
+     * llegaran los datos: era que llegaban en otro idioma.
+     * El orden de abajo NO es inventado: es el mismo de jTodo_ en jarvis_datos_hud.gs, que es
+     * quien lee la hoja. Si algun dia cambia alli una columna, hay que cambiarla aqui.
+     *
+     * Y "revisar" no es ni siquiera una lista: el endpoint manda {filas, n, errores}. */
     if (U) {
       try {
-        U.datos({ agentes: d.agentes || [], ejecuciones: d.ejecuciones || [],
-                  obras: d.obras || [], revisar: d.revisar || [], diario: d.diario || [] });
+        U.datos({
+          agentes: (d.agentes || []).map(function (a) {
+            return [a.id, a.nombre, a.que, a.horario, a.donde, a.tipo, a.max];
+          }),
+          ejecuciones: (d.ejecuciones || []).map(function (e) {
+            return [e.f, e.agente, e.estado, e.n, e.detalle];
+          }),
+          obras: (d.obras || []).map(function (o) {
+            return [o.obra, o.ped, o.alb, o.fac, o.cua, o.sinAlb, o.albSinFac, o.facSinCua,
+                    o.estado, o.falta, o.alertas];
+          }),
+          revisar: ((d.revisar && d.revisar.filas) || []).map(function (x) {
+            return [x.fecha, x.prov, x.num, x.total, x.motivo];
+          }),
+          diario: d.diario || []
+        });
         U.construir();
-      } catch (e) {}
+      } catch (e) {
+        /* NI UN FALLO EN SILENCIO (la leccion del 3-12): antes habia un catch vacio aqui y por
+           eso esto podia estar roto semanas sin que nadie se enterara. */
+        console.error('El dibujo no ha podido con los datos:', e);
+        $('pnota').textContent = 'Los datos han llegado, pero el dibujo no ha podido con ellos: ' +
+          (e && e.message ? e.message : e);
+      }
     }
     var h = new Date();
     $('pcuando').textContent = ('0' + h.getHours()).slice(-2) + ':' + ('0' + h.getMinutes()).slice(-2);
