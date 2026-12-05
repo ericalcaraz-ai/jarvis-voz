@@ -162,6 +162,11 @@
   <p class="aviso" id="cola" hidden></p>
 
   <button class="btn" id="conv" type="button">Conversación apagada</button>
+  <form id="escribir" class="fila" autocomplete="off" style="margin-top:10px">
+    <input id="texto" type="text" style="flex:1;min-width:0"
+           placeholder="…o escríbeme, si no puedes hablar" autocomplete="off">
+    <button class="btn2" type="submit" style="flex:0 0 auto">Enviar</button>
+  </form>
   <div class="fila">
     <button class="btn2" id="repetir" type="button">Repetir</button>
     <button class="btn2" id="panelBtn" type="button">Panel</button>
@@ -917,6 +922,10 @@
   function decir(txt) {
     ultima = txt;
     $('resp').textContent = txt;
+    /* EN SILENCIO CUANDO SE LE HA ESCRITO (5-12-2026). Si Eric escribe es porque no puede
+       hablar —una reunion, un cliente delante—, y entonces tampoco puede oir la respuesta a
+       todo volumen. Lo escrito se contesta en la pantalla y nada mas. */
+    if (mudo) { mudo = false; estado('listo'); sigue(); return; }
     if (!window.speechSynthesis) { estado('listo'); sigue(); return; }
     try { speechSynthesis.cancel(); } catch (e) {}
     var limpio = paraDecir(txt);
@@ -1075,6 +1084,24 @@
 
   $('conv').onclick = function () { cambiaConversacion(false); };
 
+  /* ESCRIBIRLE. Mismo Jarvis, misma puerta y mismo cerebro que por voz: lo unico que cambia es
+     que entra por el teclado y sale por la pantalla. */
+  var mudo = false;
+  $('escribir').onsubmit = function (ev) {
+    ev.preventDefault();
+    var txt = $('texto').value.trim();
+    if (!txt) return;
+    if (!hayCfg()) {
+      $('resp').textContent = 'Primero dime la dirección de tu Jarvis y la palabra de paso, ' +
+        'en ajustes.';
+      return;
+    }
+    if (pensando) return;                 // una cosa cada vez
+    $('texto').value = '';
+    $('oido').textContent = '“' + txt + '”';
+    pregunta(txt, true);                  // true = contesta en silencio
+  };
+
   /* ---------------------------------------------------------------- preguntar */
   function preguntaAlServidor(dicho) {
     /* Content-Type text/plain a propósito: así el navegador no manda una petición previa de
@@ -1089,7 +1116,10 @@
     });
   }
 
-  function pregunta(dicho) {
+  function pregunta(dicho, enSilencio) {
+    /* el silencio se decide AQUI, en cada pregunta, para que no se quede pegado de una vez
+       para la siguiente */
+    mudo = !!enSilencio;
     pensando = true;
     estado('pensando');
     preguntaAlServidor(dicho).then(function (d) {
