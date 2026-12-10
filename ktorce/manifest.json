@@ -1,0 +1,31 @@
+{
+  "name": "KTORCE",
+  "short_name": "KTORCE",
+  "description": "Key Contract. Fichar, el trabajo del dia, vacaciones y nominas.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#12150F",
+  "theme_color": "#8FA862",
+  "icons": [
+    {
+      "src": "../icono-ktorce-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../icono-ktorce-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../icono-ktorce-512-mascara.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

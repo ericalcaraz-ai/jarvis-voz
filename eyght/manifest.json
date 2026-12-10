@@ -1,0 +1,31 @@
+{
+  "name": "EYGHT",
+  "short_name": "EYGHT",
+  "description": "Una puerta para las ocho empresas. Cada uno ve lo suyo.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#12150F",
+  "theme_color": "#1F2A24",
+  "icons": [
+    {
+      "src": "../icono-eyght-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../icono-eyght-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../icono-eyght-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

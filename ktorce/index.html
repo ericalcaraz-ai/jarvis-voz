@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KTORCE</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#8FA862">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="KTORCE">
+<!-- EL MONOGRAMA DEL LOGO BUENO, el que hizo Eric fuera (8-12-2026). Antes salia de
+     Presupuestos/logo_monograma_v2.png, una imagen de 480x406 que el programa calcaba: lisa, sin
+     veta ni volumen. Ahora se recorta del logo bueno (web/logos/ktorce_logo_transparente.png) y
+     se centra en el fondo de la casa con retoca_imagen.js. Las ordenes, en web/logos/LEEME.md.
+
+     HAY DOS DE 512 Y NO SOBRA NINGUNO. Android recorta los iconos "maskable" a un circulo del 80%
+     del lado, y el monograma es apaisado y acaba en puntas: medido, el 4,46% se le salia. Asi que
+     el que va en el manifest como "maskable" lleva el dibujo mas pequeño (icono-ktorce-512-
+     mascara.png, cero pixeles fuera) y el normal lo lleva a su tamaño. El de EYGHT no necesita
+     esto porque es una bola redonda y cabe entera.
+
+     Solo PNG: el logo es una imagen con hojas y madera, no un dibujo de lineas, asi que no hay
+     SVG que poner. -->
+<link rel="icon" sizes="192x192" href="../icono-ktorce-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../icono-ktorce-180.png">
+<link rel="stylesheet" href="../puerta/puerta.css">
+<!--
+  LA PORTADA DE KTORCE  ·  la que se instalan los empleados de KTORCE   (7-12-2026)
+
+  POR QUE EXISTE. Eric: "al final a ellos les da igual el nombre de la holding que gestiona todas
+  las empresas, ellos solo trabajan en una". El icono que se queda en la pantalla del movil lo
+  decide la direccion por la que se instalo, no quien entra despues; por eso hay una portada por
+  empresa. Es LO UNICO que se duplica: un titulo, un color y un icono.
+
+  LA APLICACION ES LA MISMA que la de EYGHT. Vive en web/puerta/ (puerta.js, puerta.css,
+  config.js) y la cargan las dos. Aqui NO se escribe logica: si hace falta, va alli, o la
+  siguiente portada no la tendra.
+
+  LA SIGUIENTE EMPRESA se hace copiando este archivo y su manifest.json, cambiando cuatro
+  palabras, y generando sus iconos a partir de SU logo de verdad (los logos no se inventan):
+      node Automatización/retoca_imagen.js icono <su_logo_sin_fondo.png> web/icono-<empresa>-512.png lado=512
+  y lo mismo para 192 y 180. Si el logo es apaisado, hace falta ademas el de la mascara con
+  hueco=0.60 — ver arriba por que. El ejemplo entero esta en web/logos/LEEME.md.
+
+  Y OJO: entrar por aqui no da acceso a nada. Quien ve que lo decide el servidor segun el correo.
+  Si Eric entra por esta puerta, vera EYGHT y las ocho empresas igual, porque una vez dentro pesa
+  mas quien eres que por donde has entrado.
+-->
+</head>
+<body>
+<div id="app"></div>
+<noscript>
+  <p style="max-width:560px;margin:0 auto;color:#E0B66B">
+    Esta pagina necesita JavaScript para poder comprobar quien eres. Sin el no entra nadie.
+  </p>
+</noscript>
+<script>
+window.PUERTA_DE = {
+  clave:  'ktorce',                       /* para reconocer que el servidor habla de esta misma */
+  nombre: 'KTORCE',
+  sello:  'K',
+  color:  '#8FA862',                      /* el verde de la casa, el mismo de su logo */
+  logo:   '../icono-ktorce-192.png'       /* si no carga, sale la K y no un hueco */
+};
+</script>
+<script src="../puerta/config.js"></script>
+<script src="../puerta/puerta.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>EYGHT</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1F2A24">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="EYGHT">
+<!-- EL ICONO ES EL DE ERIC, no el que generaba el programa (8-12-2026). Lo dibujo el en su
+     aplicacion: la bola con el mar y los continentes de verdad, y el "ey" en madera. El original
+     es web/logos/eyght_icono_eric.png y de ahi salen estos tres, ver web/logos/LEEME.md.
+
+     AQUI YA NO HAY SVG, Y ES A PROPOSITO. Antes el favicon era ../icono-eyght.svg, que lo dibuja
+     Automatización/hacer_icono.js. Si se deja, la pestaña ensena un icono y el movil otro: dos
+     verdades para la misma marca. El SVG sigue existiendo como logo generado (web/logos/), pero
+     el icono de la aplicacion es el de Eric en todas partes. -->
+<link rel="icon" href="../icono-eyght-192.png" type="image/png">
+<link rel="apple-touch-icon" sizes="180x180" href="../icono-eyght-180.png">
+<link rel="stylesheet" href="../puerta/puerta.css">
+<!--
+  LA PORTADA DE EYGHT  ·  la de Eric, la que ve las ocho empresas   (7-12-2026)
+
+  ESTO ES SOLO UNA PORTADA: un titulo, un color y un icono. La aplicacion entera (la pagina, lo
+  que hace y quien ve que) vive en web/puerta/ y es LA MISMA para todas las empresas. Aqui no se
+  escribe logica: si hace falta logica, va alli, o la siguiente portada no la tendra.
+
+  POR QUE EXISTE UNA CARPETA POR EMPRESA SI LA APLICACION ES UNA: porque el icono que se queda en
+  la pantalla del movil lo decide la direccion por la que se instalo, no quien entra despues.
+  Ver el comentario de arriba de web/puerta/puerta.js.
+
+  Y OJO CON ESTO: la portada manda ANTES de entrar. Una vez dentro, la cara la pone el servidor
+  segun quien eres. Si alguien de KTORCE entra por aqui, vera KTORCE igual.
+-->
+</head>
+<body>
+<div id="app"></div>
+<noscript>
+  <p style="max-width:560px;margin:0 auto;color:#E0B66B">
+    Esta pagina necesita JavaScript para poder comprobar quien eres. Sin el no entra nadie.
+  </p>
+</noscript>
+<script>window.PUERTA_DE = { clave: 'eyght', nombre: 'EYGHT', sello: '8', color: '#1F2A24' };</script>
+<script src="../puerta/config.js"></script>
+<script src="../puerta/puerta.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+</body>
+</html>

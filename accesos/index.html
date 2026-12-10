@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Accesos</title>
+<link rel="stylesheet" href="../puerta/puerta.css">
+<style>
+/* Lo propio de esta pantalla. Lo demas sale de puerta.css, que es la cara comun de todo. */
+.planta{margin:0 0 10px;font:600 15px/1.3 "Palatino Linotype",Palatino,Georgia,serif;
+  letter-spacing:.4px;display:flex;align-items:center;gap:9px}
+.punto{width:12px;height:12px;border-radius:4px;flex:0 0 auto;border:1px solid rgba(255,255,255,.14)}
+.persona{border-top:1px solid var(--linea);padding:13px 0 4px}
+.persona:first-of-type{border-top:none}
+.nombre{font-weight:600}
+.puesto{color:var(--gris);font-size:13px}
+.fuera{color:var(--aviso);font-size:13px;margin:5px 0 0}
+.dentro-ok{color:var(--gris);font-size:13px;margin:5px 0 0}
+.campos{display:grid;grid-template-columns:1fr;gap:8px;margin-top:10px}
+label{display:block;color:var(--gris);font-size:12px;margin-bottom:3px}
+input,select{width:100%;background:var(--fondo);color:var(--tinta);border:1px solid var(--linea);
+  border-radius:9px;padding:9px 10px;font:inherit;min-width:0}
+input:focus,select:focus{outline:none;border-color:var(--aviso)}
+.dicho{font-size:13px;margin:8px 0 0;min-height:18px}
+.bien{color:#8FBF7F}
+.mal{color:var(--aviso)}
+.vacias{color:var(--gris);font-size:13px;margin:6px 0 0}
+@media (min-width:520px){ .campos{grid-template-columns:1fr 1fr 1fr} }
+</style>
+</head>
+<body>
+<div class="centro">
+
+  <div class="sello" id="sello">8</div>
+  <h1>Accesos</h1>
+  <p class="bajo">Quien entra, a que empresa y con que papel.</p>
+
+  <p class="aviso" id="problema" hidden></p>
+
+  <div id="entrar">
+    <div class="tarjeta">
+      <p style="margin:0 0 12px">Entra con tu correo para ver y cambiar los accesos.</p>
+      <div id="boton"></div>
+    </div>
+  </div>
+
+  <div id="dentro" hidden>
+    <div id="lista"></div>
+    <p class="pie"><span id="quien"></span> · <button class="salir" type="button" id="salir">Salir</button></p>
+  </div>
+
+</div>
+
+<script src="../puerta/config.js"></script>
+<script>
+'use strict';
+/* EL PANEL DE ACCESOS  ·  la mitad de administracion   (9-12-2026)
+ * ===============================================================
+ *
+ * Eric: "crea el panel con los accesos de eyght world, de ktorce para [los dos empleados]". Esto es la
+ * pantalla donde EL ve quien entra a que y lo cambia. Lo que ve cada empleado al entrar es otra
+ * pantalla y otro dia.
+ *
+ * LO QUE ESTA PAGINA NO HACE, Y ES LO IMPORTANTE:
+ *   - NO decide quien es el jefe. Manda el token a accesos.js y el servidor decide. Si lo decidiera
+ *     aqui, cualquiera lo cambiaria desde el navegador en diez segundos.
+ *   - NO escribe en la hoja. Pide el cambio; el servidor comprueba y escribe.
+ *   - NO guarda el token en el movil (ni localStorage ni cookie): vive en una variable y se pierde
+ *     al cerrar. Un movil se presta y se pierde.
+ *   - NO mete en la pagina como HTML nada que venga de la hoja. Los nombres y los correos los
+ *     escribe una persona, y una persona puede escribir una etiqueta. Todo va por textContent.
+ *
+ * PORTABILIDAD: html, css y js que se abren solos. Lo unico de fuera es el boton de Google.
+ */
+
+var TOKEN = '';            // solo en memoria, a proposito
+var ESTADO = null;
+
+function $(id) { return document.getElementById(id); }
+
+function problema(t) {
+  var p = $('problema');
+  p.textContent = t;                       // textContent, nunca innerHTML
+  p.hidden = false;
+}
+
+function pide(que, extra, cuando) {
+  var cuerpo = { que: que, token: TOKEN };
+  for (var k in extra) if (extra.hasOwnProperty(k)) cuerpo[k] = extra[k];
+  fetch(CONFIG.PORTAL, {
+    method: 'POST',
+    /* Texto llano: con cualquier otro tipo el navegador pide permiso antes y Apps Script no sabe
+       contestar a eso. Lo mismo que hace la puerta. */
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(cuerpo)
+  })
+    .then(function (r) { return r.json(); })
+    .then(cuando)
+    .catch(function (e) { problema('No he podido hablar con el servidor: ' + (e.message || e)); });
+}
+
+/* ------------------------------------------------------------------ pintar */
+
+function pinta(est) {
+  ESTADO = est;
+  var lista = $('lista');
+  lista.textContent = '';                  // se vacia asi, no con innerHTML
+
+  var empresas = est.empresas || [];
+  var gente = est.gente || [];
+
+  /* UNA TARJETA POR EMPRESA, y dentro su gente. Primero las empresas que tienen a alguien: lo que
+     Eric mira es quien entra, no el organigrama. */
+  for (var i = 0; i < empresas.length; i++) {
+    var e = empresas[i];
+    var suyos = gente.filter(function (p) {
+      return String(p.empresa).toLowerCase() === String(e.clave).toLowerCase();
+    });
+    lista.appendChild(tarjetaEmpresa(e, suyos, est));
+  }
+
+  /* Y los que no tienen empresa puesta, que si no desaparecen de la pantalla sin que nadie lo note. */
+  var huerfanos = gente.filter(function (p) {
+    return !empresas.some(function (e) {
+      return String(p.empresa).toLowerCase() === String(e.clave).toLowerCase();
+    });
+  });
+  if (huerfanos.length) {
+    lista.appendChild(tarjetaEmpresa(
+      { clave: '', nombre: 'Sin empresa puesta', color: '#6B5330' }, huerfanos, est));
+  }
+}
+
+function tarjetaEmpresa(e, suyos, est) {
+  var caja = document.createElement('div');
+  caja.className = 'tarjeta';
+
+  var tit = document.createElement('p');
+  tit.className = 'planta';
+  var punto = document.createElement('span');
+  punto.className = 'punto';
+  punto.style.background = e.color || 'var(--marca)';
+  tit.appendChild(punto);
+  var nom = document.createElement('span');
+  nom.textContent = e.nombre || e.clave || '(sin nombre)';
+  tit.appendChild(nom);
+  caja.appendChild(tit);
+
+  if (!suyos.length) {
+    var v = document.createElement('p');
+    v.className = 'vacias';
+    v.textContent = 'Nadie entra aqui todavia.';
+    caja.appendChild(v);
+    return caja;
+  }
+
+  for (var i = 0; i < suyos.length; i++) caja.appendChild(ficha(suyos[i], est));
+  return caja;
+}
+
+function ficha(p, est) {
+  var caja = document.createElement('div');
+  caja.className = 'persona';
+
+  var n = document.createElement('div');
+  n.className = 'nombre';
+  n.textContent = p.nombre || '(sin nombre)';
+  caja.appendChild(n);
+
+  if (p.puesto) {
+    var pu = document.createElement('div');
+    pu.className = 'puesto';
+    pu.textContent = p.puesto;
+    caja.appendChild(pu);
+  }
+
+  /* LO PRIMERO QUE SE LEE DE CADA PERSONA: si entra o no, y que le falta. Lo decide el servidor,
+     no esta pagina, para que la respuesta sea la misma la mire quien la mire. */
+  var est1 = document.createElement('p');
+  if (p.entra) {
+    est1.className = 'dentro-ok';
+    /* El papel vacio NO cierra la puerta: el servidor da "empleado" por defecto. Decir aqui que no
+       entra era mentira, y una mentira en la pantalla que reparte accesos se convierte en una
+       decision equivocada. Lo cazo el supervisor el 9-12-2026. */
+    est1.textContent = 'Puede entrar' +
+      (p.rolPorDefecto ? ' (sin papel puesto: entra como empleado).' : ' como ' + p.rolDeVerdad + '.');
+  } else {
+    est1.className = 'fuera';
+    est1.textContent = p.falta === 'correo' ? 'NO puede entrar: le falta el correo.'
+                     : p.falta === 'empresa' ? 'NO puede entrar: no tiene empresa puesta.'
+                     : p.falta === 'empresa_rara' ? 'NO puede entrar: su empresa no esta en la lista de empresas.'
+                     : 'NO puede entrar.';
+  }
+  caja.appendChild(est1);
+
+  var campos = document.createElement('div');
+  campos.className = 'campos';
+  campos.appendChild(campoTexto(p, 'correo', 'Correo de Google'));
+  campos.appendChild(campoLista(p, 'empresa', 'Empresa',
+    (est.empresas || []).map(function (e) { return { v: e.clave, t: e.nombre || e.clave }; })));
+  campos.appendChild(campoLista(p, 'rol', 'Papel',
+    (est.roles || []).map(function (r) { return { v: r, t: r }; })));
+  caja.appendChild(campos);
+
+  var dicho = document.createElement('p');
+  dicho.className = 'dicho';
+  caja.appendChild(dicho);
+  p._dicho = dicho;
+
+  return caja;
+}
+
+function campoTexto(p, campo, titulo) {
+  var d = document.createElement('div');
+  var l = document.createElement('label');
+  l.textContent = titulo;
+  var i = document.createElement('input');
+  i.type = 'email';
+  i.value = p[campo] || '';
+  i.placeholder = 'sin poner';
+  /* Al salir del campo, no a cada tecla: asi no se manda medio correo a la hoja. */
+  i.onchange = function () { cambia(p, campo, i.value); };
+  d.appendChild(l); d.appendChild(i);
+  return d;
+}
+
+function campoLista(p, campo, titulo, opciones) {
+  var d = document.createElement('div');
+  var l = document.createElement('label');
+  l.textContent = titulo;
+  var s = document.createElement('select');
+  var vacia = document.createElement('option');
+  vacia.value = ''; vacia.textContent = '(sin poner)';
+  s.appendChild(vacia);
+  for (var i = 0; i < opciones.length; i++) {
+    var o = document.createElement('option');
+    o.value = opciones[i].v;
+    o.textContent = opciones[i].t;          // viene de la hoja: textContent
+    s.appendChild(o);
+  }
+  /* SI LO QUE TIENE AHORA NO ESTA EN LA LISTA (un papel de jefe, que no se da desde aqui), se
+     añade igual y marcado. Sin esto el desplegable se pondria en "(sin poner)" sin que nadie lo
+     tocara, y el primer clic en otra cosa le quitaria el papel sin querer. */
+  var actual = p[campo] || '';
+  if (actual && !opciones.some(function (o) { return o.v === actual; })) {
+    var yo = document.createElement('option');
+    yo.value = actual;
+    yo.textContent = actual + ' · no se cambia desde aqui';
+    s.appendChild(yo);
+  }
+  s.value = actual;
+  s.onchange = function () { cambia(p, campo, s.value); };
+  d.appendChild(l); d.appendChild(s);
+  return d;
+}
+
+function cambia(p, campo, valor) {
+  p._dicho.className = 'dicho';
+  p._dicho.textContent = 'Guardando...';
+  pide('accesos_cambiar', { fila: p.fila, campo: campo, valor: valor }, function (r) {
+    if (!r || !r.ok) {
+      p._dicho.className = 'dicho mal';
+      p._dicho.textContent = (r && r.dilo) || 'No se ha podido cambiar.';
+      return;
+    }
+    p._dicho.className = 'dicho bien';
+    p._dicho.textContent = r.dilo || 'Cambiado.';
+    /* Se repinta con lo que dice el servidor, no con lo que creemos haber cambiado: asi lo de la
+       pantalla siempre es lo que hay en la hoja. */
+    if (r.estado && r.estado.ok) setTimeout(function () { pinta(r.estado); }, 600);
+  });
+}
+
+/* ------------------------------------------------------------------ entrar y salir */
+
+function entra(token) {
+  $('problema').hidden = true;
+  TOKEN = token || '';
+  pide('accesos_ver', {}, function (r) {
+    if (!r || !r.ok) {
+      problema((r && r.dilo) || 'No he podido comprobar quien eres.');
+      return;
+    }
+    $('entrar').hidden = true;
+    $('dentro').hidden = false;
+    pinta(r);
+  });
+}
+
+function arranca() {
+  if (!window.CONFIG || !CONFIG.ID_CLIENTE) {
+    problema('Todavia no esta configurada la entrada con Google. Falta el ID de cliente en ' +
+             'web/puerta/config.js.');
+    return;
+  }
+  if (!window.google || !google.accounts || !google.accounts.id) {
+    problema('No se ha podido cargar el boton de Google.');
+    return;
+  }
+  google.accounts.id.initialize({
+    client_id: CONFIG.ID_CLIENTE,
+    callback: function (r) { entra(r && r.credential); }
+  });
+  google.accounts.id.renderButton($('boton'), { theme: 'filled_black', size: 'large', text: 'signin_with' });
+}
+
+$('salir').onclick = function () {
+  TOKEN = '';
+  try { if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect(); } catch (e) {}
+  location.reload();
+};
+
+window.addEventListener('load', function () { setTimeout(arranca, 0); });
+</script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+</body>
+</html>

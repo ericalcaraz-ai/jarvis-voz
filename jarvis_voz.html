@@ -1,0 +1,1564 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jarvis · Voz</title>
+<!-- Para que se pueda añadir a la pantalla de inicio y se abra COMO UNA APP: sin barra de
+     direcciones, a pantalla completa y con su icono. En el coche, cada toque de menos cuenta. -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#070A06">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Jarvis">
+<link rel="icon" href="icono-orbe.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="icono-180.png">
+<!--
+  JARVIS · HABLAR DE VERDAD  (1-12-2026)
+
+  POR QUÉ ESTA PÁGINA EXISTE, Y FUERA DE CLAUDE.
+  Eric necesita hablar con Jarvis en conversación seguida, sin pulsar un botón cada vez. Dentro
+  del panel de Claude no se ha conseguido: la página vive dentro del marco de Claude y el
+  micrófono no llega, ni por la capacidad de Claude ni por el del navegador. Aquí no pasa eso:
+  esta página es suya, servida desde su propia dirección, y el micrófono es del navegador y de
+  nadie más. Funciona en Chrome de Android, que es donde él lo necesita.
+
+  CÓMO FUNCIONA, de principio a fin:
+    1. El micrófono del navegador escucha SEGUIDO (webkitSpeechRecognition, continuous).
+    2. Cuando termina una frase, se PARA EL MICRO (si no, Jarvis se oye a sí mismo y se contesta
+       solo; esto ya pasó el 25-11 y está apuntado en el registro).
+    3. La frase va a Apps Script, al MISMO cerebro que contesta en Google Chat, con sus
+       herramientas: obras, retales, cortes, pedidos, internet, agenda y correo.
+    4. Lo que conteste se dice EN VOZ ALTA con la voz del navegador.
+    5. Al terminar de hablar, vuelve a escuchar solo. Y así hasta que se apague.
+
+  LO QUE NO LLEVA DENTRO, A PROPÓSITO: ninguna clave. El token de acceso se escribe UNA VEZ en el
+  móvil y se queda guardado en ese móvil (localStorage). En el código no hay nada secreto, así que
+  esta página puede estar en una dirección pública sin riesgo.
+
+  SIN COBERTURA: lo que no se pueda enviar NO SE PIERDE. Se queda en una cola dentro del móvil y
+  se reintenta solo. En 7 horas de carretera hay zonas sin señal.
+-->
+<style>
+  :root{
+    --verde:#8FA862; --claro:#C8DD9C; --cobre:#D89A64;
+    --fondo:#070A06; --panel:#121710; --linea:#2A331F;
+    --tinta:#EAF0E2; --gris:#8D9683; --rojo:#D4705F;
+    color-scheme: dark;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--fondo); color:var(--tinta);
+    font:400 17px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right))
+            max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+    background-image:radial-gradient(80% 50% at 50% 0%, rgba(143,168,98,.12), transparent 70%);
+    -webkit-text-size-adjust:100%;
+  }
+  .pant{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:14px}
+  .cab{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .cab b{font-size:20px;letter-spacing:.14em}
+  .luz{display:inline-flex;align-items:center;gap:7px;font-size:11px;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--gris)}
+  .luz i{width:9px;height:9px;border-radius:50%;background:var(--gris)}
+  .luz.on i{background:var(--verde);box-shadow:0 0 10px var(--verde)}
+  .luz.mal i{background:var(--rojo);box-shadow:0 0 10px var(--rojo)}
+
+  .centro{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+  canvas{width:min(78vw,300px);height:min(78vw,300px);display:block}
+  .rot{margin:0;font-size:12px;letter-spacing:.26em;text-transform:uppercase;color:var(--verde)}
+  .oido{margin:0;text-align:center;font-size:17px;color:var(--gris);font-style:italic;min-height:24px}
+  .resp{margin:0;text-align:center;font-size:clamp(19px,5vw,24px);line-height:1.35;min-height:30px}
+
+  .btn{width:100%;border:2px solid var(--verde);border-radius:14px;padding:20px;
+    background:rgba(143,168,98,.12);color:var(--claro);font:700 19px/1 inherit;cursor:pointer;
+    touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .btn.on{border-color:var(--cobre);color:#F3D7A8;background:rgba(216,154,100,.16)}
+  .btn:active{transform:scale(.99)}
+  .fila{display:flex;gap:10px}
+  .btn2{flex:1;border:1px solid var(--linea);background:var(--panel);color:var(--tinta);
+    border-radius:12px;padding:14px;font:600 15px inherit;cursor:pointer}
+  .aviso{margin:0;border:1px solid var(--linea);border-radius:12px;background:var(--panel);
+    padding:12px 14px;font-size:14.5px;color:var(--cobre);line-height:1.45}
+  .nota{margin:0;font-size:13px;color:var(--gris);text-align:center;line-height:1.5}
+  input,select{width:100%;border:1px solid var(--linea);border-radius:12px;padding:14px;
+    background:var(--panel);color:var(--tinta);font:400 17px inherit}
+  input:focus,select:focus{outline:2px solid var(--verde)}
+  /* Las fichas de lo que va adjunto (10-12-2026). Tienen que verse de un vistazo y de noche:
+     si Eric no ve que la foto esta enganchada, la manda dos veces o se cree que no ha ido. */
+  .adj{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .ficha{display:inline-flex;align-items:center;gap:8px;max-width:100%;
+    border:1px solid var(--verde);border-radius:999px;padding:6px 12px;
+    font-size:13px;color:var(--claro);background:var(--panel)}
+  .ficha span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60vw}
+  .ficha button{border:0;background:none;color:var(--gris);font:inherit;cursor:pointer;
+    padding:0 2px;text-decoration:underline}
+
+/* LA URBANIZACIÓN dentro del panel. El lienzo manda el ancho y guarda su proporción. */
+.urb{display:flex;flex-direction:column;gap:8px}
+.urb canvas{width:100%;height:auto;display:block;background:#080A06;border-radius:10px;cursor:pointer}
+.urbpie{display:flex;gap:10px;align-items:center;justify-content:space-between;
+  font:400 11px/1.3 ui-monospace,Consolas,monospace;color:#8C9682}
+.urbpie button{border:1px solid var(--linea);background:var(--panel);color:#C8DD9C;
+  border-radius:8px;padding:6px 10px;font:400 11px inherit;cursor:pointer}
+.cielos{display:flex;flex-wrap:wrap;gap:5px}
+.cielos button{border:1px solid var(--linea);background:transparent;color:#8C9682;
+  border-radius:7px;padding:5px 9px;font:400 10px ui-monospace,Consolas,monospace;
+  letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.cielos button.on{color:#C8DD9C;border-color:#8FA862;background:rgba(143,168,98,.14)}
+.ficha{display:flex;flex-direction:column;gap:5px;font-size:13.5px}
+.ficha h3{margin:0;font:600 17px/1.2 inherit}
+.ficha .sala{font:400 10px/1 ui-monospace,Consolas,monospace;letter-spacing:.15em;
+  text-transform:uppercase;color:#8C9682}
+.ficha .dato{display:flex;gap:8px;color:#8C9682}
+.ficha .dato b{color:var(--tinta);min-width:66px;flex:none;
+  font:400 10px/1.6 ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase}
+.ficha .sem{display:inline-flex;align-items:center;gap:6px;
+  font:400 10px/1 ui-monospace,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase}
+.ficha .sem i{width:8px;height:8px;border-radius:50%}
+.ficha .vacio,.ficha .nota{margin:0;color:#8C9682;font-size:12.5px}
+
+/* EL PANEL. En el móvil va debajo, que es donde estorba menos conduciendo; en pantalla ancha va
+   AL LADO del orbe, para ver las dos cosas a la vez, que es lo que pidió Eric para el ordenador. */
+.panel{border:1px solid var(--linea);border-radius:14px;background:var(--panel);
+  padding:14px;margin-top:18px;display:flex;flex-direction:column;gap:12px;text-align:left}
+.pcab{display:flex;justify-content:space-between;align-items:baseline;gap:10px;
+  border-bottom:1px solid var(--linea);padding-bottom:9px}
+.pcab b{font:600 11px/1 ui-monospace,Consolas,monospace;letter-spacing:.2em;color:#9FBE68}
+.pcab span{font:400 11px/1 ui-monospace,Consolas,monospace;color:#8C9682}
+.pcifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:9px}
+.pcifra{border:1px solid var(--linea);border-radius:9px;padding:9px 10px;min-width:0}
+.pcifra b{display:block;font:600 21px/1 inherit;font-variant-numeric:tabular-nums}
+.pcifra span{display:block;font:400 10px/1.3 ui-monospace,Consolas,monospace;
+  letter-spacing:.1em;text-transform:uppercase;color:#8C9682;margin-top:3px}
+.ptitulo{font:600 10px/1 ui-monospace,Consolas,monospace;letter-spacing:.18em;
+  text-transform:uppercase;color:#8C9682;margin:4px 0 2px}
+.pfila{display:flex;gap:9px;align-items:baseline;padding:5px 0;border-bottom:1px solid #161C12;
+  font-size:14px;min-width:0}
+.pfila:last-child{border-bottom:0}
+.pfila .pt{width:7px;height:7px;border-radius:50%;flex:none;align-self:center}
+.pfila .nom{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pfila .der{font:400 12px ui-monospace,Consolas,monospace;color:#8C9682;flex:none}
+@media (min-width:900px){
+  /* En el ordenador: la voz a la izquierda, el panel a la derecha, las dos cosas a la vez.
+     TODO lo que no sea la cabecera ni el panel va a la columna 1; si no, el reparto automático
+     del grid manda los botones a la columna del panel (pasó al primer intento). */
+  .pant{max-width:none;display:grid;grid-template-columns:minmax(0,430px) minmax(0,540px);
+    gap:28px;align-items:start;justify-content:center}
+  .pant>*{grid-column:1}
+  .pant>.cab{grid-column:1 / -1}
+  .panel{margin-top:0;grid-column:2;grid-row:2 / span 20;align-self:start;position:sticky;
+    top:max(16px,env(safe-area-inset-top,0px));max-height:calc(100vh - 90px);overflow-y:auto}
+}
+</style>
+</head>
+<body>
+<div class="pant">
+  <div class="cab">
+    <b>JARVIS</b>
+    <span class="luz" id="luz"><i></i><span id="luzTxt">Sin conectar</span></span>
+  </div>
+
+  <div class="centro">
+    <canvas id="orbe" width="520" height="520"></canvas>
+    <p class="rot" id="rotulo">Listo</p>
+    <p class="oido" id="oido"></p>
+    <p class="resp" id="resp">Dale a conversación y háblame.</p>
+  </div>
+
+  <p class="aviso" id="cola" hidden></p>
+
+  <button class="btn" id="conv" type="button">Conversación apagada</button>
+  <form id="escribir" class="fila" autocomplete="off" style="margin-top:10px">
+    <input id="texto" type="text" style="flex:1;min-width:0"
+           placeholder="…o escríbeme, si no puedes hablar" autocomplete="off">
+    <!-- SIN capture, Y ES A PROPÓSITO (10-12-2026). Primero se puso `capture="environment"`
+         pensando que era "sugiere la cámara de atrás". No lo es: en el móvil ABRE LA CÁMARA Y YA,
+         sin selector, así que no se podía mandar una foto ya hecha ni un PDF aunque el accept los
+         acepte. Y el móvil es justo donde Eric usa esta página. Así sale el selector de siempre,
+         que en el móvil ya ofrece la cámara arriba del todo: un toque más para la foto nueva, y a
+         cambio vuelven la galería y los PDF. El panel nunca lo llevó. -->
+    <input id="fich" type="file" accept="image/*,application/pdf" multiple hidden>
+    <button class="btn2" type="button" id="clip" style="flex:0 0 auto"
+            title="Mandarme una foto o un PDF">Foto</button>
+    <button class="btn2" type="submit" style="flex:0 0 auto">Enviar</button>
+  </form>
+  <div class="adj" id="adj" hidden></div>
+  <div class="fila">
+    <button class="btn2" id="repetir" type="button">Repetir</button>
+    <button class="btn2" id="panelBtn" type="button">Panel</button>
+    <button class="btn2" id="ajustes" type="button">Ajustes</button>
+  </div>
+
+  <form id="config" hidden>
+    <p class="nota" style="text-align:left">La dirección de tu Jarvis en Google y tu palabra de
+    paso. Se guardan en este móvil y no salen de aquí.</p>
+    <input id="url" type="url" placeholder="https://script.google.com/…/exec" autocomplete="off">
+    <div style="height:8px"></div>
+    <input id="token" type="text" placeholder="palabra de paso" autocomplete="off">
+    <div style="height:8px"></div>
+    <select id="voces" aria-label="Voz"><option value="">La mejor de hombre que haya</option></select>
+    <p class="nota" id="sobreVoces" style="text-align:left;margin:6px 0 0"></p>
+    <!-- SIN DEFORMAR (10-12-2026). Cuando el movil no trae ninguna voz de hombre, la pagina coge
+         una de mujer y le baja el tono para que no suene a mujer. Eso NO hace una voz de hombre:
+         hace la misma voz deformada. Con esta casilla se oye tal cual es, y Eric decide cual
+         prefiere en diez segundos en vez de que lo decida yo adivinando. -->
+    <label class="nota" style="display:flex;gap:8px;align-items:center;text-align:left;margin:8px 0 0">
+      <input id="natural" type="checkbox">
+      <span>No le bajes el tono: que suene tal cual (aunque sea voz de mujer)</span>
+    </label>
+    <div style="height:8px"></div>
+    <button class="btn2" type="submit" style="width:100%">Guardar</button>
+  </form>
+
+  <p class="nota" id="pie">Ponlo en el soporte y no lo mires: te contesto en voz alta.</p>
+
+  <!-- EL PANEL, EN EL MISMO SITIO QUE LA VOZ (2-12-2026). Eric: "volvemos a tener dos
+       aplicaciones". Los datos son los MISMOS que lee el panel de siempre (vienen de Apps Script,
+       que los saca de las hojas); aquí no se copia ningún dato, se piden por la misma puerta que
+       la voz y con la misma palabra de paso. -->
+  <aside class="panel" id="panel" hidden>
+    <div class="pcab">
+      <b id="tituloCasa">EL CONJUNTO</b>
+      <span id="pcuando">—</span>
+    </div>
+
+    <!-- LA URBANIZACIÓN. El mismo dibujo del panel de EYGHT WORLD, sacado a urbanizacion.js
+         para que funcione aquí fuera. Tocar una parcela la enseña; tocarla otra vez entra. -->
+    <div class="urb">
+      <canvas id="casa" width="1000" height="700"></canvas>
+      <div class="urbpie">
+        <span id="pista">Toca una casa para ver su empresa; otra vez para entrar</span>
+        <button type="button" id="volver" hidden>← Volver fuera</button>
+      </div>
+      <!-- La hora del día. De fábrica va con el reloj de verdad (Auto). -->
+      <span class="cielos" id="cielos">
+        <button type="button" data-c="auto" class="on">Auto</button>
+        <button type="button" data-c="amanecer">Amanecer</button>
+        <button type="button" data-c="dia">Día</button>
+        <button type="button" data-c="atardecer">Atardecer</button>
+        <button type="button" data-c="noche">Noche</button>
+      </span>
+      <div class="ficha" id="ficha"></div>
+    </div>
+
+    <!-- Lo que el dibujo escribe y aquí no se enseña: existe para que no se queje. -->
+    <div hidden>
+      <span id="casaPie"></span><span id="fichaPie"></span><span id="donde"></span>
+      <span id="reloj"></span><span id="cifras"></span><span id="obrasN"></span>
+      <span id="facturasN"></span><span id="ejecN"></span><span id="resumenPie"></span>
+      <span id="chip"></span><span id="nota"></span><span id="respuesta"></span>
+      <span id="conversar"></span><span id="permiso"></span>
+    </div>
+    <div id="pcifras" class="pcifras"></div>
+    <div id="pobras"></div>
+    <div id="pagentes"></div>
+    <p class="nota" id="pnota">Leyendo tus hojas…</p>
+  </aside>
+</div>
+
+<!-- La urbanización, en su propio archivo: son más de dos mil líneas y así la página se lee. -->
+<script src="urbanizacion.js?v=211b1ecb"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ------------------------------------------------------------------ ajustes
+   * La dirección y la palabra de paso viven en ESTE móvil, no en el código. Así la página puede
+   * estar en una dirección pública sin que contenga nada secreto. */
+  /* La dirección va puesta de fábrica: no es ningún secreto (sin la palabra de paso no contesta
+     nada) y así Eric sólo tiene que pegar una cosa, no dos. Es el despliegue del proyecto Jarvis
+     en Apps Script, versión 38. */
+  /* La dirección de fábrica se guarda aparte: si alguna vez se guarda el formulario con el campo
+     vacío, se vuelve a ésta en vez de quedarse sin dirección (pasó el 1-12-2026). */
+  var URL_DEFECTO = 'https://script.google.com/macros/s/AKfycbz23juofq9Na6uufvOp0GcMVTpZnfTOMRwlOC4H90BoH4U9IIjH-Q1fFf7ePyFn3S_9bw/exec';
+  var CFG = { url: URL_DEFECTO, token: '', voz: '', natural: false };
+  try {
+    var g = JSON.parse(localStorage.getItem('jarvis_voz_cfg') || 'null');
+    if (g) { CFG.url = g.url || CFG.url; CFG.token = g.token || ''; CFG.voz = g.voz || '';
+             CFG.natural = !!g.natural; }
+  } catch (e) {}
+
+  /* Guarda y COMPRUEBA que se ha guardado de verdad. Algunos navegadores (modo incógnito, o con
+     "borrar datos al cerrar" puesto) aceptan el guardado y luego no conservan nada: entonces la
+     página pediría la palabra de paso cada vez sin explicar por qué. Más vale decirlo. */
+  function guardaCfg() {
+    try {
+      localStorage.setItem('jarvis_voz_cfg', JSON.stringify(CFG));
+      var leido = JSON.parse(localStorage.getItem('jarvis_voz_cfg') || 'null');
+      return !!(leido && leido.token === CFG.token);
+    } catch (e) { return false; }
+  }
+  function hayCfg() { return !!(CFG.url && CFG.token); }
+
+  $('ajustes').onclick = function () {
+    $('config').hidden = !$('config').hidden;
+    $('url').value = CFG.url; $('token').value = CFG.token;
+    $('natural').checked = !!CFG.natural;
+    pintaVoces();
+  };
+  $('config').onsubmit = function (ev) {
+    ev.preventDefault();
+    /* Si deja la dirección en blanco NO se borra: vuelve a la de fábrica. Lo único que de verdad
+       tiene que escribir Eric es la palabra de paso. */
+    CFG.url = $('url').value.trim() || URL_DEFECTO;
+    CFG.token = $('token').value.trim();
+    /* NO SE BORRA LA VOZ ELEGIDA SI LA LISTA AUN NO HA LLEGADO (5-12-2026).
+       ESTE ERA EL FALLO: aqui se escribia CFG.voz con lo que hubiera en el desplegable. Las voces
+       de Microsoft (las "Online (Natural)") no las da Android: las da el navegador y TARDAN, asi
+       que al abrir Ajustes el desplegable puede estar con una sola opcion, la de fabrica, que
+       vale "". Guardabas para otra cosa cualquiera y, de paso, tu voz elegida quedaba borrada.
+       Es el mismo error que la direccion en blanco del 1-12: un campo vacio NO es una orden de
+       borrar, es un campo que todavia no sabe nada. */
+    var selVoz = $('voces');
+    if (selVoz && selVoz.options.length > 1) CFG.voz = selVoz.value;
+    CFG.natural = !!$('natural').checked;
+    buscaVoz();
+    var quedaGuardado = guardaCfg();
+    $('config').hidden = true;
+    pintaLuz();
+    if (!hayCfg()) {
+      decir('Me falta la palabra de paso.');
+    } else if (!quedaGuardado) {
+      decir('Funciona, pero tu navegador no me deja recordarlo: te la volverá a pedir. ' +
+            'Mira si tienes puesto borrar los datos al cerrar, o si estás en una pestaña privada.');
+    } else {
+      decir('Guardado. Ya puedes darle a conversación.');
+    }
+  };
+
+  function pintaLuz() {
+    var l = $('luz');
+    l.className = 'luz' + (hayCfg() ? ' on' : ' mal');
+    $('luzTxt').textContent = hayCfg() ? 'Listo' : 'Falta configurar';
+  }
+
+  /* ------------------------------------------------------------------- la cola
+   * En carretera hay zonas sin cobertura. Lo que no se pueda enviar se queda aquí y se reintenta
+   * solo: no se pierde nada de lo que Eric diga. */
+  var cola = [];
+  try { cola = JSON.parse(localStorage.getItem('jarvis_voz_cola') || '[]') || []; } catch (e) {}
+  function guardaCola() {
+    try { localStorage.setItem('jarvis_voz_cola', JSON.stringify(cola)); } catch (e) {}
+  }
+  function pintaCola() {
+    $('cola').hidden = !cola.length;
+    if (cola.length) {
+      $('cola').textContent = cola.length === 1
+        ? 'Hay 1 cosa esperando a que vuelva la cobertura.'
+        : 'Hay ' + cola.length + ' cosas esperando a que vuelva la cobertura.';
+    }
+  }
+  function vaciaCola() {
+    if (!cola.length || !hayCfg()) return;
+    var f = cola[0];
+    preguntaAlServidor(f).then(function () {
+      cola.shift(); guardaCola(); pintaCola();
+      if (cola.length) vaciaCola();
+    }, function () { /* sigue sin señal: se reintenta luego */ });
+  }
+  setInterval(vaciaCola, 20000);
+
+  /* ------------------------------------------------------------------ el orbe */
+  var orbe = $('orbe'), o = orbe.getContext('2d');
+  /* EL ORBE: el HUD de los vídeos, pero de KTORCE (Eric, 2-12-2026, con dos fotos delante).
+     De la primera foto salió la forma: CIRCUNFERENCIAS PERFECTAS. Aros finos y brillantes, arcos
+     partidos que giran, bandas de marcas de escala a tramos. Nada se deforma; lo que cambia es
+     el giro y el brillo.
+     De la segunda salió el fondo: "con la bola del mundo y el logo de eyght, y ponlo en verde si
+     juega con el verde el blanco y la madera". Así que dentro de los aros no hay un rótulo: está
+     la Tierra girando con el símbolo de EYGHT WORLD delante, que es la marca de verdad.
+     El cian de la foto pasa a VERDE, y el naranja de la foto pasa a MADERA. Es la misma pieza
+     en los colores de la casa.
+     La voz entra por los DESTELLOS DE LUZ (uno por palabra) y por las marcas de escala, que se
+     alargan como un ecualizador puesto en redondo. El GIRO NO: gira siempre igual, hable o no,
+     porque atarlo a la voz hacía que la rueda diera tirones. La geometría no se toca. */
+  /* UN SOLO VERDE, SIEMPRE EL MISMO (Eric, 2-12-2026: "el color verde quiero el mismo siempre
+     [...] en escuchando queda feo naranja"). Antes cada estado tenía su tono y quedaba como si
+     la pantalla cambiara de humor. El estado se lee en el rótulo y en los destellos, no en el
+     color. Se deja la tabla por estados para poder tocar uno suelto si alguna vez hace falta,
+     pero hoy los cuatro son el verde de la casa. */
+  var VERDE    = '#8FA862';        // el verde de KTORCE, y punto
+  var TONO     = { listo:VERDE, oyendo:VERDE, pensando:VERDE, hablando:VERDE };
+  var MADERA   = '#C89A5C';        // el acento, donde la foto llevaba naranja
+  var HUESO    = '#E8EDE0';        // el blanco de la casa
+  var LUZ      = '#D8EFA8';        // el verde claro de los destellos: luz, no pintura
+  var modo = 'listo', t = 0, energia = 0;
+  /* El sorteo de siempre: para el mismo número da el mismo resultado, pero sin orden aparente.
+     Sirve para que cada marca de escala tenga su propio vaivén y no se muevan todas a la vez. */
+  function sorteo(x) { var n = Math.sin(x * 12.9898) * 43758.5453; return n - Math.floor(n); }
+  function tinte(hex, a) {
+    var n = parseInt(hex.slice(1), 16);
+    return 'rgba(' + ((n>>16)&255) + ',' + ((n>>8)&255) + ',' + (n&255) + ',' + a + ')';
+  }
+
+  var CONTINENTES = [
+[77.0,107.0, 75.8,114.1, 74.2,109.4, 73.6,127.0, 70.8,131.3, 71.5,139.9, 72.8,140.5, 69.4,160.9, 69.4,178.6, 69.0,180.0, 65.0,180.0, 64.6,177.4, 62.6,179.5, 59.9,170.3, 59.9,163.5, 54.9,162.1, 51.0,156.8, 56.8,155.9, 62.6,164.5, 60.5,160.1, 61.4,156.7, 59.1,155.0, 59.0,142.2, 54.7,135.1, 54.2,139.9, 52.2,141.4, 46.3,138.2, 39.8,127.5, 35.1,129.1, 34.4,126.5, 39.6,125.3, 38.9,121.1, 40.9,121.6, 39.2,118.0, 37.4,118.9, 37.5,122.4, 34.9,119.2, 31.7,121.9, 28.2,121.7, 22.8,115.9, 20.3,110.4, 21.7,108.5, 19.8,105.9, 13.4,109.3, 8.6,105.2, 13.4,100.1, 9.2,99.2, 5.5,103.0, 1.3,104.2, 2.8,101.4, 7.8,98.3, 16.9,97.2, 16.0,94.2, 22.8,91.4, 21.5,87.0, 15.9,80.3, 10.4,79.9, 8.0,77.5, 21.4,72.6, 20.9,70.5, 25.4,66.4, 25.7,57.4, 30.0,48.0, 24.0,51.8, 26.4,56.4, 22.3,59.8, 17.2,55.3, 12.6,43.5, 16.8,42.6, 29.5,34.9, 27.6,33.9, 29.9,32.4, 18.6,37.5, 11.7,42.7, 10.4,44.6, 12.0,51.1, 9.2,50.6, 2.9,46.6, -2.6,40.3, -5.9,38.7, -14.7,40.8, -19.8,34.8, -24.1,35.5, -25.7,32.6, -28.8,32.2, -32.8,28.2, -34.1,18.4, -21.7,13.9, -16.7,11.6, -10.7,13.7, -1.1,8.8, 3.7,9.4, 6.3,4.3, 4.8,-9.0, 12.2,-16.6, 21.9,-17.0, 35.8,-5.9, 37.4,9.5, 36.9,11.1, 33.8,10.3, 30.3,19.1, 32.8,21.5, 31.0,33.8, 36.7,36.2, 36.7,27.6, 39.5,26.2, 42.0,33.5, 42.0,41.7, 45.2,36.7, 47.3,39.1, 46.3,35.0, 45.1,36.3, 44.4,33.9, 46.6,30.7, 42.6,27.7, 41.1,28.8, 40.3,22.6, 37.7,24.0, 36.4,22.5, 41.7,19.5, 45.7,13.1, 44.1,12.6, 40.2,18.5, 40.4,16.9, 38.0,16.1, 44.4,8.9, 43.1,3.1, 36.7,-2.1, 36.9,-8.9, 43.0,-9.4, 44.0,-1.4, 46.0,-1.2, 48.7,-4.6, 53.5,8.1, 57.1,8.5, 57.7,10.6, 55.5,9.7, 54.0,10.9, 54.4,19.7, 57.4,21.6, 57.0,24.1, 59.2,23.3, 60.0,29.1, 60.7,21.3, 63.2,21.5, 65.1,25.4, 65.7,22.2, 62.7,17.8, 61.3,17.1, 60.1,18.8, 56.1,15.9, 55.4,12.9, 59.5,10.4, 58.6,5.7, 62.0,5.0, 67.8,14.8, 71.0,24.5, 67.9,40.3, 66.3,40.0, 66.6,33.2, 63.8,37.0, 65.1,37.2, 66.1,43.9, 68.6,43.5, 68.3,46.3, 66.7,46.3, 68.9,53.7, 68.3,59.9, 69.9,60.6, 68.1,68.5, 71.0,66.7, 72.8,72.6, 68.4,73.7, 66.2,72.4, 67.8,75.1, 71.4,73.1, 72.8,74.7, 71.2,76.4, 71.8,81.5, 73.6,80.5, 75.1,87.2],
+    [-64.2,-58.6, -68.0,-65.7, -70.7,-61.8, -73.7,-60.8, -76.6,-70.6, -76.7,-77.2, -77.9,-73.7, -79.2,-78.0, -83.2,-58.2, -80.3,-28.5, -79.5,-35.6, -78.1,-35.3, -75.1,-17.5, -70.9,-6.9, -70.5,27.1, -68.5,33.9, -69.8,38.6, -65.8,54.5, -68.0,61.4, -67.9,68.9, -71.9,67.9, -72.3,69.9, -66.2,88.0, -66.9,117.4, -65.3,135.1, -67.0,137.5, -66.9,145.5, -71.4,170.5, -73.7,169.3, -76.2,163.6, -78.8,167.0, -79.2,161.8, -80.9,159.8, -84.7,180.0, -90.0,180.0, -90.0,-180.0, -84.1,-179.1, -85.0,-143.1, -83.7,-153.6, -82.0,-152.9, -81.1,-156.8, -80.3,-146.4, -79.1,-155.3, -76.9,-158.4, -73.7,-113.9, -75.3,-100.6, -72.6,-103.7, -73.9,-74.9, -72.5,-67.4, -67.3,-67.7],
+    [69.5,-90.5, 67.2,-87.4, 69.9,-85.5, 69.7,-82.6, 67.6,-81.3, 62.0,-93.2, 58.9,-94.7, 57.1,-92.3, 55.1,-82.3, 51.2,-79.9, 52.6,-78.6, 54.7,-79.8, 56.5,-76.5, 58.8,-78.5, 62.3,-78.1, 62.4,-73.8, 61.1,-69.6, 58.2,-67.6, 60.3,-64.6, 52.1,-55.7, 50.2,-60.0, 50.2,-66.4, 46.8,-71.1, 49.2,-65.1, 46.2,-64.5, 45.9,-59.8, 43.5,-65.4, 44.5,-66.2, 45.3,-64.4, 45.1,-67.1, 43.0,-70.7, 41.6,-70.0, 39.5,-75.5, 37.2,-75.9, 39.2,-76.3, 35.6,-75.7, 31.4,-81.3, 25.2,-80.4, 30.1,-84.1, 28.3,-96.6, 22.4,-97.9, 19.3,-96.3, 18.7,-92.0, 21.0,-90.3, 21.5,-87.1, 15.9,-88.9, 15.3,-83.4, 11.1,-83.8, 8.8,-81.4, 8.6,-76.8, 12.4,-71.8, 9.1,-71.7, 12.2,-69.9, 10.6,-68.2, 10.7,-61.9, 6.0,-57.1, 4.2,-51.3, -0.1,-50.4, -2.9,-40.0, -5.1,-35.6, -7.3,-34.7, -13.1,-38.7, -21.9,-40.9, -24.9,-47.6, -34.4,-53.8, -33.9,-58.4, -36.9,-56.8, -41.1,-65.1, -42.6,-63.5, -45.6,-67.3, -47.2,-65.6, -50.7,-69.1, -52.3,-68.2, -53.9,-71.4, -51.6,-75.3, -46.9,-74.1, -46.6,-75.6, -42.4,-72.7, -43.2,-74.3, -19.8,-70.2, -14.6,-76.0, -6.1,-81.3, -2.7,-79.8, -1.1,-80.9, 3.8,-77.1, 8.3,-78.2, 7.2,-80.9, 9.9,-85.7, 13.3,-87.5, 18.3,-103.5, 31.6,-113.9, 30.2,-114.7, 23.4,-109.4, 24.7,-112.2, 33.0,-117.3, 34.6,-120.6, 40.3,-124.4, 48.2,-124.7, 47.1,-122.6, 49.0,-122.8, 50.8,-127.4, 58.1,-134.1, 60.9,-147.1, 59.2,-151.7, 61.3,-150.6, 56.0,-158.4, 54.4,-164.8, 58.9,-157.0, 58.7,-162.0, 61.5,-166.1, 64.8,-160.8, 65.7,-168.1, 66.1,-161.7, 68.4,-166.8, 71.4,-156.6, 68.9,-136.5, 70.5,-128.1, 67.4,-108.9, 68.8,-106.2, 67.3,-96.1, 69.1,-94.2, 70.1,-96.5, 71.9,-95.2],
+    [-13.8,143.6, -26.1,153.1, -31.6,152.9, -37.8,149.4, -39.0,146.3, -38.0,140.6, -34.4,138.2, -35.3,136.8, -32.9,137.8, -34.9,136.0, -31.5,131.3, -35.0,116.6, -34.2,115.0, -28.5,114.6, -26.1,113.3, -21.8,114.1, -19.7,120.9, -14.2,125.7, -15.0,129.6, -11.1,132.4, -11.9,136.5, -15.0,135.5, -17.7,140.2, -11.0,142.1],
+    [83.5,-27.1, 82.7,-20.8, 82.0,-31.4, 81.3,-12.2, 80.2,-20.0, 80.1,-17.7, 78.8,-19.7, 77.0,-18.5, 76.6,-21.7, 74.3,-19.4, 72.3,-24.8, 70.7,-21.8, 71.4,-25.5, 70.2,-26.4, 70.1,-22.3, 65.5,-39.8, 60.1,-43.4, 60.9,-46.3, 61.4,-49.2, 66.1,-53.7, 69.9,-50.9, 69.6,-54.7, 70.6,-51.4, 71.7,-55.8, 72.6,-54.7, 74.7,-57.3, 76.1,-68.5, 77.0,-71.4, 77.4,-66.8, 78.4,-73.2, 82.0,-60.3],
+    [73.2,-86.6, 71.6,-72.2, 70.1,-67.9, 69.2,-67.0, 68.7,-68.8, 66.9,-61.9, 65.0,-63.9, 66.3,-68.0, 63.4,-64.7, 63.7,-68.8, 61.9,-66.2, 64.6,-78.6, 65.5,-74.0, 67.7,-72.9, 70.2,-79.0, 70.4,-88.7, 72.2,-90.2],
+    [83.1,-68.5, 82.4,-61.9, 79.3,-76.9, 78.5,-75.4, 77.2,-79.8, 76.8,-77.9, 76.5,-89.5, 77.9,-88.3, 77.5,-85.0, 78.4,-88.0, 79.3,-85.1, 80.3,-86.9, 80.5,-81.8, 81.9,-91.6],
+    [-1.2,134.1, -3.4,135.5, -1.7,138.3, -3.9,144.6, -10.3,150.8, -7.6,144.7, -9.3,142.6, -8.4,137.6, -5.4,137.9, -4.1,133.0, -2.8,132.0, -2.2,133.7, -0.9,130.5],
+    [1.8,117.9, 0.9,119.0, -4.1,114.9, -2.9,110.2, 0.4,109.0, 1.7,110.4, 6.9,116.7, 5.4,119.2],
+    [73.1,-114.2, 71.7,-108.2, 73.1,-108.4, 72.7,-105.4, 69.6,-101.1, 69.1,-107.1, 69.2,-116.1, 70.0,-117.3, 70.4,-112.4, 71.6,-119.4],
+    [-13.6,50.1, -24.9,47.1, -25.0,44.0, -21.3,43.4, -16.2,44.4, -12.0,49.2],
+    [-5.9,105.8, -4.2,102.6, 5.0,95.4, 5.2,97.5, 0.1,103.8, -3.1,106.1],
+    [58.6,-3.0, 56.0,-3.1, 52.7,1.7, 51.3,1.4, 50.2,-5.8, 51.4,-3.4, 52.0,-5.3, 54.0,-2.9, 56.8,-6.1],
+    [37.1,141.0, 35.1,140.3, 33.5,135.8, 33.9,131.0, 31.0,130.7, 33.3,129.4, 38.2,139.4, 41.2,140.3, 40.0,141.9],
+    [70.7,57.5, 72.0,51.5, 75.1,55.6, 76.3,61.2, 76.5,68.9, 74.3,58.5, 72.4,55.4],
+    [66.6,-175.0, 66.0,-169.9, 64.3,-173.0, 65.4,-176.2, 65.0,-180.0, 69.0,-180.0],
+    [66.5,-14.5, 65.1,-13.6, 63.5,-18.7, 64.0,-22.8, 64.9,-24.0, 65.1,-22.2, 66.3,-23.7],
+    [-78.0,-45.2, -80.0,-43.3, -80.2,-54.0],
+    [71.4,-120.5, 71.9,-125.9, 73.7,-123.9, 74.3,-124.9, 74.4,-121.5, 73.5,-115.5],
+    [79.7,-87.0, 78.2,-90.8, 79.7,-96.1, 81.3,-92.4],
+    [77.1,-94.7, 74.7,-80.5, 74.8,-92.4, 76.8,-97.1],
+    [79.7,18.3, 79.0,21.5, 76.8,17.1, 78.0,13.2, 79.7,10.4],
+    [-40.9,173.0, -41.3,174.2, -43.9,173.1, -46.6,168.4, -45.1,167.0],
+    [1.4,125.2, 0.2,120.2, -1.4,120.9, -0.6,123.3, -1.9,121.5, -5.3,123.2, -4.6,121.5, -2.6,121.0, -5.4,119.4, 0.6,120.0],
+    [50.7,-56.1, 48.7,-53.1, 46.7,-53.1, 47.8,-54.2, 47.6,-59.3],
+    [76.2,-108.2, 75.0,-106.3, 75.0,-116.3, 75.2,-117.7, 76.5,-115.4],
+    [78.9,99.9, 80.3,91.2, 81.3,95.9],
+    [-36.2,174.6, -37.7,178.5, -41.4,175.1, -34.5,172.6],
+    [-71.0,-68.5, -72.5,-71.1, -72.1,-75.0, -71.3,-73.9, -68.9,-70.3],
+    [-53.9,-67.8, -54.7,-65.0, -55.6,-68.1, -54.0,-73.3, -52.8,-74.7, -54.1,-71.1, -52.5,-69.3],
+    [-6.8,108.6, -8.4,115.7, -8.1,110.6, -6.9,105.4],
+    [50.7,143.6, 46.1,143.5, 46.0,142.1, 49.6,142.1, 54.2,142.2],
+    [22.8,-79.7, 20.3,-74.2, 19.9,-77.8, 21.6,-79.3, 21.9,-85.0],
+    [44.2,143.9, 43.3,145.5, 41.6,140.0, 45.6,142.0],
+    [18.5,121.3, 13.0,123.3, 15.0,120.1],
+    [52.3,-6.8, 51.8,-10.0, 55.1,-7.6, 54.6,-5.7],
+    [73.8,-100.4, 73.5,-97.1, 71.7,-96.7, 71.3,-98.4, 72.5,-102.5],
+    [75.6,145.1, 75.3,137.0],
+    [8.4,126.4, 5.6,125.4, 7.5,122.8, 9.8,125.4]
+  ];
+  var LOGO_EYGHT = [
+    [-0.5,0.5182, -0.4985,0.4527, -0.4932,0.3826, -0.4777,0.2809, -0.4657,0.2295, -0.4538,0.189, -0.4418,0.1558, -0.4197,0.1075, -0.4025,0.0789, -0.3802,0.0504, -0.3578,0.0291, -0.3344,0.0135, -0.2987,0.0005, -0.2629,0.0005, -0.2299,0.0104, -0.2057,0.0228, -0.1763,0.0446, -0.1481,0.0722, -0.1224,0.1038, -0.0785,0.175, -0.034,0.2736, 0.0059,0.3884, 0.0428,0.5202, 0.0794,0.6776, 0.1233,0.891, 0.1579,0.8453, 0.1974,0.811, 0.2371,0.7923, 0.2792,0.7882, 0.3218,0.798, 0.3589,0.8203, 0.3988,0.8608, 0.4287,0.905, 0.454,0.8302, 0.4736,0.7414, 0.4852,0.6474, 0.4889,0.5488, 0.4841,0.4413, 0.471,0.3411, 0.45,0.2492, 0.4367,0.2066, 0.4206,0.1651, 0.401,0.1251, 0.3837,0.0971, 0.3641,0.0717, 0.3425,0.0504, 0.298,0.0255, 0.2585,0.0213, 0.2175,0.0348, 0.1782,0.066, 0.149,0.1033, 0.1139,0.1661, 0.1363,0.1168, 0.1667,0.0696, 0.2027,0.0322, 0.2343,0.013, 0.2611,0.0062, 0.3041,0.0104, 0.3362,0.026, 0.3698,0.0566, 0.3946,0.0883, 0.413,0.1199, 0.4394,0.1797, 0.4522,0.217, 0.4668,0.2695, 0.4788,0.325, 0.4878,0.3801, 0.4959,0.4585, 0.4985,0.5104, 0.4983,0.5976, 0.4945,0.6573, 0.4878,0.7175, 0.4788,0.771, 0.4642,0.8339, 0.4431,0.8993, 0.4306,0.9283, 0.4271,0.9278, 0.3901,0.8702, 0.353,0.8323, 0.3109,0.8074, 0.274,0.7991, 0.233,0.8043, 0.1948,0.823, 0.1566,0.8567, 0.1222,0.9029, 0.0705,0.6604, 0.0351,0.5161, -0.0017,0.391, -0.0404,0.2845, -0.0857,0.1879, -0.1283,0.122, -0.1745,0.0722, -0.1987,0.0535, -0.228,0.0374, -0.2557,0.0286, -0.2814,0.0265, -0.3113,0.0312, -0.3322,0.0405, -0.3589,0.0597, -0.3824,0.0846, -0.3983,0.1069, -0.4212,0.149, -0.4413,0.1983, -0.454,0.2393, -0.4675,0.2965, -0.4764,0.3484, -0.4832,0.4055, -0.4869,0.459, -0.4878,0.5343, -0.4856,0.5846, -0.4806,0.6371, -0.4773,0.6542, -0.0951,0.6542, -0.0938,0.6604, -0.1012,0.6999, -0.1182,0.7741, -0.1377,0.8333, -0.163,0.8899, -0.188,0.9309, -0.2147,0.9626, -0.2411,0.9839, -0.2674,0.9964, -0.3019,1, -0.3244,0.9932, -0.3551,0.9745, -0.3774,0.9533, -0.4016,0.9216, -0.4315,0.8681, -0.4544,0.811, -0.466,0.7741, -0.4804,0.715, -0.4895,0.6615, -0.4961,0.6018],
+    [-0.4764,0.6677, -0.4634,0.7342, -0.445,0.7975, -0.4278,0.8421, -0.4084,0.8816, -0.3844,0.919, -0.3565,0.9502, -0.3233,0.9725, -0.2976,0.9792, -0.2666,0.9782, -0.2393,0.9657, -0.2099,0.9413, -0.1804,0.904, -0.1558,0.8603, -0.1305,0.7996, -0.1102,0.7305, -0.0997,0.6802, -0.0982,0.6636, -0.4758,0.6636]
+  ];
+
+  /* --- las piezas con las que se dibuja el HUD --- */
+  var cx = 0, R = 0, C = TONO.listo, u1 = 1;   // centro, radio y grosor base, para no pasarlos mil veces
+
+  function aro(r, grosor, alfa, brillo, color) {
+    o.beginPath(); o.arc(cx, cx, r, 0, Math.PI*2);
+    o.strokeStyle = tinte(color || C, alfa); o.lineWidth = grosor * u1;
+    o.shadowBlur = brillo ? 14 * u1 : 0; o.shadowColor = tinte(color || C, 0.8);
+    o.stroke(); o.shadowBlur = 0;
+  }
+  /* Un aro partido: trozos de circunferencia girando juntos. Los trozos van en vueltas (0 a 1),
+     que es más fácil de leer que los radianes: [dónde empieza, cuánto ocupa]. */
+  function partido(r, trozos, vuelta, grosor, alfa, brillo, color) {
+    var TAU = Math.PI*2;
+    o.strokeStyle = tinte(color || C, alfa); o.lineWidth = grosor * u1; o.lineCap = 'butt';
+    o.shadowBlur = brillo ? 12 * u1 : 0; o.shadowColor = tinte(color || C, 0.9);
+    for (var i = 0; i < trozos.length; i++) {
+      var a0 = (trozos[i][0] + vuelta) * TAU, a1 = a0 + trozos[i][1] * TAU;
+      o.beginPath(); o.arc(cx, cx, r, a0, a1); o.stroke();
+    }
+    o.shadowBlur = 0;
+  }
+  /* La banda de marcas de escala. Es por donde entra la voz: con energía se alargan y brillan,
+     cada una a su ritmo. Los sectores son los huecos: en la foto la escala tampoco da toda la
+     vuelta seguida, va a tramos. */
+  function escala(r, cuantas, largo, vuelta, grosor, alfa, E, reactiva, sectores) {
+    var TAU = Math.PI*2;
+    o.lineCap = 'butt'; o.lineWidth = grosor * u1;
+    for (var i = 0; i < cuantas; i++) {
+      var sitio = i / cuantas;
+      if (sectores) {
+        var dentro = false;
+        for (var k = 0; k < sectores.length; k++) {
+          var d = sitio - sectores[k][0];
+          if (d < 0) d += 1;
+          if (d <= sectores[k][1]) { dentro = true; break; }
+        }
+        if (!dentro) continue;
+      }
+      var ang = (sitio + vuelta) * TAU;
+      var l = largo, a = alfa;
+      if (reactiva) {
+        var s1 = sorteo(i * 2.3), s2 = sorteo(i * 7.1 + 5);
+        var v = Math.sin(t * (0.05 + s1 * 0.09) + s2 * TAU) * 0.5 + 0.5;   // 0 a 1, cada una la suya
+        l = largo * (0.45 + 0.55 * v) + largo * E * 2.6 * v;
+        a = alfa + E * 0.45 * v;
+      }
+      var cosA = Math.cos(ang), sinA = Math.sin(ang);
+      o.beginPath();
+      o.moveTo(cx + cosA * r, cx + sinA * r);
+      o.lineTo(cx + cosA * (r + l), cx + sinA * (r + l));
+      o.strokeStyle = tinte(C, Math.min(0.95, a));
+      o.stroke();
+    }
+  }
+
+  /* --- LA BOLA DEL MUNDO ---
+   * Proyección ortográfica, que es la de mirar un globo desde lejos: un punto de la Tierra cae
+   * donde lo verías, y si queda en la cara de atrás no se pinta. El eje va inclinado 20 grados,
+   * como el de verdad, para que no parezca una diana.
+   * Los contornos son los de Natural Earth que ya usa el panel de EYGHT WORLD: UN dato, no dos
+   * copias que luego se separan. */
+  var INCLINA = 20 * Math.PI/180, SENO_I = Math.sin(INCLINA), COSENO_I = Math.cos(INCLINA);
+  function puntoTierra(lat, lon, r) {
+    var la = lat * Math.PI/180, lo = lon * Math.PI/180, cl = Math.cos(la);
+    var X = cl * Math.sin(lo), Y = Math.sin(la), Z = cl * Math.cos(lo);
+    var Y2 = Y * COSENO_I + Z * SENO_I;          // inclinar el eje hacia quien mira
+    var Z2 = Z * COSENO_I - Y * SENO_I;
+    return { x: X * r, y: -Y2 * r, visible: Z2 > 0 };
+  }
+  /* Un meridiano o un paralelo, sólo el trozo que se ve. */
+  function reticula(r, gir, lat, lon) {
+    var primero = true, i, p;
+    o.beginPath();
+    for (i = 0; i <= 72; i++) {
+      if (lat === null) p = puntoTierra(-90 + i * 2.5, lon + gir, r);
+      else              p = puntoTierra(lat, -180 + i * 5 + gir, r);
+      if (!p.visible) { primero = true; continue; }
+      if (primero) { o.moveTo(cx + p.x, cx + p.y); primero = false; }
+      else o.lineTo(cx + p.x, cx + p.y);
+    }
+    o.stroke();
+  }
+
+  /* LA TIERRA FIRME, RECORTADA COMO ES DEBIDO.
+   * Aquí estaba "la sombra cuadrada que pasa por encima del mapa" que vio Eric el 2-12-2026, y
+   * conviene dejar escrito por qué salía: antes, los puntos de un contorno que caían en la cara
+   * de atrás se empujaban al borde del disco. Con un continente pequeño eso cuela, pero Eurasia
+   * y la Antártida dan la vuelta entera al planeta, así que medio contorno estaba detrás y al
+   * empujarlo al borde el relleno se cerraba CRUZANDO el disco: una banda oscura atravesando el
+   * mapa. No era una sombra, era un continente mal cosido.
+   * Lo correcto es esto: se parte el contorno en los TRAMOS que de verdad se ven, y cada tramo
+   * se cierra siguiendo el BORDE del planeta (por el camino corto), que es por donde pasa de
+   * verdad la línea del horizonte. */
+  function tierraFirme(r, gir, alfa) {
+    var i, j, k, m;
+    o.fillStyle = tinte(C, alfa);
+    for (i = 0; i < CONTINENTES.length; i++) {
+      var cn = CONTINENTES[i], n = cn.length / 2, ps = [], hay = false, todos = true;
+      for (j = 0; j < n; j++) {
+        var p = puntoTierra(cn[j*2], cn[j*2+1] + gir, r);
+        if (p.visible) hay = true; else todos = false;
+        ps.push(p);
+      }
+      if (!hay) continue;                       // está entera en la cara de atrás
+      if (todos) { rellenaTramo(ps, r, false); continue; }
+
+      /* se empieza justo donde asoma por el horizonte, para no partir un tramo por la mitad */
+      var arranque = -1;
+      for (k = 0; k < n; k++) {
+        if (ps[k].visible && !ps[(k - 1 + n) % n].visible) { arranque = k; break; }
+      }
+      if (arranque < 0) { rellenaTramo(ps, r, false); continue; }
+      var tramo = [];
+      for (m = 0; m < n; m++) {
+        var idx = (arranque + m) % n;
+        if (ps[idx].visible) tramo.push(ps[idx]);
+        else if (tramo.length) { rellenaTramo(tramo, r, true); tramo = []; }
+      }
+      if (tramo.length) rellenaTramo(tramo, r, true);
+    }
+  }
+  /* Pinta un tramo. Si va cortado, se cierra por el borde del planeta. */
+  function rellenaTramo(pts, r, cortado) {
+    if (pts.length < 3) return;
+    var i;
+    o.beginPath();
+    o.moveTo(cx + pts[0].x, cx + pts[0].y);
+    for (i = 1; i < pts.length; i++) o.lineTo(cx + pts[i].x, cx + pts[i].y);
+    if (cortado) {
+      var ult = pts[pts.length - 1];
+      var a1 = Math.atan2(ult.y, ult.x), a0 = Math.atan2(pts[0].y, pts[0].x);
+      /* por el camino corto: el largo se iría por el otro lado del planeta */
+      var vuelta = a0 - a1;
+      while (vuelta > Math.PI) vuelta -= Math.PI*2;
+      while (vuelta < -Math.PI) vuelta += Math.PI*2;
+      o.arc(cx, cx, r, a1, a1 + vuelta, vuelta < 0);
+    }
+    o.closePath();
+    o.fill();
+  }
+
+  function bolaDelMundo(r, gir, E) {
+    var TAU = Math.PI*2, i;
+    /* el mar: casi nada, sólo lo justo para que se note que hay una esfera */
+    var mar = o.createRadialGradient(cx - r*0.3, cx - r*0.35, r*0.1, cx, cx, r);
+    mar.addColorStop(0, tinte(HUESO, 0.22 + E*0.10));
+    mar.addColorStop(1, tinte(HUESO, 0.06));
+    o.beginPath(); o.arc(cx, cx, r, 0, TAU); o.fillStyle = mar; o.fill();
+
+    o.save();
+    o.beginPath(); o.arc(cx, cx, r, 0, TAU); o.clip();
+
+    tierraFirme(r, gir, 0.60 + E*0.22);
+
+    /* la retícula, poca y muy tenue: sólo para que se lea el giro */
+    o.strokeStyle = tinte(HUESO, 0.17 + E*0.08);
+    o.lineWidth = Math.max(0.6, 0.9 * u1);
+    for (i = -60; i <= 60; i += 30) reticula(r, gir, i, null);
+    for (i = 0; i < 180; i += 45) reticula(r, gir, null, i);
+    o.restore();
+
+    /* SIN SOMBRA EN EL BORDE: Eric la quitó el 2-12-2026. Lo que recorta la bola contra el
+       fondo es el filo, no una sombra. */
+    aro(r, 1.2, 0.55, false, HUESO);
+  }
+
+  /* EL SÍMBOLO DE EYGHT WORLD, delante de la bola. Es el trazo del logo de verdad (el SVG de
+     Eric), en u de -0,5 a 0,5 y v de 0 abajo a 1 arriba. */
+  var LOGO_RATIO = 764 / 321;
+  function simboloEyght(alto, alfa) {
+    var ancho = alto * LOGO_RATIO, s, i, pts;
+    o.save();
+    o.lineJoin = 'round'; o.lineCap = 'round';
+    o.strokeStyle = tinte(HUESO, alfa);
+    o.lineWidth = Math.max(1.4, 2.2 * u1);
+    o.shadowBlur = 12 * u1; o.shadowColor = tinte(HUESO, 0.7);
+    for (s = 0; s < LOGO_EYGHT.length; s++) {
+      pts = LOGO_EYGHT[s];
+      o.beginPath();
+      for (i = 0; i < pts.length; i += 2) {
+        var x = cx + pts[i] * ancho;
+        var y = cx + (0.5 - pts[i+1]) * alto;
+        if (i === 0) o.moveTo(x, y); else o.lineTo(x, y);
+      }
+      o.stroke();
+    }
+    o.restore();
+  }
+
+  /* --- LOS DESTELLOS DE LUZ (Eric, 2-12-2026: "¿no puedes hacer como en la foto, que salgan
+   * destellos de luz cuando habla?") ---
+   * En la foto son haces que salen de dentro y atraviesan los aros. Aquí nace uno cada vez que
+   * la energía pega un salto, y en la página de verdad la energía pega un salto POR CADA PALABRA
+   * que dice. Así que no es un adorno que da igual lo que hable: son las palabras, una a una.
+   * Cada haz entra de golpe, se estira hacia fuera y se apaga. Se pintan sumando luz
+   * ('lighter'), que es lo que hace que parezcan luz y no pintura. */
+  var destellos = [], eAntes = 0, ultimoBrote = 0;
+  function nuevoDestello() {
+    if (destellos.length > 34) return;              // ni se amontonan ni se come el móvil
+    destellos.push({
+      ang: Math.random(),                           // dónde sale, en vueltas
+      nace: t,
+      vida: 30 + Math.random() * 34,                // medio segundo largo, cada uno el suyo
+      ancho: 0.012 + Math.random() * 0.030,
+      fuerza: 0.55 + Math.random() * 0.45
+    });
+  }
+  function pintaDestellos() {
+    if (!destellos.length) return;
+    var TAU = Math.PI*2;
+    o.save();
+    o.globalCompositeOperation = 'lighter';         // la luz se suma, no tapa
+    for (var i = destellos.length - 1; i >= 0; i--) {
+      var d = destellos[i], p = (t - d.nace) / d.vida;
+      if (p >= 1) { destellos.splice(i, 1); continue; }
+      /* entra de golpe y se va despacio: así se ve el golpe de la palabra */
+      var fuerza = d.fuerza * (p < 0.12 ? p / 0.12 : Math.pow(1 - (p - 0.12) / 0.88, 0.65));
+      /* el haz atraviesa los aros y se sale por fuera, como en la foto */
+      var r0 = R * 0.48, r1 = R * (0.56 + 0.74 * p);
+      var med = d.ang * TAU, mitad = d.ancho * TAU / 2;
+      var gr = o.createRadialGradient(cx, cx, r0, cx, cx, r1);
+      gr.addColorStop(0, tinte(LUZ, 0.95 * fuerza));
+      gr.addColorStop(0.35, tinte(LUZ, 0.55 * fuerza));
+      gr.addColorStop(1, tinte(LUZ, 0));
+      o.beginPath();
+      o.arc(cx, cx, r0, med - mitad, med + mitad);
+      o.arc(cx, cx, r1, med + mitad, med - mitad, true);
+      o.closePath();
+      o.fillStyle = gr; o.fill();
+      /* el filamento de dentro: una raya fina y casi blanca, que es lo que da el chispazo */
+      var gl = o.createLinearGradient(cx + Math.cos(med)*r0, cx + Math.sin(med)*r0,
+                                      cx + Math.cos(med)*r1, cx + Math.sin(med)*r1);
+      gl.addColorStop(0, tinte(HUESO, 0.95 * fuerza));
+      gl.addColorStop(1, tinte(HUESO, 0));
+      o.beginPath();
+      o.moveTo(cx + Math.cos(med)*r0, cx + Math.sin(med)*r0);
+      o.lineTo(cx + Math.cos(med)*r1, cx + Math.sin(med)*r1);
+      o.strokeStyle = gl; o.lineWidth = Math.max(1.2, 2.6 * u1); o.lineCap = 'round';
+      o.shadowBlur = 10 * u1; o.shadowColor = tinte(LUZ, 0.8 * fuerza);
+      o.stroke(); o.shadowBlur = 0;
+    }
+    o.restore();
+  }
+
+  (function pinta() {
+    t++;
+    var w = orbe.width, TAU = Math.PI*2;
+    cx = w/2; R = w*0.38; C = TONO[modo] || TONO.listo; u1 = w/520;
+    o.clearRect(0,0,w,w);
+    energia *= 0.90;
+    if (modo === 'hablando') energia = Math.max(energia, 0.30 + Math.sin(t*0.09)*0.12);
+    else if (modo === 'oyendo') energia = Math.max(energia, 0.12 + Math.sin(t*0.03)*0.05);
+    else if (modo === 'pensando') energia = Math.max(energia, 0.20 + Math.sin(t*0.12)*0.08);
+    var E = energia;
+    /* El salto de energía es una palabra dicha: ahí nace el destello. */
+    /* DE DÓNDE SALEN LOS DESTELLOS. Esto estuvo MAL Y HAY QUE RECORDARLO (2-12-2026): los hacía
+       nacer SÓLO con el aviso de palabra del navegador (onboundary), los probé en la página de
+       prueba —que ese aviso lo FINGE— y canté victoria. En el móvil de Eric no salía ninguno,
+       porque Chrome en Android no siempre avisa por palabra. Probar una cosa contra su propia
+       imitación no es probarla.
+       Ahora hay dos fuentes, y la primera no depende de nadie:
+         1. MIENTRAS HABLA, a su ritmo: cada pocos fotogramas nace un grupo. Esto funciona
+            siempre, avise el navegador o no.
+         2. SI EL NAVEGADOR AVISA por palabra, ese golpe de energía suelta otro grupo y de paso
+            reengancha el ritmo, así que donde sí avisa van clavados con la frase. */
+    var brote = false;
+    if (E - eAntes > 0.10) { brote = true; }                    // el navegador ha avisado
+    else if (modo === 'hablando' && t - ultimoBrote > 11 + Math.random() * 9) { brote = true; }
+    if (brote) {
+      ultimoBrote = t;
+      nuevoDestello(); nuevoDestello(); nuevoDestello();
+      if (Math.random() < 0.5) nuevoDestello();
+    }
+    eAntes = E;
+    /* EL GIRO ES CONSTANTE Y SE ACABÓ (Eric, 2-12-2026: "que no haga esos giros intermitentes
+       la rueda, o que no se mueva o que se mueva constante").
+       EL FALLO ERA MÍO: tenía la velocidad atada a la energía de la voz, así que con cada
+       palabra la rueda aceleraba y frenaba, aceleraba y frenaba. Eso es lo que se veía como
+       tirones. Ahora la velocidad NO DEPENDE DE NADA: gira siempre igual, hable o no hable.
+       Que esté hablando se enseña con los destellos de luz y con el brillo, que para eso están.
+       Y despacio, porque esta pantalla va a estar horas en el soporte del coche. */
+    var g = t * 0.00024;                   // la vuelta lenta de la que cuelga todo lo demás
+
+    /* el resplandor de detrás, que es lo que lo despega del fondo */
+    var halo = o.createRadialGradient(cx,cx,R*0.3,cx,cx,R*1.35);
+    halo.addColorStop(0, tinte(C, 0.10 + E*0.14));
+    halo.addColorStop(0.65, tinte(C, 0.05 + E*0.08));
+    halo.addColorStop(1, 'rgba(0,0,0,0)');
+    o.fillStyle = halo; o.beginPath(); o.arc(cx,cx,R*1.35,0,TAU); o.fill();
+
+    /* 1. EL ARO DE FUERA, doble y brillante: es el que da la forma. */
+    aro(R, 2.6 + E*1.4, 0.85 + E*0.15, true);
+    aro(R*0.962, 1.1, 0.40, false);
+
+    /* 2. Justo por dentro, un aro partido en trozos desiguales que gira despacio. */
+    partido(R*0.915, [[0,0.17],[0.22,0.07],[0.37,0.26],[0.70,0.12],[0.86,0.05]],
+            g*1.4, 4.5 + E*2, 0.75, true);
+
+    /* 3. LA ESCALA GRANDE: 76 marcas a cuatro tramos. Aquí es donde se ve la voz. */
+    escala(R*0.80, 76, R*0.055, -g*0.8, 1.5, 0.30, E, true,
+           [[0.00,0.30],[0.355,0.195],[0.60,0.135],[0.775,0.175]]);
+
+    /* 4. EL ARCO DE MADERA, que es el acento: donde la foto llevaba naranja. */
+    aro(R*0.735, 1.0, 0.35, false);
+    partido(R*0.690, [[0.05,0.22],[0.33,0.09],[0.50,0.30],[0.88,0.07]],
+            -g*1.9, 6 + E*2.5, 0.80, true, MADERA);
+
+    /* 5. LA ESCALA PEQUEÑA, más apretada y girando al contrario que la grande. */
+    escala(R*0.600, 52, R*0.038, g*1.5, 1.2, 0.26, E, true,
+           [[0.08,0.26],[0.42,0.16],[0.66,0.22]]);
+
+    /* 6. El aro de dentro: el marco de la Tierra. */
+    aro(R*0.545, 1.6 + E*0.8, 0.70 + E*0.2, true);
+    partido(R*0.498, [[0.12,0.13],[0.60,0.18]], g*2.4, 2.5, 0.55, false, MADERA);
+
+    /* 7. LA TIERRA, girando, y el símbolo de EYGHT delante. */
+    /* LA BOLA GIRA DE VERDAD: una vuelta al minuto. A 0,028 grados por fotograma tardaba tres
+       minutos y medio y parecía quieta (Eric: "la bola del mundo tiene que girar"). */
+    bolaDelMundo(R*0.46, t * 0.10, E);
+    simboloEyght(R*0.27, 0.92 + E*0.08);
+
+    /* 8. LOS DESTELLOS DE LUZ, encima de todo: son las palabras saliendo. */
+    pintaDestellos();
+
+    /* 9. EL PULSO: un aro que sale de la bola y se deshace contra el borde. */
+    if (E > 0.06) {
+      var p = (t % 120) / 120;                     // de 0 a 1, una y otra vez
+      aro(R*0.48 + R*0.50*p, 1.4, (1-p) * E * 0.45, false);
+    }
+
+    requestAnimationFrame(pinta);
+  })();
+
+  var ROT = { listo:'Listo', oyendo:'Te escucho', pensando:'Pensando', hablando:'Hablando' };
+  function estado(e) { modo = e; $('rotulo').textContent = ROT[e] || 'Listo'; }
+
+  /* ------------------------------------------------------------------- la voz
+   * La del navegador: gratis y en cualquier móvil. Se busca una voz en español. */
+  var vozEs = null;
+  /* QUE SUENE A HOMBRE (Eric, 1-12-2026: "cambia la voz y pon una masculina").
+     La pega: la web no dice si una voz es de hombre o de mujer, solo da el nombre. Asi que se
+     mira el nombre contra las voces masculinas conocidas en espanol (Jorge en el iPhone, Pablo
+     y Alvaro en Windows, Diego, Carlos...) y se penalizan las femeninas conocidas. Si el movil
+     no trae ninguna de hombre, no se puede inventar: se usa la que haya con el tono mas grave,
+     que es lo mas parecido que permite el navegador.
+     Si aun asi no gusta, en Ajustes hay una lista con TODAS las voces del movil para elegir a
+     mano; la elegida se guarda y manda sobre todo esto. */
+  var HOMBRE = /jorge|pablo|[áa]lvaro|carlos|diego|juan|enrique|miguel|ra[úu]l|lucas|male|hombre|masculin/i;
+  var MUJER  = /m[óo]nica|helena|laura|elvira|paloma|sabina|marisol|esperanza|luc[íi]a|penelope|female|mujer|femenin/i;
+  var esHombre = false;
+  function buscaVoz() {
+    var vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+    var es = vs.filter(function (v) { return /^es/i.test(v.lang); });
+    /* Si Eric ha elegido una a mano en Ajustes, esa y punto. */
+    var guardada = CFG.voz;
+    if (guardada) {
+      for (var i = 0; i < vs.length; i++) if (vs[i].name === guardada) {
+        vozEs = vs[i]; esHombre = HOMBRE.test(vs[i].name); pintaVoces(); return;
+      }
+    }
+    function nota(v) {
+      var n = 0;
+      if (HOMBRE.test(v.name)) n += 10;          // lo primero: que sea de hombre
+      if (MUJER.test(v.name)) n -= 10;
+      if (/^es[-_]?ES/i.test(v.lang)) n += 4;    // espanol de Espana
+      if (/natural|neural|enhanced|premium/i.test(v.name)) n += 3;
+      if (/google/i.test(v.name)) n += 2;
+      if (/local|offline|compact/i.test(v.name)) n -= 1;
+      return n;
+    }
+    es.sort(function (a, b) { return nota(b) - nota(a); });
+    vozEs = es[0] || vs[0] || null;
+    esHombre = !!(vozEs && HOMBRE.test(vozEs.name));
+    pintaVoces();
+  }
+  /* La lista de Ajustes, para elegir a mano.
+     SE PRUEBA AL ELEGIRLA, sin tener que guardar ni hablarle: en cuanto Eric toca el desplegable,
+     la voz habla. Así puede ir bajando una a una hasta dar con la que le guste, que es la única
+     manera cuando no se sabe de antemano qué voces trae el móvil.
+     Y debajo se dice CUÁNTAS hay y si alguna es de hombre, porque si el móvil no trae ninguna no
+     es cosa de la página: hay que instalarla en los ajustes de Android. */
+  function pintaVoces() {
+    var sel = $('voces'); if (!sel) return;
+    var vs = speechSynthesis.getVoices();
+    if (!vs.length) {
+      /* Antes se volvia sin decir nada y parecia que las voces habian desaparecido. */
+      var av0 = $('sobreVoces');
+      if (av0) av0.textContent = 'Tu navegador todavia no me ha dado la lista de voces. ' +
+        'Las de Microsoft tardan unos segundos porque vienen de internet; sigo preguntando.';
+      return;
+    }
+    sel.innerHTML = '<option value="">La mejor de hombre que haya</option>';
+    var cuantas = 0, hombres = 0;
+    for (var i = 0; i < vs.length; i++) {
+      if (!/^es/i.test(vs[i].lang)) continue;
+      cuantas++;
+      if (HOMBRE.test(vs[i].name)) hombres++;
+      var op = document.createElement('option');
+      op.value = vs[i].name; op.textContent = vs[i].name;
+      if (vozEs && vs[i].name === vozEs.name) op.selected = true;
+      sel.appendChild(op);
+    }
+    var aviso = $('sobreVoces');
+    /* Si Eric eligio una voz y hoy no esta, se dice: la eleccion NO se ha perdido, se usa en
+       cuanto el navegador la vuelva a dar. */
+    var faltaLaSuya = '';
+    if (CFG.voz) {
+      var estaLaSuya = false;
+      for (var k = 0; k < vs.length; k++) if (vs[k].name === CFG.voz) estaLaSuya = true;
+      if (!estaLaSuya) faltaLaSuya = ' La que elegiste (' + CFG.voz + ') ahora no me la da el ' +
+        'navegador, pero sigue guardada: la uso en cuanto vuelva.';
+    }
+    if (aviso) {
+      aviso.textContent = faltaLaSuya + (cuantas === 0
+        ? 'Tu móvil no me da ninguna voz en español.'
+        : (hombres > 0
+            ? 'Tu móvil tiene ' + cuantas + ' voces en español, ' + hombres + ' de hombre. Toca una y la oyes.'
+            : 'Tu móvil tiene ' + cuantas + ' voces en español y NINGUNA es de hombre, así que ' +
+              'bajo el tono todo lo que puedo. Para tener una de hombre de verdad hay que ' +
+              'instalarla en los ajustes de Android. Toca una y la oyes.'));
+    }
+    /* La casilla tambien habla al tocarla, por lo mismo que la lista: asi se oyen las dos
+       maneras seguidas y se compara de verdad, en vez de leer una explicacion mia. */
+    var nat = $('natural');
+    if (nat && !nat.onchange) nat.onchange = function () {
+      CFG.natural = !!nat.checked;
+      decir(nat.checked ? 'Esta es mi voz sin tocar. ¿Mejor así?'
+                        : 'Y esta es con el tono bajado. ¿Cuál prefieres?');
+    };
+    /* al elegir, hablar en el momento: probar es más rápido que adivinar */
+    sel.onchange = function () {
+      CFG.voz = sel.value;
+      buscaVoz();
+      decir('Soy Jarvis. ¿Te vale esta voz?');
+    };
+  }
+
+
+  /* LO QUE SE DICE EN VOZ ALTA NO ES LO QUE SE ESCRIBE.
+     El cerebro contesta con formato (asteriscos para negrita, puntos de lista, enlaces), que en
+     pantalla está bien pero que el móvil LEE LITERALMENTE: "asterisco asterisco". Esto lo quita
+     antes de hablar, y deja el texto escrito tal cual en la pantalla. */
+  function paraDecir(txt) {
+    return String(txt || '')
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')      // enlaces: se dice el texto, no la dirección
+      .replace(/https?:\/\/\S+/g, '')               // direcciones sueltas: no se leen
+      .replace(/\*\*([^*]+)\*\*/g, '$1')            // negrita
+      .replace(/\*([^*]+)\*/g, '$1')                // cursiva
+      .replace(/__([^_]+)__/g, '$1')
+      .replace(/`([^`]+)`/g, '$1')
+      .replace(/^#{1,6}\s*/gm, '')                  // títulos
+      .replace(/^[\s>]*[-·•*]\s+/gm, '')            // viñetas: la pausa la da el punto de abajo
+      .replace(/[✅✔️❌⚠️🔴🟢📌→←↑↓]/g, '')
+      .replace(/\s*·\s*/g, ', ')                    // el punto medio, al oído, es ruido
+      .replace(/\|/g, ' ')                          // tablas
+      .replace(/\n{2,}/g, '. ')                     // párrafo = pausa
+      .replace(/\n/g, '. ')
+      .replace(/\.{2,}/g, '.')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+  }
+  if (window.speechSynthesis) {
+    buscaVoz();
+    speechSynthesis.onvoiceschanged = buscaVoz;
+    /* Y SE PREGUNTA VARIAS VECES, NO UNA (5-12-2026).
+       Las voces buenas de Microsoft ("Online (Natural)") no estan en el movil: las sirve el
+       navegador por internet y aparecen SEGUNDOS despues de abrir la pagina. El aviso
+       onvoiceschanged deberia contarlo, pero en Android no siempre llega. Asi que se vuelve a
+       preguntar unas cuantas veces, cada vez mas separado, y se redibuja solo cuando la lista ha
+       crecido: si no crece, no se toca nada. */
+    var cuantasHabia = 0;
+    var esperas = [400, 900, 1800, 3000, 5000, 8000, 12000];
+    esperas.forEach(function (ms) {
+      setTimeout(function () {
+        var ahora = speechSynthesis.getVoices().length;
+        if (ahora > cuantasHabia) { cuantasHabia = ahora; buscaVoz(); }
+      }, ms);
+    });
+  }
+  /* ------------------------------------------------------- CALLARLA DE VIVA VOZ
+   * Eric, 2-12-2026: "para que mientras me está hablando yo le pueda parar, con decirle para, me
+   * escucha y se detiene".
+   * POR QUÉ NO LO HACÍA: mientras habla, el micrófono estaba PARADO a propósito, para que no se
+   * oyera a sí misma y se contestara sola (pasó el 25-11). Así que no había forma de que la
+   * oyera.
+   * CÓMO SE ARREGLA SIN VOLVER A ESE LÍO: mientras habla, el micrófono sigue puesto pero con las
+   * orejas tapadas para todo MENOS para que la mandes callar. Cualquier otra cosa que oiga en ese
+   * rato se tira a la basura, incluida su propia voz.
+   * LA TRAMPA, que es fina: "para" es una palabra que ella misma dice a menudo ("para la obra de
+   * Castella..."). Si bastara con oírla, se cortaría sola. Por eso se exigen DOS cosas:
+   *   - que lo oído sea una frase CORTA (tres palabras como mucho), porque una orden es corta;
+   *   - y que esa palabra NO esté en lo que está diciendo en ese momento.
+   * Con eso, oírse a sí misma no le hace daño. */
+  var CALLATE = /(?:^|\s)(para|pare|parad|calla|c[áa]llate|callate|basta|silencio|stop|ya\s+est[áa])(?:$|[\s.,!?])/i;
+  var diciendo = '';                 // lo que está diciendo ahora mismo, para no confundirse
+  var soloParar = false;             // true mientras habla: el micro sólo sirve para callarla
+
+  function mandaCallar(oido) {
+    if (!soloParar) return false;
+    var palabras = oido.trim().split(/\s+/);
+    if (palabras.length > 3) return false;            // una orden es corta
+    var m = oido.match(CALLATE);
+    if (!m) return false;
+    /* si esa palabra está en lo que ella misma está diciendo, es su propio eco */
+    if (diciendo && diciendo.toLowerCase().indexOf(m[1].toLowerCase()) >= 0) return false;
+    return true;
+  }
+  function callar() {
+    try { speechSynthesis.cancel(); } catch (e) {}
+    soloParar = false;
+    $('resp').textContent = ultima;
+    estado('listo');
+    sigue();
+  }
+
+  var ultima = '';
+  function decir(txt) {
+    ultima = txt;
+    $('resp').textContent = txt;
+    /* EN SILENCIO CUANDO SE LE HA ESCRITO (5-12-2026). Si Eric escribe es porque no puede
+       hablar —una reunion, un cliente delante—, y entonces tampoco puede oir la respuesta a
+       todo volumen. Lo escrito se contesta en la pantalla y nada mas. */
+    if (mudo) { mudo = false; estado('listo'); sigue(); return; }
+    if (!window.speechSynthesis) { estado('listo'); sigue(); return; }
+    try { speechSynthesis.cancel(); } catch (e) {}
+    var limpio = paraDecir(txt);
+    if (!limpio) { estado('listo'); sigue(); return; }
+    var u = new SpeechSynthesisUtterance(limpio);
+    u.lang = 'es-ES';
+    if (vozEs) u.voice = vozEs;
+    u.rate = 1.0;
+    /* EL TONO SE QUEDA EN 0,7 Y NO SE TOCA MÁS. El 2-12-2026 lo bajé a 0,55 para que sonara
+       más a hombre y Eric fue claro: "antes era pasable, ahora sí que es un robot". Es que bajar
+       el tono no hace una voz de hombre: hace la misma voz deformada, y cuanto más se baja, más
+       se nota la máquina. 0,7 es el punto donde deja de sonar a mujer sin sonar a robot.
+       LA VOZ MASCULINA DE VERDAD NO SALE DE AQUÍ: la pone el aparato. En el PC de Eric hay
+       una (Pablo); en su Android no hay ninguna, y eso se arregla instalando el motor de voz de
+       Google desde los ajustes de Android, que es gratis y se queda en el móvil.
+       NO SE PASA POR UN SERVICIO DE FUERA. Este comentario decía "ElevenLabs y compañía" y
+       estaba desfasado: Eric lo decidió por escrito después (registro, sección 33) —"dentro del
+       círculo: Google y su PC; ni ElevenLabs, ni Happy, ni terceros"—. Se deja dicho aquí
+       porque un comentario viejo que contradice una decisión nueva hace que alguien repita el
+       error creyendo que lo estaba haciendo bien. */
+    /* Y DESDE EL 10-12-2026 SE PUEDE PEDIR QUE NO SE TOQUE. Eric, probando la foto desde el
+       movil: "la voz es un robot horrible todavia". En su PC hay una voz de hombre (Pablo) y
+       entonces el tono casi no se mueve -0,95-; en su Android no hay ninguna, asi que lo que
+       oye es una voz de mujer bajada a 0,7. Puede que lo de "pasable" del 2-12 fuera sobre el
+       PC y nunca sobre el movil: NO ESTA COMPROBADO, y por eso esto no cambia el valor por
+       defecto, solo deja oir las dos y que elija el. */
+    u.pitch = CFG.natural ? 1.0 : (esHombre ? 0.95 : 0.7);
+    diciendo = limpio;
+    estado('hablando');
+    /* EL MICRÓFONO SE QUEDA PARADO MIENTRAS HABLA, Y ASÍ SE QUEDA (2-12-2026).
+     * Hoy probé a dejarlo puesto para poder mandarla callar de viva voz, y **la hice
+     * contestarse sola**: el reconocedor seguía corriendo desde que ella empezaba a hablar, y en
+     * cuanto terminaba, lo que había recogido DE SU PROPIA VOZ entraba como si lo hubiera dicho
+     * Eric. Él lo vio enseguida ("se va contestando sola").
+     * Es el mismo error del 25-11, y ya van dos: con el altavoz sonando, el micrófono abierto
+     * SIEMPRE acaba oyéndose a sí misma, por mucho filtro que se le ponga, porque el filtro sólo
+     * mira QUÉ se oye, no QUIÉN lo dice.
+     * Para callarla está el toque en la pantalla, que funciona siempre y es un gesto a ciegas.
+     * (El filtro de "calla" se queda escrito más arriba, probado, por si algún día hay una forma
+     * de saber que lo que entra no es el altavoz; hoy no la hay.) */
+    /* QUE LA BOLA SE MUEVA CON LO QUE DICE (Eric: "que se mueve cuando habla").
+       El navegador avisa al empezar cada palabra. Cada aviso es un golpe de energia, asi que los
+       destellos van al ritmo de la frase de verdad, y no haciendo una onda boba que da igual lo
+       que diga. Si el movil no avisa (algunos Android no lo hacen), queda el vaiven de abajo. */
+    u.onboundary = function (ev) {
+      if (ev.name && ev.name !== 'word') return;
+      energia = Math.min(1, energia + 0.45);
+    };
+    /* AL TERMINAR DE HABLAR, VOLVER A ESCUCHAR. Esto es lo que hace que sea una conversación y
+     * no un walkie-talkie. */
+    u.onend = function () { soloParar = false; diciendo = ''; estado('listo'); sigue(); };
+    u.onerror = function () { soloParar = false; diciendo = ''; estado('listo'); sigue(); };
+    speechSynthesis.speak(u);
+  }
+  $('repetir').onclick = function () { if (ultima) decir(ultima); };
+
+  /* CALLARLA TOCANDO LA PANTALLA (1-12-2026).
+   * Eric: "tampoco para si se lo pido". Desde el 2-12-2026 ya se la puede callar hablando (ver
+   * CALLARLA DE VIVA VOZ, más arriba), pero el toque se queda: es un gesto a ciegas, sin mirar,
+   * que funciona aunque el micrófono no coja la orden con el altavoz a tope. En el coche eso
+   * importa. */
+  document.querySelector('.centro').addEventListener('click', function () {
+    if (modo !== 'hablando') return;
+    try { speechSynthesis.cancel(); } catch (e) {}
+    estado('listo');
+    $('resp').textContent = ultima;
+    sigue();
+  });
+
+  /* ------------------------------------------------------------- el micrófono
+   * El del navegador. Escucha seguido y va soltando lo que entiende. */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var rec = null, conversando = false, pensando = false, quiero = false;
+
+  function creaRec() {
+    if (!SR) return null;
+    var r = new SR();
+    r.lang = 'es-ES'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
+    r.onstart = function () { estado('oyendo'); };
+    r.onresult = function (ev) {
+      var parcial = '', fin = '';
+      for (var i = ev.resultIndex; i < ev.results.length; i++) {
+        if (ev.results[i].isFinal) fin += ev.results[i][0].transcript;
+        else parcial += ev.results[i][0].transcript;
+      }
+      /* MIENTRAS HABLA: lo único que vale es que la mandes callar. Todo lo demás, a la basura
+         (ahí dentro está su propia voz, que el micrófono también recoge). */
+      if (soloParar) {
+        if (mandaCallar(parcial) || mandaCallar(fin)) { $('oido').textContent = '“callo”'; callar(); }
+        return;
+      }
+      if (parcial) { $('oido').textContent = '“' + parcial + '”'; energia = Math.min(1, energia + 0.25); }
+      if (fin.trim()) {
+        $('oido').textContent = '“' + fin.trim() + '”';
+        /* ¿ME ESTÁ MANDANDO MIRAR A UN SITIO? (3-12-2026)
+         * Mover la vista es cosa de la pantalla, no del cerebro: se resuelve aquí, al momento y
+         * sin gastar API. Si además quiere respuesta ("¿cómo va el taller?"), se mueve la vista
+         * Y se le pregunta igual. Sólo cuando la frase es una orden pura ("enséñame el taller")
+         * se mueve y se calla, que es lo que ha pedido y nada más. */
+        if (miraSiEsUnaOrden(fin.trim())) { quiero = false; try { rec.stop(); } catch (e) {} ; return; }
+        /* SE PARA EL MICRO ANTES DE CONTESTAR. Si no, Jarvis se oye a sí mismo y se contesta
+         * solo; pasó el 25-11 y está apuntado en el registro del proyecto. */
+        quiero = false;
+        try { r.stop(); } catch (e) {}
+        pregunta(fin.trim());
+      }
+    };
+    r.onend = function () { if (quiero) { try { r.start(); } catch (e) {} } };
+    r.onerror = function (ev) {
+      var c = ev && ev.error;
+      if (c === 'not-allowed' || c === 'service-not-allowed') {
+        conversando = false; quiero = false; pintaConv();
+        /* Esto ya sólo puede ser el permiso de verdad, o que otra pestaña tenga el micrófono.
+           Lo segundo pasa más de lo que parece: Eric lleva muchas pestañas abiertas. */
+        decir('No me he podido quedar con el micrófono. Mira que no lo tenga otra pestaña, y ' +
+              'dale a conversación otra vez aceptando el permiso.');
+      } else if (c === 'no-speech') {
+        /* Normal en el coche: se calla un rato y no pasa nada. Se sigue escuchando. */
+      }
+    };
+    return r;
+  }
+
+  function escucha() {
+    if (!conversando || pensando) return;
+    if (!rec) rec = creaRec();
+    if (!rec) { decir('Este navegador no tiene micrófono para páginas. Prueba con Chrome.'); return; }
+    quiero = true;
+    try { rec.start(); } catch (e) { /* ya estaba escuchando */ }
+  }
+  function sigue() { if (conversando) setTimeout(escucha, 250); }
+
+  function pintaConv() {
+    var b = $('conv');
+    b.className = 'btn' + (conversando ? ' on' : '');
+    b.textContent = conversando ? 'Conversación encendida · tócame para parar' : 'Conversación apagada';
+    $('pie').textContent = conversando
+      ? 'Habla y te contesto. Si me enrollo, toca la pantalla y me callo.'
+      : 'Ponlo en el soporte y no lo mires: te contesto en voz alta.';
+  }
+
+  /* Encender o apagar la conversación.
+     EL MICRÓFONO SÓLO SE ENCIENDE AQUÍ (Eric, 2-12-2026: "no hace falta ni que esté el audio
+     conectado todo el rato, sólo se conectará cuando yo le dé y ya está"). Mientras la
+     conversación está apagada, esta página no escucha nada: ni para palmadas ni para nada. */
+  function cambiaConversacion(forzarEncendido) {
+    if (!SR) { decir('Este navegador no deja usar el micrófono. Prueba con Chrome.'); return; }
+    if (!hayCfg()) {
+      $('config').hidden = false;
+      decir('Primero dime la dirección de tu Jarvis y la palabra de paso, en ajustes.');
+      return;
+    }
+    conversando = forzarEncendido ? true : !conversando;
+    pintaConv();
+    if (conversando) {
+      /* La pantalla no se apaga mientras conversa: en el coche no se puede andar tocándola. */
+      if (navigator.wakeLock && navigator.wakeLock.request) {
+        navigator.wakeLock.request('screen').catch(function () {});
+      }
+      decir('Te escucho.');
+    } else {
+      quiero = false;
+      try { if (rec) rec.stop(); } catch (e) {}
+      try { speechSynthesis.cancel(); } catch (e) {}
+      estado('listo');
+    }
+  }
+
+  $('conv').onclick = function () { cambiaConversacion(false); };
+
+  /* ESCRIBIRLE. Mismo Jarvis, misma puerta y mismo cerebro que por voz: lo unico que cambia es
+     que entra por el teclado y sale por la pantalla. */
+  var mudo = false;
+  $('escribir').onsubmit = function (ev) {
+    ev.preventDefault();
+    var txt = $('texto').value.trim();
+    /* Con una foto delante no hace falta escribir nada: mandar la nota y callarse es lo
+       natural, y el cerebro ya sabe que entonces toca mirarla. */
+    if (!txt && !ADJUNTOS.length) return;
+    if (!hayCfg()) {
+      $('resp').textContent = 'Primero dime la dirección de tu Jarvis y la palabra de paso, ' +
+        'en ajustes.';
+      return;
+    }
+    if (pensando) return;                 // una cosa cada vez
+    $('texto').value = '';
+    var nombres = ADJUNTOS.map(function (a) { return a.nombre; }).join(', ');
+    $('oido').textContent = (txt ? '“' + txt + '”' : '') +
+                            (nombres ? (txt ? ' ' : '') + '📎 ' + nombres : '');
+    pregunta(txt, true);                  // true = contesta en silencio
+  };
+
+  /* ------------------------------------------------------------------ fotos
+   *
+   * Eric (10-12-2026, la una de la madrugada): "no veo donde adjuntar imagen". Y tenia razon:
+   * el boton de Foto se hizo el 9-12 en el PANEL, que es otra pagina -la que sirve Google-, y
+   * esta es la de voz, la que lleva en el movil. O sea que el sitio donde mas falta hace mandar
+   * la foto de una nota -de pie en una obra- era justo el que no la tenia.
+   *
+   * LA FOTO SE REDUCE AQUI, ANTES DE SALIR, igual que en el panel y por lo mismo: una foto de
+   * movil son 4 MB y por el camino pasa tres veces (al subirla, al mandarla a la API y en cada
+   * vuelta del bucle). A 1568 px de lado -el tamano que la API usa de verdad- una nota baja a
+   * unos 300 KB: diez veces mas rapido, diez veces mas barato y se lee igual. **Y aqui importa
+   * el doble**, porque esto va por el movil, con la cobertura que haya en la obra.
+   *
+   * Los PDF no se tocan: recomprimir un PDF solo lo estropea.
+   *
+   * SE REPITE EL CODIGO DEL PANEL Y ES A PROPOSITO: son dos paginas que no comparten nada -una
+   * la sirve Google y la otra vive fuera-, y meter una libreria comun entre ellas por veinte
+   * lineas de canvas ataria la de fuera a la de dentro. Lo que NO se repite es lo que importa:
+   * quien piensa, quien guarda en Drive y quien limpia los adjuntos es el mismo de siempre. */
+  var ADJUNTOS = [];
+  var ADJ_LADO = 1568;
+  var ADJ_CUANTOS = 5;
+
+  function adjDi(t) { $('resp').textContent = t; }
+
+  function adjPinta() {
+    var c = $('adj');
+    if (!c) return;
+    c.hidden = !ADJUNTOS.length;
+    c.textContent = '';
+    ADJUNTOS.forEach(function (a, i) {
+      var f = document.createElement('div');
+      f.className = 'ficha';
+      var n = document.createElement('span');
+      /* textContent y no innerHTML: el nombre lo escribe quien hizo la foto, y un nombre con
+         una etiqueta dentro no se pinta, se lee. */
+      n.textContent = a.nombre;
+      var x = document.createElement('button');
+      x.type = 'button';
+      x.textContent = 'quitar';
+      x.onclick = function () { ADJUNTOS.splice(i, 1); adjPinta(); };
+      f.appendChild(n); f.appendChild(x);
+      c.appendChild(f);
+    });
+  }
+
+  function adjAnade(archivos) {
+    if (!archivos || !archivos.length) return;
+    Array.prototype.slice.call(archivos).forEach(function (f) {
+      if (ADJUNTOS.length >= ADJ_CUANTOS) { adjDi('Solo puedo mirar ' + ADJ_CUANTOS + ' de una vez.'); return; }
+      if (f.type === 'application/pdf') { adjCrudo(f); return; }
+      if (String(f.type).indexOf('image/') !== 0) {
+        adjDi('Eso no se lo puedo mirar: ' + (f.type || 'no sé qué es'));
+        return;
+      }
+      adjReduce(f);
+    });
+  }
+
+  function adjCrudo(f) {
+    var lector = new FileReader();
+    lector.onload = function () {
+      ADJUNTOS.push({ nombre: f.name || 'archivo.pdf', tipo: f.type,
+                      datos: String(lector.result).split(',')[1] || '' });
+      adjPinta();
+    };
+    lector.onerror = function () { adjDi('No he podido leer ' + (f.name || 'ese archivo') + '.'); };
+    lector.readAsDataURL(f);
+  }
+
+  function adjReduce(f) {
+    var url = URL.createObjectURL(f);
+    var img = new Image();
+    img.onload = function () {
+      try {
+        var k = Math.min(1, ADJ_LADO / Math.max(img.width, img.height));
+        var cv = document.createElement('canvas');
+        cv.width  = Math.max(1, Math.round(img.width  * k));
+        cv.height = Math.max(1, Math.round(img.height * k));
+        var g = cv.getContext('2d');
+        /* Fondo blanco: un PNG con transparencia pasado a JPEG deja el hueco NEGRO, y una nota
+           escrita a lapiz sobre negro no se lee. */
+        g.fillStyle = '#fff';
+        g.fillRect(0, 0, cv.width, cv.height);
+        g.drawImage(img, 0, 0, cv.width, cv.height);
+        /* EL NOMBRE TIENE QUE DECIR LA VERDAD (10-12-2026, visto en la primera foto de verdad).
+           Se guardaba el nombre original -"Imagen 10-12-2026 1349.png"- pero el contenido ya es
+           JPEG, porque lo acabamos de convertir aqui mismo. En Drive quedaba un .png que por
+           dentro era un .jpg: casi todo lo abre igual, pero es mentira y algun programa se
+           atraganta. Se le cambia la extension, no el nombre: asi Eric sigue reconociendo cual
+           es cual en la carpeta. */
+        ADJUNTOS.push({ nombre: String(f.name || 'foto').replace(/\.[^.]*$/, '') + '.jpg',
+                        tipo: 'image/jpeg',
+                        datos: cv.toDataURL('image/jpeg', 0.85).split(',')[1] || '' });
+        adjPinta();
+      } catch (e) {
+        adjDi('No he podido preparar ' + (f.name || 'la foto') + ': ' + (e.message || e));
+      }
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = function () {
+      URL.revokeObjectURL(url);
+      adjDi('No he podido abrir ' + (f.name || 'esa foto') + '.');
+    };
+    img.src = url;
+  }
+
+  $('clip').onclick = function () { $('fich').click(); };
+  $('fich').onchange = function () { adjAnade($('fich').files); $('fich').value = ''; };
+  /* Pegar y arrastrar tambien, que en el portatil es lo natural y no cuesta nada. */
+  document.addEventListener('paste', function (ev) {
+    var f = (ev.clipboardData && ev.clipboardData.files) || null;
+    if (f && f.length) { ev.preventDefault(); adjAnade(f); }
+  });
+  document.addEventListener('dragover', function (ev) { ev.preventDefault(); });
+  document.addEventListener('drop', function (ev) {
+    ev.preventDefault();
+    if (ev.dataTransfer && ev.dataTransfer.files) adjAnade(ev.dataTransfer.files);
+  });
+
+  /* ---------------------------------------------------------------- preguntar */
+  function preguntaAlServidor(dicho, adjuntos) {
+    /* Content-Type text/plain a propósito: así el navegador no manda una petición previa de
+     * permiso (preflight), que Apps Script no sabe contestar. */
+    return fetch(CFG.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ token: CFG.token, dicho: dicho,
+                             adjuntos: (adjuntos && adjuntos.length) ? adjuntos : undefined })
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+  }
+
+  function pregunta(dicho, enSilencio) {
+    /* el silencio se decide AQUI, en cada pregunta, para que no se quede pegado de una vez
+       para la siguiente */
+    mudo = !!enSilencio;
+    pensando = true;
+    estado('pensando');
+    /* SE VACIAN ANTES DE LA RESPUESTA, no despues: si no, un segundo mensaje volveria a mandar
+       la misma foto, y se pagaria dos veces. Se queda una copia por si hay que reintentar. */
+    var llevo = ADJUNTOS.slice();
+    ADJUNTOS = [];
+    adjPinta();
+    preguntaAlServidor(dicho, llevo).then(function (d) {
+      pensando = false;
+      if (d && d.error) { decir(d.error); return; }
+      decir((d && d.texto) || 'No he sabido qué contestarte.');
+    }, function () {
+      pensando = false;
+      cola.push(dicho); guardaCola(); pintaCola();
+      /* LA COLA GUARDA TEXTO, NO FOTOS, y hay que decirlo en vez de callarlo: si se guardara la
+         foto, el movil acabaria con varios megas metidos en el almacen del navegador, que es
+         pequeno y se llena sin avisar. Asi que la foto vuelve a la lista y Eric la ve ahi: la
+         manda de nuevo cuando haya senal, sin volver a hacerla. */
+      if (llevo.length) {
+        ADJUNTOS = llevo.concat(ADJUNTOS).slice(0, ADJ_CUANTOS);
+        adjPinta();
+        decir('Sin cobertura. Lo que has escrito te lo guardo; la foto se queda aquí puesta, ' +
+              'dale a enviar otra vez cuando haya señal.');
+        return;
+      }
+      decir('Sin cobertura. Me lo guardo y te lo paso en cuanto haya señal.');
+    });
+  }
+
+  /* ------------------------------------------------------------------- el panel
+   * Los datos de siempre (agentes, obras, facturas) pedidos por la MISMA puerta que la voz. No
+   * se guarda ni se duplica nada: se piden, se pintan y ya. Se refrescan al abrirlo y cada cinco
+   * minutos mientras esté a la vista. */
+  var panelAbierto = false, panelReloj = null;
+
+  /* DE DÓNDE SALEN LOS DATOS, Y POR QUÉ POR DOS CAMINOS (2-12-2026).
+   * El camino bueno es el POST con {accion:'panel'}, que está escrito en voz_servidor.js. Pero
+   * ESO HAY QUE DESPLEGARLO EN GOOGLE, y el 2-12 no se pudo: la sesión de clasp había caducado
+   * (la política de Workspace obliga a reautenticar) y Eric iba conduciendo, así que no podía
+   * pegarlo a mano.
+   * EL SEGUNDO CAMINO NO NECESITA DESPLEGAR NADA: el panel de Apps Script YA está publicado y ya
+   * sirve los datos, metidos dentro de su propia página como `var DATOS = {...};`. Así que se
+   * pide esa página con la misma palabra de paso y se saca de ahí el JSON.
+   * Es más feo, sí. Pero funciona HOY sin que Eric toque nada, que era lo que hacía falta.
+   * Cuando se despliegue el POST, éste contestará primero y el rodeo dejará de usarse solo: no
+   * hay que acordarse de quitar nada. */
+  function pidePanel() {
+    if (!hayCfg()) { $('pnota').textContent = 'Primero la palabra de paso, en ajustes.'; return; }
+    $('pnota').textContent = 'Leyendo tus hojas…';
+    fetch(CFG.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ token: CFG.token, accion: 'panel' })
+    }).then(function (r) { return r.json(); }).then(function (d) {
+      /* UN ERROR NO SE PINTA COMO CEROS (3-12-2026). Eric vio el panel con todo a cero y las
+         casas diciendo "sin datos", y parecía que no tenía nada cuando lo que pasaba era que la
+         lectura de las hojas había fallado. Un cero es un dato; un fallo es otra cosa y hay que
+         decirlo con su motivo. */
+      if (d && d.panel && d.panel.error) {
+        $('pcifras').innerHTML = '';
+        $('pobras').innerHTML = '';
+        $('pagentes').innerHTML = '';
+        $('pcuando').textContent = 'no he podido';
+        $('pnota').textContent = 'No he podido leer tus hojas: ' + d.panel.error;
+        return;
+      }
+      if (d && d.panel) { pintaPanel(d.panel); return; }        // el camino bueno
+      porElCerebro();                                    // el rodeo
+    }, function () { porElCerebro(); });
+  }
+
+  /* POR QUÉ AQUÍ NO SE LE PREGUNTA AL CEREBRO (2-12-2026).
+   * Se probó: con el POST de datos sin desplegar, el botón Panel le pedía el parte al cerebro.
+   * Y el cerebro, al no poder leer lo que se le pedía, **se lo inventó**: le dijo a Eric que
+   * había mirado los agentes sin haberlos mirado. Eric lo pilló al vuelo.
+   * UN PANEL QUE SE INVENTA LAS CIFRAS ES PEOR QUE NO TENER PANEL, porque sobre esas cifras se
+   * toman decisiones de obra. Así que mientras los datos de verdad no estén desplegados, aquí no
+   * se enseña NADA: se dice lo que falta y ya está. Nada de rellenar el hueco con un cuento. */
+  function porElCerebro() {
+    $('pcifras').innerHTML = '';
+    $('pobras').innerHTML = '';
+    $('pagentes').innerHTML = '';
+    $('pcuando').textContent = 'sin datos';
+    $('pnota').textContent = 'Ahora mismo no he podido leer tus hojas. No te enseño nada ' +
+      'antes que enseñarte cifras inventadas: ya pasó una vez. Vuelve a abrir el panel dentro de ' +
+      'un rato, o pregúntame por voz.';
+  }
+  function esc(x) {
+    return String(x == null ? '' : x)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      /* LAS COMILLAS TAMBIEN, y no es por gusto (8-12-2026). Hoy esto solo se usa para texto
+         dentro de una etiqueta, donde < y > bastan. Pero el dia que alguien escriba
+         title="' + esc(x) + '" -- y se escribe sin pensar -- una comilla en el nombre de una
+         obra cierra el atributo y mete lo que quiera. Escapar de mas no cuesta nada; acordarse
+         el dia que haga falta, si. */
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function pintaPanel(d) {
+    /* Vacío del todo NO es "todo a cero": es que no ha llegado nada. */
+    if (!(d.obras && d.obras.length) && !(d.agentes && d.agentes.length)) {
+      $('pcifras').innerHTML = '';
+      $('pobras').innerHTML = '';
+      $('pagentes').innerHTML = '';
+      $('pnota').textContent = 'Tus hojas han contestado, pero vienen sin agentes y sin obras. ' +
+        'Si eso no es lo que esperabas, es que la lectura no está llegando bien.';
+      return;
+    }
+    var obras = (d.obras || []).slice();
+    var rev = d.revisar || { n: 0 };
+    var suma = function (k) {
+      return obras.reduce(function (t, o) { return t + (o[k] || 0); }, 0);
+    };
+    var abiertas = obras.filter(function (o) { return o.obra !== 'Sin obra'; }).length;
+
+    /* LAS CIFRAS, las mismas que el panel de siempre */
+    var cifras = [
+      ['Obras', abiertas], ['Pedidos', suma('ped')], ['Con albarán', suma('alb')],
+      ['Facturados', suma('fac')], ['Avisos', suma('alertas')],
+      ['Por decidir', (d.propuestas || []).length + (rev.n || 0)]
+    ];
+    $('pcifras').innerHTML = cifras.map(function (k) {
+      return '<div class="pcifra"><b>' + k[1] + '</b><span>' + esc(k[0]) + '</span></div>';
+    }).join('');
+
+    /* LAS OBRAS CON AVISOS PRIMERO: es lo único que hay que mirar de un vistazo */
+    obras.sort(function (a, b) {
+      return (b.alertas - a.alertas) || (b.ped - a.ped) ||
+             String(a.obra).localeCompare(String(b.obra));
+    });
+    var filasObras = obras.slice(0, 12).map(function (o) {
+      var col = o.alertas >= 5 ? '#D4705F' : (o.alertas > 0 ? '#C89A5C' : '#8FA862');
+      return '<div class="pfila"><span class="pt" style="background:' + col + '"></span>' +
+        '<span class="nom">' + esc(o.obra) + '</span>' +
+        '<span class="der">' + (o.alertas ? o.alertas + ' avisos · ' : '') +
+        (o.alb || 0) + '/' + (o.ped || 0) + '</span></div>';
+    }).join('');
+    $('pobras').innerHTML = obras.length
+      ? '<p class="ptitulo">Obras · ' + obras.length + '</p>' + filasObras
+      : '';
+
+    /* LOS AGENTES: el nombre y cuándo corrió cada uno por última vez */
+    var ult = {};
+    (d.ejecuciones || []).forEach(function (e) {
+      if (!ult[e.agente] || e.f > ult[e.agente].f) ult[e.agente] = e;
+    });
+    var filasAg = (d.agentes || []).map(function (a) {
+      var u = ult[a.id], col = '#8C9682', der = 'a mano';
+      if (u) {
+        col = u.estado === 'Error' ? '#D4705F' : '#8FA862';
+        der = String(u.estado || '');
+      } else if (a.tipo === 'Automático') {
+        col = '#C89A5C'; der = 'sin correr';
+      }
+      return '<div class="pfila"><span class="pt" style="background:' + col + '"></span>' +
+        '<span class="nom">' + esc(a.nombre || a.id) + '</span>' +
+        '<span class="der">' + esc(der) + '</span></div>';
+    }).join('');
+    $('pagentes').innerHTML = (d.agentes || []).length
+      ? '<p class="ptitulo">Agentes · ' + d.agentes.length + '</p>' + filasAg
+      : '';
+
+    /* LOS MISMOS DATOS AL DIBUJO: los agentes aparecen andando por sus estancias.
+     *
+     * POR QUE HAY QUE TRADUCIR (5-12-2026). Eric: "en jarvis no me sale ningun agente".
+     * El dibujo nacio dentro del panel de EYGHT WORLD, donde los datos venian de la hoja TAL
+     * CUAL, en filas: a[0] es el id, a[1] el nombre, a[2] lo que hace... Esta pagina, en cambio,
+     * los pide al endpoint, que los sirve ya masticados en OBJETOS: {id, nombre, que...}.
+     * Se los pasaba sin traducir, asi que el dibujo hacia a[0] sobre un objeto, le salia
+     * "undefined", los descartaba TODOS y se quedaba sin un solo agente. Siempre. No era que no
+     * llegaran los datos: era que llegaban en otro idioma.
+     * El orden de abajo NO es inventado: es el mismo de jTodo_ en jarvis_datos_hud.gs, que es
+     * quien lee la hoja. Si algun dia cambia alli una columna, hay que cambiarla aqui.
+     *
+     * Y "revisar" no es ni siquiera una lista: el endpoint manda {filas, n, errores}. */
+    if (U) {
+      try {
+        U.datos({
+          agentes: (d.agentes || []).map(function (a) {
+            return [a.id, a.nombre, a.que, a.horario, a.donde, a.tipo, a.max];
+          }),
+          ejecuciones: (d.ejecuciones || []).map(function (e) {
+            return [e.f, e.agente, e.estado, e.n, e.detalle];
+          }),
+          obras: (d.obras || []).map(function (o) {
+            return [o.obra, o.ped, o.alb, o.fac, o.cua, o.sinAlb, o.albSinFac, o.facSinCua,
+                    o.estado, o.falta, o.alertas];
+          }),
+          revisar: ((d.revisar && d.revisar.filas) || []).map(function (x) {
+            return [x.fecha, x.prov, x.num, x.total, x.motivo];
+          }),
+          diario: d.diario || []
+        });
+        U.construir();
+      } catch (e) {
+        /* NI UN FALLO EN SILENCIO (la leccion del 3-12): antes habia un catch vacio aqui y por
+           eso esto podia estar roto semanas sin que nadie se enterara. */
+        console.error('El dibujo no ha podido con los datos:', e);
+        $('pnota').textContent = 'Los datos han llegado, pero el dibujo no ha podido con ellos: ' +
+          (e && e.message ? e.message : e);
+      }
+    }
+    var h = new Date();
+    $('pcuando').textContent = ('0' + h.getHours()).slice(-2) + ':' + ('0' + h.getMinutes()).slice(-2);
+    $('pnota').textContent = 'Son tus hojas de siempre. Pregúntame por voz lo que quieras de esto.';
+  }
+
+  /* ---------------------------------------------------------- la urbanización
+   * El dibujo vive en urbanizacion.js, sacado del panel de EYGHT WORLD con
+   * Automatización/extrae_urbanizacion.js. Trae puestos sus propios clics (tocar una casa la
+   * enseña, tocarla otra vez entra, y el botón de volver sale), así que aquí sólo hay que
+   * mantener el reloj andando y pasarle los datos.
+   * Si el archivo no cargara, la página sigue funcionando: sólo faltaría el dibujo. */
+  var U = window.URBANIZACION || null, urbViva = false;
+
+  function arrancaUrbanizacion() {
+    if (!U || urbViva) return;
+    urbViva = true;
+    var n = 0;
+    (function vuelta() {
+      U.reloj(n++);
+      if (U.mover) { try { U.mover(); } catch (e) {} }
+      try { U.pintar(); } catch (e) {}
+      requestAnimationFrame(vuelta);
+    })();
+  }
+
+  /* Las frases que son SÓLO una orden de mirar: con ellas no hace falta molestar al cerebro. */
+  var SOLO_VISTA = /^\s*(ens[eé][ñn]a(me)?|mu[eé]stra(me)?|ve(te)? a|ll[eé]vame a|abre|sal|salir|vuelve|atr[aá]s|mira)\b/i;
+
+  function miraSiEsUnaOrden(dicho) {
+    if (!U || !U.mira) return false;
+    var orden = null;
+    try { orden = U.mira(dicho); } catch (e) { return false; }
+    if (!orden) return false;
+    if (!panelAbierto) abrePanel(true);
+    if (!SOLO_VISTA.test(dicho)) return false;      // quiere mirar Y que le conteste
+    decir(orden.que === 'fuera' ? 'Ya estás fuera.' : 'Ahí tienes ' + orden.nombre + '.');
+    return true;                                     // era sólo mirar: no se le pregunta nada
+  }
+
+  function abrePanel(si) {
+    panelAbierto = si;
+    $('panel').hidden = !si;
+    $('panelBtn').className = 'btn2' + (si ? ' on' : '');
+    if (panelReloj) { clearInterval(panelReloj); panelReloj = null; }
+    /* Sin refresco automático: mientras el parte lo dé el cerebro, cada vuelta gasta API.
+       Se vuelve a pedir cerrando y abriendo el panel. */
+    if (si) { arrancaUrbanizacion(); pidePanel(); }
+  }
+  $('panelBtn').onclick = function () { abrePanel(!panelAbierto); };
+
+  /* ------------------------------------------------------------------ arrancar */
+  pintaLuz(); pintaCola(); pintaConv(); estado('listo');
+  /* En el ordenador se abre solo, que es donde Eric quiere ver las dos cosas a la vez. En el
+     móvil no: ahí manda la voz y el panel se abre si lo pide. */
+  if (window.matchMedia && window.matchMedia('(min-width:900px)').matches) abrePanel(true);
+  if (!hayCfg()) {
+    $('config').hidden = false;
+    $('resp').textContent = 'Pega tu palabra de paso aquí abajo y dale a guardar. Sólo una vez.';
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') vaciaCola();
+  });
+})();
+</script>
+</body>
+</html>

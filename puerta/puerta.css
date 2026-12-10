@@ -1,0 +1,40 @@
+/* LA CARA DE LA PUERTA, UNA SOLA PARA TODAS LAS EMPRESAS  (7-12-2026)
+ *
+ * Esto estaba dentro de web/eyght/index.html. Salio aqui el dia que nacio la segunda puerta
+ * (KTORCE), porque dos copias del mismo estilo se separan solas: se arregla un color en una, se
+ * olvida en la otra, y a los tres meses son dos marcas distintas sin que nadie lo haya decidido.
+ *
+ * --marca es lo unico que cambia de una empresa a otra, y lo pone el servidor al entrar. */
+:root{
+  --tinta:#F3F1EA; --fondo:#12150F; --papel:#1B1F17; --linea:#2E342A;
+  --gris:#A9AFA0; --marca:#1F2A24; --aviso:#E0B66B;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--tinta);
+  font:16px/1.55 -apple-system,"Segoe UI",system-ui,sans-serif;
+  padding:max(18px,env(safe-area-inset-left)) max(18px,env(safe-area-inset-right))
+          calc(28px + env(safe-area-inset-bottom)) ;
+  padding-top:calc(26px + env(safe-area-inset-top));
+  min-height:100vh}
+.centro{max-width:560px;margin:0 auto}
+h1{font:600 30px/1.2 "Palatino Linotype",Palatino,Georgia,serif;margin:0 0 4px;letter-spacing:.5px}
+.bajo{color:var(--gris);font-size:14px;margin:0 0 26px}
+.sello{width:54px;height:54px;border-radius:14px;background:var(--marca);
+  display:flex;align-items:center;justify-content:center;margin-bottom:14px;
+  font:600 24px/1 "Palatino Linotype",Palatino,Georgia,serif;color:#fff;
+  border:1px solid rgba(255,255,255,.14);overflow:hidden}
+/* cuando la empresa tiene logo de verdad, el sello es el logo y no una letra */
+.sello img{width:100%;height:100%;object-fit:contain;padding:6px}
+.tarjeta{background:var(--papel);border:1px solid var(--linea);border-radius:16px;
+  padding:18px;margin-bottom:14px}
+.puerta{display:block;width:100%;text-align:left;background:var(--papel);color:var(--tinta);
+  border:1px solid var(--linea);border-radius:13px;padding:14px 15px;margin-bottom:9px;
+  font:inherit;cursor:pointer}
+.puerta:hover{border-color:var(--marca);background:#20251B}
+.puerta small{display:block;color:var(--gris);font-size:13px;margin-top:2px}
+.puerta[disabled]{opacity:.5;cursor:default}
+.aviso{border-left:3px solid var(--aviso);padding-left:12px;color:var(--aviso);font-size:14px}
+.pie{color:var(--gris);font-size:13px;margin-top:22px}
+.salir{background:none;border:none;color:var(--gris);font:inherit;text-decoration:underline;
+  cursor:pointer;padding:0}
+[hidden]{display:none!important}
