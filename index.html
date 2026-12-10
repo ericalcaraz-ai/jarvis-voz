@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Jarvis">
 <link rel="icon" href="icono-orbe.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icono-orbe.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="icono-180.png">
 <!--
   JARVIS · HABLAR DE VERDAD  (1-12-2026)
 
@@ -86,6 +86,15 @@
   input,select{width:100%;border:1px solid var(--linea);border-radius:12px;padding:14px;
     background:var(--panel);color:var(--tinta);font:400 17px inherit}
   input:focus,select:focus{outline:2px solid var(--verde)}
+  /* Las fichas de lo que va adjunto (10-12-2026). Tienen que verse de un vistazo y de noche:
+     si Eric no ve que la foto esta enganchada, la manda dos veces o se cree que no ha ido. */
+  .adj{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .ficha{display:inline-flex;align-items:center;gap:8px;max-width:100%;
+    border:1px solid var(--verde);border-radius:999px;padding:6px 12px;
+    font-size:13px;color:var(--claro);background:var(--panel)}
+  .ficha span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60vw}
+  .ficha button{border:0;background:none;color:var(--gris);font:inherit;cursor:pointer;
+    padding:0 2px;text-decoration:underline}
 
 /* LA URBANIZACIÓN dentro del panel. El lienzo manda el ancho y guarda su proporción. */
 .urb{display:flex;flex-direction:column;gap:8px}
@@ -165,8 +174,14 @@
   <form id="escribir" class="fila" autocomplete="off" style="margin-top:10px">
     <input id="texto" type="text" style="flex:1;min-width:0"
            placeholder="…o escríbeme, si no puedes hablar" autocomplete="off">
+    <!-- capture=environment: en el móvil abre la cámara de atrás directamente, que es la que
+         enfoca el papel. Sin eso hay que ir a la galería y volver. -->
+    <input id="fich" type="file" accept="image/*,application/pdf" multiple capture="environment" hidden>
+    <button class="btn2" type="button" id="clip" style="flex:0 0 auto"
+            title="Mandarme una foto o un PDF">Foto</button>
     <button class="btn2" type="submit" style="flex:0 0 auto">Enviar</button>
   </form>
+  <div class="adj" id="adj" hidden></div>
   <div class="fila">
     <button class="btn2" id="repetir" type="button">Repetir</button>
     <button class="btn2" id="panelBtn" type="button">Panel</button>
@@ -1090,7 +1105,9 @@
   $('escribir').onsubmit = function (ev) {
     ev.preventDefault();
     var txt = $('texto').value.trim();
-    if (!txt) return;
+    /* Con una foto delante no hace falta escribir nada: mandar la nota y callarse es lo
+       natural, y el cerebro ya sabe que entonces toca mirarla. */
+    if (!txt && !ADJUNTOS.length) return;
     if (!hayCfg()) {
       $('resp').textContent = 'Primero dime la dirección de tu Jarvis y la palabra de paso, ' +
         'en ajustes.';
@@ -1098,18 +1115,134 @@
     }
     if (pensando) return;                 // una cosa cada vez
     $('texto').value = '';
-    $('oido').textContent = '“' + txt + '”';
+    var nombres = ADJUNTOS.map(function (a) { return a.nombre; }).join(', ');
+    $('oido').textContent = (txt ? '“' + txt + '”' : '') +
+                            (nombres ? (txt ? ' ' : '') + '📎 ' + nombres : '');
     pregunta(txt, true);                  // true = contesta en silencio
   };
 
+  /* ------------------------------------------------------------------ fotos
+   *
+   * Eric (10-12-2026, la una de la madrugada): "no veo donde adjuntar imagen". Y tenia razon:
+   * el boton de Foto se hizo el 9-12 en el PANEL, que es otra pagina -la que sirve Google-, y
+   * esta es la de voz, la que lleva en el movil. O sea que el sitio donde mas falta hace mandar
+   * la foto de una nota -de pie en una obra- era justo el que no la tenia.
+   *
+   * LA FOTO SE REDUCE AQUI, ANTES DE SALIR, igual que en el panel y por lo mismo: una foto de
+   * movil son 4 MB y por el camino pasa tres veces (al subirla, al mandarla a la API y en cada
+   * vuelta del bucle). A 1568 px de lado -el tamano que la API usa de verdad- una nota baja a
+   * unos 300 KB: diez veces mas rapido, diez veces mas barato y se lee igual. **Y aqui importa
+   * el doble**, porque esto va por el movil, con la cobertura que haya en la obra.
+   *
+   * Los PDF no se tocan: recomprimir un PDF solo lo estropea.
+   *
+   * SE REPITE EL CODIGO DEL PANEL Y ES A PROPOSITO: son dos paginas que no comparten nada -una
+   * la sirve Google y la otra vive fuera-, y meter una libreria comun entre ellas por veinte
+   * lineas de canvas ataria la de fuera a la de dentro. Lo que NO se repite es lo que importa:
+   * quien piensa, quien guarda en Drive y quien limpia los adjuntos es el mismo de siempre. */
+  var ADJUNTOS = [];
+  var ADJ_LADO = 1568;
+  var ADJ_CUANTOS = 5;
+
+  function adjDi(t) { $('resp').textContent = t; }
+
+  function adjPinta() {
+    var c = $('adj');
+    if (!c) return;
+    c.hidden = !ADJUNTOS.length;
+    c.textContent = '';
+    ADJUNTOS.forEach(function (a, i) {
+      var f = document.createElement('div');
+      f.className = 'ficha';
+      var n = document.createElement('span');
+      /* textContent y no innerHTML: el nombre lo escribe quien hizo la foto, y un nombre con
+         una etiqueta dentro no se pinta, se lee. */
+      n.textContent = a.nombre;
+      var x = document.createElement('button');
+      x.type = 'button';
+      x.textContent = 'quitar';
+      x.onclick = function () { ADJUNTOS.splice(i, 1); adjPinta(); };
+      f.appendChild(n); f.appendChild(x);
+      c.appendChild(f);
+    });
+  }
+
+  function adjAnade(archivos) {
+    if (!archivos || !archivos.length) return;
+    Array.prototype.slice.call(archivos).forEach(function (f) {
+      if (ADJUNTOS.length >= ADJ_CUANTOS) { adjDi('Solo puedo mirar ' + ADJ_CUANTOS + ' de una vez.'); return; }
+      if (f.type === 'application/pdf') { adjCrudo(f); return; }
+      if (String(f.type).indexOf('image/') !== 0) {
+        adjDi('Eso no se lo puedo mirar: ' + (f.type || 'no sé qué es'));
+        return;
+      }
+      adjReduce(f);
+    });
+  }
+
+  function adjCrudo(f) {
+    var lector = new FileReader();
+    lector.onload = function () {
+      ADJUNTOS.push({ nombre: f.name || 'archivo.pdf', tipo: f.type,
+                      datos: String(lector.result).split(',')[1] || '' });
+      adjPinta();
+    };
+    lector.onerror = function () { adjDi('No he podido leer ' + (f.name || 'ese archivo') + '.'); };
+    lector.readAsDataURL(f);
+  }
+
+  function adjReduce(f) {
+    var url = URL.createObjectURL(f);
+    var img = new Image();
+    img.onload = function () {
+      try {
+        var k = Math.min(1, ADJ_LADO / Math.max(img.width, img.height));
+        var cv = document.createElement('canvas');
+        cv.width  = Math.max(1, Math.round(img.width  * k));
+        cv.height = Math.max(1, Math.round(img.height * k));
+        var g = cv.getContext('2d');
+        /* Fondo blanco: un PNG con transparencia pasado a JPEG deja el hueco NEGRO, y una nota
+           escrita a lapiz sobre negro no se lee. */
+        g.fillStyle = '#fff';
+        g.fillRect(0, 0, cv.width, cv.height);
+        g.drawImage(img, 0, 0, cv.width, cv.height);
+        ADJUNTOS.push({ nombre: f.name || 'foto.jpg', tipo: 'image/jpeg',
+                        datos: cv.toDataURL('image/jpeg', 0.85).split(',')[1] || '' });
+        adjPinta();
+      } catch (e) {
+        adjDi('No he podido preparar ' + (f.name || 'la foto') + ': ' + (e.message || e));
+      }
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = function () {
+      URL.revokeObjectURL(url);
+      adjDi('No he podido abrir ' + (f.name || 'esa foto') + '.');
+    };
+    img.src = url;
+  }
+
+  $('clip').onclick = function () { $('fich').click(); };
+  $('fich').onchange = function () { adjAnade($('fich').files); $('fich').value = ''; };
+  /* Pegar y arrastrar tambien, que en el portatil es lo natural y no cuesta nada. */
+  document.addEventListener('paste', function (ev) {
+    var f = (ev.clipboardData && ev.clipboardData.files) || null;
+    if (f && f.length) { ev.preventDefault(); adjAnade(f); }
+  });
+  document.addEventListener('dragover', function (ev) { ev.preventDefault(); });
+  document.addEventListener('drop', function (ev) {
+    ev.preventDefault();
+    if (ev.dataTransfer && ev.dataTransfer.files) adjAnade(ev.dataTransfer.files);
+  });
+
   /* ---------------------------------------------------------------- preguntar */
-  function preguntaAlServidor(dicho) {
+  function preguntaAlServidor(dicho, adjuntos) {
     /* Content-Type text/plain a propósito: así el navegador no manda una petición previa de
      * permiso (preflight), que Apps Script no sabe contestar. */
     return fetch(CFG.url, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ token: CFG.token, dicho: dicho })
+      body: JSON.stringify({ token: CFG.token, dicho: dicho,
+                             adjuntos: (adjuntos && adjuntos.length) ? adjuntos : undefined })
     }).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
@@ -1122,13 +1255,29 @@
     mudo = !!enSilencio;
     pensando = true;
     estado('pensando');
-    preguntaAlServidor(dicho).then(function (d) {
+    /* SE VACIAN ANTES DE LA RESPUESTA, no despues: si no, un segundo mensaje volveria a mandar
+       la misma foto, y se pagaria dos veces. Se queda una copia por si hay que reintentar. */
+    var llevo = ADJUNTOS.slice();
+    ADJUNTOS = [];
+    adjPinta();
+    preguntaAlServidor(dicho, llevo).then(function (d) {
       pensando = false;
       if (d && d.error) { decir(d.error); return; }
       decir((d && d.texto) || 'No he sabido qué contestarte.');
     }, function () {
       pensando = false;
       cola.push(dicho); guardaCola(); pintaCola();
+      /* LA COLA GUARDA TEXTO, NO FOTOS, y hay que decirlo en vez de callarlo: si se guardara la
+         foto, el movil acabaria con varios megas metidos en el almacen del navegador, que es
+         pequeno y se llena sin avisar. Asi que la foto vuelve a la lista y Eric la ve ahi: la
+         manda de nuevo cuando haya senal, sin volver a hacerla. */
+      if (llevo.length) {
+        ADJUNTOS = llevo.concat(ADJUNTOS).slice(0, ADJ_CUANTOS);
+        adjPinta();
+        decir('Sin cobertura. Lo que has escrito te lo guardo; la foto se queda aquí puesta, ' +
+              'dale a enviar otra vez cuando haya señal.');
+        return;
+      }
       decir('Sin cobertura. Me lo guardo y te lo paso en cuanto haya señal.');
     });
   }
@@ -1193,7 +1342,13 @@
   }
   function esc(x) {
     return String(x == null ? '' : x)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      /* LAS COMILLAS TAMBIEN, y no es por gusto (8-12-2026). Hoy esto solo se usa para texto
+         dentro de una etiqueta, donde < y > bastan. Pero el dia que alguien escriba
+         title="' + esc(x) + '" -- y se escribe sin pensar -- una comilla en el nombre de una
+         obra cierra el atributo y mete lo que quiera. Escapar de mas no cuesta nada; acordarse
+         el dia que haga falta, si. */
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
   function pintaPanel(d) {
     /* Vacío del todo NO es "todo a cero": es que no ha llegado nada. */
