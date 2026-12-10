@@ -21,24 +21,28 @@
 
 window.CONFIG = {
 
-  /* LO QUE FALTA, Y LO TIENE QUE HACER ERIC (yo no puedo entrar en su cuenta de Google).
-   * La guia entera, con la decision de Interno o Externo, esta en
-   * Automatizacion/pendiente_de_permisos/LEEME.md. En corto:
+  /* EL CARNET DE LA APLICACION ANTE GOOGLE. Lo creo Eric el 10-12-2026 en el proyecto
+   * "KTORCE Jarvis" (ktorce-jarvis), dentro de la organizacion contractsweet.com, con el
+   * tipo de usuario en INTERNO: solo entran cuentas de ese dominio. La guia entera, con la
+   * decision y lo que arrastra, esta en Automatizacion/pendiente_de_permisos/LEEME.md.
    *
-   *   1. console.cloud.google.com  ->  su proyecto  ->  "Credenciales"
-   *   2. Crear credenciales  ->  "ID de cliente de OAuth"  ->  tipo "Aplicacion web"
-   *   3. En "Origenes autorizados de JavaScript" poner la direccion donde viva esta pagina:
-   *        https://ericalcaraz-ai.github.io
-   *      (y para probar en el ordenador, tambien  http://localhost:8788 )
-   *      OJO: se autoriza el ORIGEN, no la carpeta. Con uno vale para TODAS las portadas
-   *      (/eyght/, /ktorce/ y las que vengan). No hay que tocar nada al nacer una empresa.
-   *   4. Copiar el ID que da (acaba en .apps.googleusercontent.com) y pegarlo aqui abajo.
-   *   5. El MISMO ID, en el proyecto del portal: Apps Script -> Configuracion del proyecto ->
-   *      Propiedades del script -> ID_CLIENTE_GOOGLE.
+   * NO ES UN SECRETO y por eso puede estar aqui, en un repositorio publico: un ID de cliente
+   * de OAuth va a la vista en cualquier web que tenga "Entrar con Google". Lo que protege la
+   * puerta no es esconder esto, es que Google solo acepta el carnet desde los ORIGENES
+   * autorizados, y que el portal comprueba CONTRA GOOGLE quien eres antes de contestar nada.
+   * El secreto de cliente (client secret) es otra cosa y ESE no se pone nunca aqui.
    *
-   * Mientras esto este vacio la puerta NO se abre y lo dice. Es lo correcto: un portero sin
-   * instrucciones deja la puerta cerrada, no abierta. */
-  ID_CLIENTE: '',
+   * Origenes autorizados, puestos el 10-12-2026:
+   *     https://ericalcaraz-ai.github.io    (la pagina colgada; la portada vive en
+   *                                          /jarvis-voz/ktorce/, pero se autoriza el ORIGEN,
+   *                                          no la carpeta, asi que vale para todas)
+   *     http://localhost:8788               (para probar en el ordenador)
+   *
+   * LO QUE TODAVIA FALTA, Y ES DE ERIC: el MISMO ID en el proyecto del portal, en
+   * Apps Script -> Configuracion del proyecto -> Propiedades del script ->
+   * ID_CLIENTE_GOOGLE. Hasta que ese este puesto, la pagina manda el carnet pero el portal
+   * no sabe contra que comprobarlo. */
+  ID_CLIENTE: '350657468119-kgk5gconubjkjfa110i1v6g79q1qqjba.apps.googleusercontent.com',
 
   /* El portal del empleado, que es quien comprueba quien entra. Este es su despliegue de hoy. */
   PORTAL: 'https://script.google.com/macros/s/' +
