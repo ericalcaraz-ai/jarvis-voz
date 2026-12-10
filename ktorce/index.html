@@ -62,7 +62,16 @@ window.PUERTA_DE = {
   nombre: 'KTORCE',
   sello:  'K',
   color:  '#8FA862',                      /* el verde de la casa, el mismo de su logo */
-  logo:   '../icono-ktorce-192.png'       /* si no carga, sale la K y no un hueco */
+  logo:   '../icono-ktorce-192.png',      /* si no carga, sale la K y no un hueco */
+
+  /* EL LOGO ENTERO, el que paso Eric el 10-12-2026: el MISMO dibujo que ya habia en
+     web/logos/ktorce_logo_transparente.png, pero a 2172x724 en vez de 920x398. Al haberlo, la
+     portada lo enseña y se calla el sello y el titulo, porque el nombre ya va escrito dentro del
+     dibujo. Sale de web/logos/ktorce_logo_transparente_grande.png reducido a 800 px de ancho:
+         node Automatización/retoca_imagen.js escala \
+              web/logos/ktorce_logo_transparente_grande.png web/marca-ktorce.png ancho=800
+     Si no carga, vuelven el sello y el titulo solos. */
+  marca:  '../marca-ktorce.png'
 };
 </script>
 <script src="../puerta/config.js"></script>

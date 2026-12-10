@@ -23,6 +23,9 @@ h1{font:600 30px/1.2 "Palatino Linotype",Palatino,Georgia,serif;margin:0 0 4px;l
   display:flex;align-items:center;justify-content:center;margin-bottom:14px;
   font:600 24px/1 "Palatino Linotype",Palatino,Georgia,serif;color:#fff;
   border:1px solid rgba(255,255,255,.14);overflow:hidden}
+/* el logo horizontal de la empresa, el que ya trae el nombre dentro. Se limita por ANCHO y el
+ * alto va solo (height:auto), que es lo unico que garantiza que no se aplaste en ningun movil. */
+.marca{display:block;width:100%;max-width:320px;height:auto;margin:0 0 18px}
 /* cuando la empresa tiene logo de verdad, el sello es el logo y no una letra */
 .sello img{width:100%;height:100%;object-fit:contain;padding:6px}
 .tarjeta{background:var(--papel);border:1px solid var(--linea);border-radius:16px;

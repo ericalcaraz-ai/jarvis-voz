@@ -80,6 +80,7 @@ function monta() {
   if (!sitio) return false;
   sitio.innerHTML =
     '<div class="centro">' +
+      '<img class="marca" id="marca" alt="" hidden>' +
       '<div class="sello" id="sello"></div>' +
       '<h1 id="titulo"></h1>' +
       '<p class="bajo" id="bajo">Entra con tu correo de trabajo.</p>' +
@@ -106,13 +107,38 @@ function monta() {
 /* Pone la cara de una empresa: nombre, color y sello. Se usa dos veces: al abrir (la portada) y al
    entrar (lo que diga el servidor, que manda sobre la portada). */
 function caraDe(e) {
+  var sello = $('sello');
   document.documentElement.style.setProperty('--marca', e.color || '#1F2A24');
   $('titulo').textContent = e.nombre || 'EYGHT';
   document.title = e.nombre || 'EYGHT';
   var tema = document.querySelector('meta[name="theme-color"]');
   if (tema && e.color) tema.setAttribute('content', e.color);
 
-  var sello = $('sello');
+  /* LA MARCA ENTERA, SI LA EMPRESA LA TIENE (10-12-2026). Eric paso el logo horizontal de
+     KTORCE, el que ya lleva el nombre escrito dentro. Cuando hay logo asi, poner ademas el
+     sello cuadrado y un <h1> que diga KTORCE es decir la misma palabra tres veces: se enseña
+     el logo y se esconden los otros dos. El nombre no se pierde, va en el alt de la imagen y
+     en el titulo de la pestaña, que es donde lo buscan quien no ve la pantalla y el movil.
+
+     NO ES OBLIGATORIO. Una empresa sin logo horizontal (EYGHT hoy, y las cinco plantas vacias)
+     sigue viendo sello + titulo sin tocar nada. Y si la imagen no carga, vuelven los dos: una
+     portada sin nombre no es una portada.
+
+     Y SE DESHACE AL ENTRAR. Esta funcion se llama dos veces, y la segunda con lo que diga el
+     servidor. Si alli hay otra empresa sin marca, hay que volver a enseñar el sello: por eso
+     cada rama apaga lo de la otra en vez de solo encender lo suyo. */
+  var marca = $('marca'), titulo = $('titulo');
+  if (e.marca) {
+    marca.alt = e.nombre || '';
+    marca.onerror = function () {
+      marca.hidden = true; sello.hidden = false; titulo.hidden = false;
+    };
+    marca.src = e.marca;
+    marca.hidden = false; sello.hidden = true; titulo.hidden = true;
+  } else {
+    marca.hidden = true; sello.hidden = false; titulo.hidden = false;
+  }
+
   if (e.logo) {
     sello.textContent = '';
     var img = document.createElement('img');
