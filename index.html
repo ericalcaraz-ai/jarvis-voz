@@ -174,9 +174,13 @@
   <form id="escribir" class="fila" autocomplete="off" style="margin-top:10px">
     <input id="texto" type="text" style="flex:1;min-width:0"
            placeholder="…o escríbeme, si no puedes hablar" autocomplete="off">
-    <!-- capture=environment: en el móvil abre la cámara de atrás directamente, que es la que
-         enfoca el papel. Sin eso hay que ir a la galería y volver. -->
-    <input id="fich" type="file" accept="image/*,application/pdf" multiple capture="environment" hidden>
+    <!-- SIN capture, Y ES A PROPÓSITO (10-12-2026). Primero se puso `capture="environment"`
+         pensando que era "sugiere la cámara de atrás". No lo es: en el móvil ABRE LA CÁMARA Y YA,
+         sin selector, así que no se podía mandar una foto ya hecha ni un PDF aunque el accept los
+         acepte. Y el móvil es justo donde Eric usa esta página. Así sale el selector de siempre,
+         que en el móvil ya ofrece la cámara arriba del todo: un toque más para la foto nueva, y a
+         cambio vuelven la galería y los PDF. El panel nunca lo llevó. -->
+    <input id="fich" type="file" accept="image/*,application/pdf" multiple hidden>
     <button class="btn2" type="button" id="clip" style="flex:0 0 auto"
             title="Mandarme una foto o un PDF">Foto</button>
     <button class="btn2" type="submit" style="flex:0 0 auto">Enviar</button>
