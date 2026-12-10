@@ -201,6 +201,14 @@
     <div style="height:8px"></div>
     <select id="voces" aria-label="Voz"><option value="">La mejor de hombre que haya</option></select>
     <p class="nota" id="sobreVoces" style="text-align:left;margin:6px 0 0"></p>
+    <!-- SIN DEFORMAR (10-12-2026). Cuando el movil no trae ninguna voz de hombre, la pagina coge
+         una de mujer y le baja el tono para que no suene a mujer. Eso NO hace una voz de hombre:
+         hace la misma voz deformada. Con esta casilla se oye tal cual es, y Eric decide cual
+         prefiere en diez segundos en vez de que lo decida yo adivinando. -->
+    <label class="nota" style="display:flex;gap:8px;align-items:center;text-align:left;margin:8px 0 0">
+      <input id="natural" type="checkbox">
+      <span>No le bajes el tono: que suene tal cual (aunque sea voz de mujer)</span>
+    </label>
     <div style="height:8px"></div>
     <button class="btn2" type="submit" style="width:100%">Guardar</button>
   </form>
@@ -267,10 +275,11 @@
   /* La dirección de fábrica se guarda aparte: si alguna vez se guarda el formulario con el campo
      vacío, se vuelve a ésta en vez de quedarse sin dirección (pasó el 1-12-2026). */
   var URL_DEFECTO = 'https://script.google.com/macros/s/AKfycbz23juofq9Na6uufvOp0GcMVTpZnfTOMRwlOC4H90BoH4U9IIjH-Q1fFf7ePyFn3S_9bw/exec';
-  var CFG = { url: URL_DEFECTO, token: '', voz: '' };
+  var CFG = { url: URL_DEFECTO, token: '', voz: '', natural: false };
   try {
     var g = JSON.parse(localStorage.getItem('jarvis_voz_cfg') || 'null');
-    if (g) { CFG.url = g.url || CFG.url; CFG.token = g.token || ''; CFG.voz = g.voz || ''; }
+    if (g) { CFG.url = g.url || CFG.url; CFG.token = g.token || ''; CFG.voz = g.voz || '';
+             CFG.natural = !!g.natural; }
   } catch (e) {}
 
   /* Guarda y COMPRUEBA que se ha guardado de verdad. Algunos navegadores (modo incógnito, o con
@@ -288,6 +297,7 @@
   $('ajustes').onclick = function () {
     $('config').hidden = !$('config').hidden;
     $('url').value = CFG.url; $('token').value = CFG.token;
+    $('natural').checked = !!CFG.natural;
     pintaVoces();
   };
   $('config').onsubmit = function (ev) {
@@ -305,6 +315,7 @@
        borrar, es un campo que todavia no sabe nada. */
     var selVoz = $('voces');
     if (selVoz && selVoz.options.length > 1) CFG.voz = selVoz.value;
+    CFG.natural = !!$('natural').checked;
     buscaVoz();
     var quedaGuardado = guardaCfg();
     $('config').hidden = true;
@@ -851,6 +862,14 @@
               'bajo el tono todo lo que puedo. Para tener una de hombre de verdad hay que ' +
               'instalarla en los ajustes de Android. Toca una y la oyes.'));
     }
+    /* La casilla tambien habla al tocarla, por lo mismo que la lista: asi se oyen las dos
+       maneras seguidas y se compara de verdad, en vez de leer una explicacion mia. */
+    var nat = $('natural');
+    if (nat && !nat.onchange) nat.onchange = function () {
+      CFG.natural = !!nat.checked;
+      decir(nat.checked ? 'Esta es mi voz sin tocar. ¿Mejor así?'
+                        : 'Y esta es con el tono bajado. ¿Cuál prefieres?');
+    };
     /* al elegir, hablar en el momento: probar es más rápido que adivinar */
     sel.onchange = function () {
       CFG.voz = sel.value;
@@ -957,9 +976,21 @@
        más a hombre y Eric fue claro: "antes era pasable, ahora sí que es un robot". Es que bajar
        el tono no hace una voz de hombre: hace la misma voz deformada, y cuanto más se baja, más
        se nota la máquina. 0,7 es el punto donde deja de sonar a mujer sin sonar a robot.
-       LA VOZ MASCULINA DE VERDAD NO SALE DE AQUÍ: pasa por un servicio de voz de pago
-       (ElevenLabs y compañía), con la clave en Google y nunca en esta página. Está apuntado. */
-    u.pitch = esHombre ? 0.95 : 0.7;
+       LA VOZ MASCULINA DE VERDAD NO SALE DE AQUÍ: la pone el aparato. En el PC de Eric hay
+       una (Pablo); en su Android no hay ninguna, y eso se arregla instalando el motor de voz de
+       Google desde los ajustes de Android, que es gratis y se queda en el móvil.
+       NO SE PASA POR UN SERVICIO DE FUERA. Este comentario decía "ElevenLabs y compañía" y
+       estaba desfasado: Eric lo decidió por escrito después (registro, sección 33) —"dentro del
+       círculo: Google y su PC; ni ElevenLabs, ni Happy, ni terceros"—. Se deja dicho aquí
+       porque un comentario viejo que contradice una decisión nueva hace que alguien repita el
+       error creyendo que lo estaba haciendo bien. */
+    /* Y DESDE EL 10-12-2026 SE PUEDE PEDIR QUE NO SE TOQUE. Eric, probando la foto desde el
+       movil: "la voz es un robot horrible todavia". En su PC hay una voz de hombre (Pablo) y
+       entonces el tono casi no se mueve -0,95-; en su Android no hay ninguna, asi que lo que
+       oye es una voz de mujer bajada a 0,7. Puede que lo de "pasable" del 2-12 fuera sobre el
+       PC y nunca sobre el movil: NO ESTA COMPROBADO, y por eso esto no cambia el valor por
+       defecto, solo deja oir las dos y que elija el. */
+    u.pitch = CFG.natural ? 1.0 : (esHombre ? 0.95 : 0.7);
     diciendo = limpio;
     estado('hablando');
     /* EL MICRÓFONO SE QUEDA PARADO MIENTRAS HABLA, Y ASÍ SE QUEDA (2-12-2026).
@@ -1210,7 +1241,14 @@
         g.fillStyle = '#fff';
         g.fillRect(0, 0, cv.width, cv.height);
         g.drawImage(img, 0, 0, cv.width, cv.height);
-        ADJUNTOS.push({ nombre: f.name || 'foto.jpg', tipo: 'image/jpeg',
+        /* EL NOMBRE TIENE QUE DECIR LA VERDAD (10-12-2026, visto en la primera foto de verdad).
+           Se guardaba el nombre original -"Imagen 10-12-2026 1349.png"- pero el contenido ya es
+           JPEG, porque lo acabamos de convertir aqui mismo. En Drive quedaba un .png que por
+           dentro era un .jpg: casi todo lo abre igual, pero es mentira y algun programa se
+           atraganta. Se le cambia la extension, no el nombre: asi Eric sigue reconociendo cual
+           es cual en la carpeta. */
+        ADJUNTOS.push({ nombre: String(f.name || 'foto').replace(/\.[^.]*$/, '') + '.jpg',
+                        tipo: 'image/jpeg',
                         datos: cv.toDataURL('image/jpeg', 0.85).split(',')[1] || '' });
         adjPinta();
       } catch (e) {
