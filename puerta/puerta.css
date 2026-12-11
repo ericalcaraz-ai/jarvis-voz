@@ -87,6 +87,14 @@ h2{font:600 23px/1.25 "Palatino Linotype",Palatino,Georgia,serif;margin:0 0 3px;
 .cuanto button:hover{color:var(--tinta)}
 .cuanto button[aria-pressed="true"]{color:var(--tinta);border-color:var(--aviso);
   background:#20251B}
+/* lo siguiente que toca, destacado con el acento de madera porque es lo que se busca al abrir */
+.siguiente{border:1px solid var(--aviso);border-radius:16px;padding:15px 17px;margin:14px 0 4px;
+  background:linear-gradient(180deg,rgba(224,182,107,.07),rgba(224,182,107,0))}
+.siguienteCuando{color:var(--aviso);font-size:12px;letter-spacing:.7px;text-transform:uppercase;
+  margin:0 0 5px}
+.siguienteQue{font:600 19px/1.3 "Palatino Linotype",Palatino,Georgia,serif;margin:0;
+  overflow-wrap:anywhere}
+
 .dia{margin:20px 0 8px;font:600 14px/1.3 "Palatino Linotype",Palatino,Georgia,serif;
   letter-spacing:.4px;display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .dia .cuantas{color:var(--gris);font:400 12px/1 -apple-system,"Segoe UI",system-ui,sans-serif;

@@ -404,6 +404,8 @@ function llenaAgenda() {
       return;
     }
     cuerpo.appendChild(botonesDeCuanto());
+    var sig = laSiguiente(r.citas || [], r.ahora);
+    if (sig) pintaLoSiguiente(cuerpo, sig, r.ahora);
     pintaCitas(cuerpo, r);
   });
 }
@@ -429,6 +431,55 @@ function botonesDeCuanto() {
     caja.appendChild(b);
   }
   return caja;
+}
+
+/* CUAL ES LA SIGUIENTE. Es lo primero que se busca al abrir una agenda, y hasta ahora habia que
+   leerse la lista entera para encontrarla: las citas empiezan en el principio de HOY, asi que la
+   primera de la lista puede ser de esta mañana y estar ya pasada.
+
+   La hora de ahora la manda el servidor, no la coge del movil: un movil con el reloj mal daria
+   por pasada una visita que no lo esta.
+
+   Se busca la primera que NO HAYA ACABADO. Una reunion empezada hace diez minutos sigue siendo
+   lo que toca ahora; la de las nueve, a las once, ya no. Las de todo el dia no se eligen: no
+   responden a "que toca ahora" y taparian a la visita de las cinco. */
+function laSiguiente(citas, ahora) {
+  if (!ahora) return null;
+  for (var i = 0; i < citas.length; i++) {
+    var c = citas[i];
+    if (c.todoElDia || !c.acaba) continue;
+    if (c.acaba > ahora) return c;
+  }
+  return null;
+}
+
+/* "ahora", "en 20 min", "en 3 h", "mañana". Lo justo para saber si hay que salir corriendo. */
+function dentroDeCuanto(empieza, ahora) {
+  var m = Math.round((empieza - ahora) / 60000);
+  if (m <= 0) return 'ahora';
+  if (m < 60) return 'en ' + m + ' min';
+  var h = Math.round(m / 60);
+  if (h < 24) return 'en ' + h + (h === 1 ? ' hora' : ' horas');
+  var d = Math.round(h / 24);
+  return d === 1 ? 'mañana' : 'en ' + d + ' días';
+}
+
+function pintaLoSiguiente(cuerpo, c, ahora) {
+  var caja = document.createElement('div');
+  caja.className = 'siguiente';
+
+  var cuando = document.createElement('p');
+  cuando.className = 'siguienteCuando';
+  cuando.textContent = dentroDeCuanto(c.empieza, ahora) + ' · ' + c.cuando;
+  caja.appendChild(cuando);
+
+  var que = document.createElement('p');
+  que.className = 'siguienteQue';
+  que.textContent = c.titulo || '(sin título)';   // lo escribe otro: texto, nunca HTML
+  caja.appendChild(que);
+
+  if (c.donde) caja.appendChild(enlaceAlMapa(c.donde));
+  cuerpo.appendChild(caja);
 }
 
 function pintaCitas(cuerpo, r) {
