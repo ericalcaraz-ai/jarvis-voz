@@ -4,10 +4,17 @@
  * (KTORCE), porque dos copias del mismo estilo se separan solas: se arregla un color en una, se
  * olvida en la otra, y a los tres meses son dos marcas distintas sin que nadie lo haya decidido.
  *
- * --marca es lo unico que cambia de una empresa a otra, y lo pone el servidor al entrar. */
+ * --marca es lo unico que cambia de una empresa a otra, y lo pone el servidor al entrar.
+ *
+ * LOS COLORES SON LOS DE LA CASA: fondo y papel verdes muy oscuros (el verde es el color de
+ * KTORCE), y el acento en madera (--aviso). El marron de KTORCE es MADERA VETEADA, no marron
+ * pintado, y aqui se usa como acento calido, que es lo que hace la madera en un local.
+ */
 :root{
   --tinta:#F3F1EA; --fondo:#12150F; --papel:#1B1F17; --linea:#2E342A;
   --gris:#A9AFA0; --marca:#1F2A24; --aviso:#E0B66B;
+  --bien:#8FBF7F;
+  color-scheme:dark;              /* para que el teclado del movil y las barras salgan oscuros */
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--fondo);color:var(--tinta);
@@ -15,9 +22,12 @@ body{margin:0;background:var(--fondo);color:var(--tinta);
   padding:max(18px,env(safe-area-inset-left)) max(18px,env(safe-area-inset-right))
           calc(28px + env(safe-area-inset-bottom)) ;
   padding-top:calc(26px + env(safe-area-inset-top));
-  min-height:100vh}
+  min-height:100vh;
+  -webkit-text-size-adjust:100%}
 .centro{max-width:560px;margin:0 auto}
-h1{font:600 30px/1.2 "Palatino Linotype",Palatino,Georgia,serif;margin:0 0 4px;letter-spacing:.5px}
+h1{font:600 30px/1.2 "Palatino Linotype",Palatino,Georgia,serif;margin:0 0 4px;letter-spacing:.5px;
+  text-wrap:balance}
+h2{font:600 23px/1.25 "Palatino Linotype",Palatino,Georgia,serif;margin:0 0 3px;letter-spacing:.4px}
 .bajo{color:var(--gris);font-size:14px;margin:0 0 26px}
 .sello{width:54px;height:54px;border-radius:14px;background:var(--marca);
   display:flex;align-items:center;justify-content:center;margin-bottom:14px;
@@ -30,14 +40,75 @@ h1{font:600 30px/1.2 "Palatino Linotype",Palatino,Georgia,serif;margin:0 0 4px;l
 .sello img{width:100%;height:100%;object-fit:contain;padding:6px}
 .tarjeta{background:var(--papel);border:1px solid var(--linea);border-radius:16px;
   padding:18px;margin-bottom:14px}
-.puerta{display:block;width:100%;text-align:left;background:var(--papel);color:var(--tinta);
-  border:1px solid var(--linea);border-radius:13px;padding:14px 15px;margin-bottom:9px;
-  font:inherit;cursor:pointer}
+
+/* ------------------------------------------------------------------ las puertas del menu
+ * 56px de alto minimo: un dedo en una obra no acierta en menos, y ese es el sitio donde se va a
+ * usar esto de verdad. */
+.puerta{display:block;width:100%;min-height:56px;text-align:left;background:var(--papel);
+  color:var(--tinta);border:1px solid var(--linea);border-radius:13px;padding:14px 15px;
+  margin-bottom:9px;font:inherit;cursor:pointer;
+  transition:border-color .15s ease,background .15s ease,transform .08s ease}
 .puerta:hover{border-color:var(--marca);background:#20251B}
+.puerta:active{transform:scale(.993);background:#242A1F}
 .puerta small{display:block;color:var(--gris);font-size:13px;margin-top:2px}
 .puerta[disabled]{opacity:.5;cursor:default}
-.aviso{border-left:3px solid var(--aviso);padding-left:12px;color:var(--aviso);font-size:14px}
+.puerta[disabled]:active{transform:none;background:var(--papel)}
+
+/* EL FOCO SE TIENE QUE VER. Sin esto, quien va con el teclado (o con el mando de un movil con
+ * teclado) no sabe donde esta. Es un boton que abre una nomina: no puede ser invisible. */
+:focus-visible{outline:2px solid var(--aviso);outline-offset:2px;border-radius:9px}
+
+.aviso{border-left:3px solid var(--aviso);padding-left:12px;color:var(--aviso);font-size:14px;
+  margin:0}
 .pie{color:var(--gris);font-size:13px;margin-top:22px}
 .salir{background:none;border:none;color:var(--gris);font:inherit;text-decoration:underline;
   cursor:pointer;padding:0}
+
+/* ------------------------------------------------------------------ una pantalla de dentro */
+.volver{background:none;border:none;color:var(--gris);font:inherit;font-size:14px;cursor:pointer;
+  padding:6px 0;margin:0 0 10px;display:inline-flex;align-items:center;gap:6px}
+.volver::before{content:'←';font-size:16px}
+.volver:hover{color:var(--tinta)}
+.esperando{color:var(--gris);font-size:14px;margin:18px 0 0}
+/* un latido muy suave, para que se note que esta esperando y no que se ha quedado colgado */
+@keyframes respira{0%,100%{opacity:.45}50%{opacity:.9}}
+.esperando{animation:respira 1.4s ease-in-out infinite}
+.nada{color:var(--gris);font-size:14px;margin:16px 0 0}
+
+/* ------------------------------------------------------------------ la agenda */
+.cuanto{display:flex;gap:8px;margin:2px 0 6px;flex-wrap:wrap}
+.cuanto button{background:var(--papel);color:var(--gris);border:1px solid var(--linea);
+  border-radius:999px;padding:8px 15px;min-height:40px;font:inherit;font-size:13px;cursor:pointer;
+  transition:color .15s ease,border-color .15s ease}
+.cuanto button:hover{color:var(--tinta)}
+.cuanto button[aria-pressed="true"]{color:var(--tinta);border-color:var(--aviso);
+  background:#20251B}
+.dia{margin:20px 0 8px;font:600 14px/1.3 "Palatino Linotype",Palatino,Georgia,serif;
+  letter-spacing:.4px;display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.dia .cuantas{color:var(--gris);font:400 12px/1 -apple-system,"Segoe UI",system-ui,sans-serif;
+  letter-spacing:0;flex:0 0 auto}
+.dia.hoy{color:var(--bien)}
+.cita{border-top:1px solid var(--linea);padding:12px 0 4px;display:flex;gap:13px;
+  align-items:baseline}
+.cita:first-child{border-top:none;padding-top:2px}
+/* las horas en columna y con cifras de la misma anchura, para que se lean de un barrido */
+.cuando{flex:0 0 auto;color:var(--gris);font-size:13px;font-variant-numeric:tabular-nums;
+  min-width:94px}
+.deQue{min-width:0}
+.que{font-weight:600;overflow-wrap:anywhere}
+/* el dia de la semana detras de Hoy y de Mañana, mas callado que ellos */
+.suDia{color:var(--gris);font-weight:400}
+/* la direccion es un enlace al mapa: se marca como enlace, pero sin gritar */
+a.donde{display:inline-block;color:var(--gris);font-size:13px;margin:3px 0 0;
+  overflow-wrap:anywhere;text-decoration:none;border-bottom:1px solid var(--linea);
+  padding-bottom:1px}
+a.donde:hover{color:var(--tinta);border-bottom-color:var(--gris)}
+a.donde::after{content:'↗';font-size:11px;margin-left:5px;color:var(--linea)}
+a.donde:hover::after{color:var(--gris)}
+
 [hidden]{display:none!important}
+
+/* Quien tenga puesto en el movil que no quiere animaciones, no las tiene. */
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}

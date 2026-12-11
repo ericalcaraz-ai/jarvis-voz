@@ -38,11 +38,35 @@
  *
  * PORTABILIDAD: .html, .css y .js que se abren solos. Lo unico de fuera es el boton de Google, que
  * es un estandar y se cambia por otro sin tocar lo demas.
+ *
+ * ---------------------------------------------------------------------------------------------
+ * UN SOLO LOGIN, Y LAS PANTALLAS DENTRO (11-12-2026)
+ *
+ * Hasta hoy cada pantalla era una pagina aparte (accesos/index.html) y cada pagina VOLVIA A PEDIR
+ * EL LOGIN DE GOOGLE. O sea: entrabas en la puerta, pulsabas Accesos, y entrabas otra vez. Para un
+ * encargado a pie de obra, con el movil en una mano, eso es la diferencia entre usar la aplicacion
+ * y no usarla. Y cada pantalla nueva repetia por tercera y cuarta vez el mismo codigo de entrar,
+ * pedir y pintar.
+ *
+ * Desde hoy las pantallas son VISTAS de esta misma aplicacion: se entra UNA vez, el carnet se
+ * queda en memoria mientras la pagina este abierta, y abrir una pantalla no recarga nada.
+ *
+ * Como se navega: por el trocito que va detras de # en la direccion (#agenda). Eso da gratis dos
+ * cosas que habria que programar a mano: el boton ATRAS del movil vuelve al menu, y una pantalla
+ * se puede guardar en favoritos. Si se recarga con #agenda y ya no hay carnet, se pide entrar y
+ * despues se abre la pantalla que se pedia, no el menu: el sitio al que ibas no se pierde.
+ *
+ * EL CARNET NO SE GUARDA EN EL MOVIL. Sigue sin tocarse localStorage ni cookies: vive en una
+ * variable y se pierde al cerrar. Un movil se presta y se pierde.
  */
 
 /* La portada que ha abierto el usuario. La pone cada index.html antes de cargar esto. Si falta,
    se entra igual con la cara de EYGHT: una portada mal escrita no deja a nadie fuera. */
 var PORTADA = window.PUERTA_DE || { nombre: 'EYGHT', sello: '8', color: '#1F2A24' };
+
+/* El carnet de quien ha entrado y lo que el servidor contesto de el. SOLO EN MEMORIA, a proposito. */
+var TOKEN = '';
+var YO = null;
 
 /* LO QUE CADA PUERTA ES, Y SI EXISTE YA.
  *
@@ -50,6 +74,12 @@ var PORTADA = window.PUERTA_DE || { nombre: 'EYGHT', sello: '8', color: '#1F2A24
  * pantalla vacia es peor que una puerta que dice "todavia no", porque la primera parece un fallo y
  * la segunda es la verdad. Cuando una se construya, se cambia aqui su "donde" y se pone existe en
  * true, y se enciende sola para quien tenga esa puerta.
+ *
+ * Hay dos maneras de que una puerta lleve a algun sitio:
+ *   - `vista`: una pantalla DE ESTA MISMA aplicacion (no recarga, no vuelve a pedir el login). Es
+ *     la buena, y la que se usa de ahora en adelante.
+ *   - `donde`: una direccion aparte, para lo que no es una pantalla del portal (Jarvis por voz,
+ *     que es otra cosa) o para lo que todavia no se ha traido dentro.
  *
  * Las direcciones van desde la carpeta de la portada (web/eyght/, web/ktorce/...), por eso el ../ */
 var PUERTAS = {
@@ -60,7 +90,7 @@ var PUERTAS = {
   pedidos:           { que: 'Pedidos a proveedores',    de: 'Equip, Jualmi, Almar, Monso, Elastron', existe: false },
   personal:          { que: 'Personal',                 de: 'Fichajes, vacaciones y nominas de todos', existe: false },
   tareas:            { que: 'Tareas',                   de: 'Reparto del trabajo', existe: false },
-  agenda:            { que: 'Agenda',                   de: 'Visitas y montajes', existe: false },
+  agenda:            { que: 'Agenda',                   de: 'Visitas y montajes', vista: 'agenda', existe: true },
   fichajes_todos:    { que: 'Fichajes de todos',        de: 'Quien ha entrado y cuando', existe: false },
   vacaciones_todas:  { que: 'Vacaciones de todos',      de: 'Pedidas y aprobadas', existe: false },
   nominas_todas:     { que: 'Nominas',                  de: 'De todas las empresas', existe: false },
@@ -72,6 +102,33 @@ var PUERTAS = {
 };
 
 function $(id) { return document.getElementById(id); }
+
+/* Hablar con el servidor. Una sola funcion para toda la aplicacion: antes cada pantalla tenia su
+   copia, y una copia es un sitio donde arreglar el mismo fallo dos veces. */
+function pide(que, extra, cuando) {
+  if (!window.CONFIG || !CONFIG.PORTAL) {
+    problema('Falta configurar la direccion del portal en config.js.');
+    return;
+  }
+  var cuerpo = { que: que, token: TOKEN };
+  for (var k in extra) if (extra.hasOwnProperty(k)) cuerpo[k] = extra[k];
+  fetch(CONFIG.PORTAL, {
+    method: 'POST',
+    /* Texto llano a proposito: con cualquier otro tipo el navegador pide permiso antes
+       (preflight) y Apps Script no sabe contestar a eso. */
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(cuerpo)
+  })
+    .then(function (r) { return r.json(); })
+    .then(cuando)
+    .catch(function (e) {
+      /* El motivo de verdad casi siempre es que no hay cobertura, y eso se dice en castellano
+         antes de soltar el mensaje tecnico. */
+      problema(navigator.onLine === false
+        ? 'No hay internet. Vuelve a probar cuando tengas cobertura.'
+        : 'No he podido hablar con el servidor: ' + (e.message || e));
+    });
+}
 
 /* El cuerpo de la pagina lo escribe este archivo, no cada portada. Si lo escribiera cada portada,
    un cambio aqui habria que repetirlo ocho veces y la octava se olvidaria. */
@@ -96,6 +153,17 @@ function monta() {
         '<div id="puertas"></div>' +
         '<p class="pie"><span id="quien"></span> · ' +
           '<button class="salir" id="salir" type="button">Salir</button></p>' +
+      '</div>' +
+
+      /* Una pantalla de dentro. Vive aqui al lado del menu y se enseña una o la otra: asi abrir
+         una pantalla no recarga la pagina ni vuelve a pedir el login. */
+      '<div id="pantalla" hidden>' +
+        '<button class="volver" id="volver" type="button">Volver</button>' +
+        '<h2 id="pantallaQue"></h2>' +
+        '<p class="bajo" id="pantallaDe"></p>' +
+        '<div id="pantallaCuerpo"></div>' +
+        '<p class="pie"><span id="quien2"></span> · ' +
+          '<button class="salir" id="salir2" type="button">Salir</button></p>' +
       '</div>' +
 
       '<div class="tarjeta" id="problema" hidden><p class="aviso" id="problemaTexto"></p></div>' +
@@ -181,62 +249,278 @@ function pinta(yo) {
   for (var i = 0; i < puertas.length; i++) {
     var p = PUERTAS[puertas[i]];
     if (!p) continue;                      // una puerta que el servidor nombra y aqui no existe: no se inventa
-    h += '<button class="puerta" type="button"' +
-         (p.existe ? ' data-donde="' + p.donde + '"' : ' disabled') + '>' +
+    var como = p.existe
+      ? (p.vista ? ' data-vista="' + p.vista + '"' : ' data-donde="' + p.donde + '"')
+      : ' disabled';
+    h += '<button class="puerta" type="button"' + como + '>' +
          p.que + (p.existe ? '' : ' <span style="color:var(--gris)">· todavia no</span>') +
          '<small>' + p.de + '</small></button>';
   }
   $('puertas').innerHTML = h || '<p class="bajo">Todavia no tienes nada aqui dentro.</p>';
-  var botones = $('puertas').querySelectorAll('button[data-donde]');
-  for (var j = 0; j < botones.length; j++) {
-    botones[j].onclick = function () { location.href = this.getAttribute('data-donde'); };
+
+  var fuera = $('puertas').querySelectorAll('button[data-donde]');
+  for (var j = 0; j < fuera.length; j++) {
+    fuera[j].onclick = function () { location.href = this.getAttribute('data-donde'); };
+  }
+  /* Las de dentro NO navegan a mano: cambian el # y el router hace el resto. Asi el boton atras
+     del movil funciona sin programarlo. */
+  var dentro = $('puertas').querySelectorAll('button[data-vista]');
+  for (var k = 0; k < dentro.length; k++) {
+    dentro[k].onclick = function () { location.hash = '#' + this.getAttribute('data-vista'); };
   }
 
   $('quien').textContent = yo.correo || '';
+  $('quien2').textContent = yo.correo || '';
   $('entrar').hidden = true;
   $('dentro').hidden = false;
 }
 
-/* SE LE PREGUNTA AL SERVIDOR QUIEN ES, no se lee el token aqui. Un token se puede leer en el
+/* ====================================================================== LAS PANTALLAS DE DENTRO
+
+   Cada una dice como se llama, que es, y una funcion que llena su cuerpo. Añadir una pantalla
+   nueva es añadir una entrada aqui y su puerta arriba: ni un archivo, ni otro login, ni otra copia
+   del codigo de hablar con el servidor. */
+var VISTAS = {
+  agenda: { que: 'Agenda', de: 'Visitas y montajes', llena: llenaAgenda }
+};
+
+function menu() {
+  $('pantalla').hidden = true;
+  $('dentro').hidden = false;
+  $('bajo').hidden = false;
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+}
+
+function abrePantalla(nombre) {
+  var v = VISTAS[nombre];
+  if (!v) { menu(); return; }
+  $('problema').hidden = true;
+  $('dentro').hidden = true;
+  $('bajo').hidden = true;                 // el "Hola, Eric" es del menu, no de cada pantalla
+  $('pantalla').hidden = false;
+  $('pantallaQue').textContent = v.que;
+  $('pantallaDe').textContent = v.de + '.';
+  $('pantallaCuerpo').textContent = '';
+  esperando('pantallaCuerpo');
+  window.scrollTo(0, 0);
+  v.llena();
+}
+
+/* Mientras el servidor contesta hay que decir que se esta esperando. Una pantalla quieta y en
+   blanco parece una aplicacion rota, y la gente la cierra antes de que llegue la respuesta. */
+function esperando(donde) {
+  var p = document.createElement('p');
+  p.className = 'esperando';
+  p.textContent = 'Un momento…';
+  $(donde).appendChild(p);
+}
+
+/* El router. Lo unico que hay detras del # es el nombre de una pantalla. */
+function alHash() {
+  var n = String(location.hash || '').replace(/^#/, '');
+  if (!n) { menu(); return; }
+  if (!YO) return;                         // todavia no ha entrado: se abrira al entrar
+  abrePantalla(n);
+}
+
+/* ------------------------------------------------------------------------------------ LA AGENDA
+
+   Enseña lo que hay en el calendario de Google. Las horas y los dias los calcula EL SERVIDOR
+   (agenda.js), que sabe en que huso vive la empresa; aqui solo se escriben bonito. */
+var DIAS_SEMANA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+             'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+var AGENDA_DIAS = 7;
+
+function nombreDelDia(iso, hoyIso) {
+  if (!iso) return '';
+  if (iso === hoyIso) return 'Hoy';
+  var p = String(iso).split('-');
+  /* Se construye con numeros y no con new Date('2026-12-12'), que un navegador entiende en UTC y
+     otro en local, y entonces el dia baila. */
+  var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  var h = String(hoyIso || '').split('-');
+  if (h.length === 3) {
+    var manana = new Date(Number(h[0]), Number(h[1]) - 1, Number(h[2]) + 1);
+    if (d.getTime() === manana.getTime()) return 'Mañana';
+  }
+  return DIAS_SEMANA[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()];
+}
+
+/* "viernes 11". Va detras de Hoy y de Mañana, que dicen cuando pero no QUE DIA, y para quedar con
+   alguien hace falta el dia: "mañana" por la noche ya es otra cosa. Los dias de mas adelante ya
+   lo llevan en el nombre, asi que no se repite. */
+function fechaCorta(iso) {
+  var p = String(iso || '').split('-');
+  if (p.length !== 3) return '';
+  var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  return DIAS_SEMANA[d.getDay()] + ' ' + d.getDate();
+}
+
+/* La direccion, para abrirla en el mapa de un toque. Eric va a visitas con el movil en la mano:
+   copiar la calle a mano en el coche no lo hace nadie. Se abre en una pestaña aparte para no
+   perder la agenda, y con noopener, que es lo que impide que la pagina de destino toque esta. */
+function enlaceAlMapa(donde) {
+  var a = document.createElement('a');
+  a.className = 'donde';
+  a.textContent = donde;
+  a.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(donde);
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  return a;
+}
+
+/* Cuantas citas seguidas hay del mismo dia. Las manda ordenadas el calendario, asi que basta con
+   contar hacia delante: no se reordena nada aqui para no inventar un orden distinto al de Google. */
+function cuantasEseDia(citas, desde) {
+  var n = 0;
+  for (var i = desde; i < citas.length && citas[i].dia === citas[desde].dia; i++) n++;
+  return n;
+}
+
+function llenaAgenda() {
+  pide('agenda_ver', { dias: AGENDA_DIAS }, function (r) {
+    var cuerpo = $('pantallaCuerpo');
+    cuerpo.textContent = '';
+    if (!r || !r.ok) {
+      var mal = document.createElement('p');
+      mal.className = 'aviso';
+      mal.textContent = (r && r.dilo) || 'No he podido abrir la agenda.';
+      cuerpo.appendChild(mal);
+      return;
+    }
+    cuerpo.appendChild(botonesDeCuanto());
+    pintaCitas(cuerpo, r);
+  });
+}
+
+function botonesDeCuanto() {
+  var caja = document.createElement('div');
+  caja.className = 'cuanto';
+  var opciones = [[1, 'Hoy'], [7, '7 días'], [31, 'Un mes']];
+  for (var i = 0; i < opciones.length; i++) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = opciones[i][1];
+    b.setAttribute('aria-pressed', opciones[i][0] === AGENDA_DIAS ? 'true' : 'false');
+    b.onclick = (function (dias) {
+      return function () {
+        if (dias === AGENDA_DIAS) return;
+        AGENDA_DIAS = dias;
+        $('pantallaCuerpo').textContent = '';
+        esperando('pantallaCuerpo');
+        llenaAgenda();
+      };
+    })(opciones[i][0]);
+    caja.appendChild(b);
+  }
+  return caja;
+}
+
+function pintaCitas(cuerpo, r) {
+  var citas = r.citas || [];
+  if (!citas.length) {
+    var nada = document.createElement('p');
+    nada.className = 'nada';
+    nada.textContent = AGENDA_DIAS === 1
+      ? 'Hoy no tienes nada apuntado.'
+      : 'No hay nada apuntado en ' + (AGENDA_DIAS === 7 ? 'los próximos 7 días' : 'un mes') + '.';
+    cuerpo.appendChild(nada);
+    return;
+  }
+
+  var dia = null, caja = null;
+  for (var i = 0; i < citas.length; i++) {
+    var c = citas[i];
+    if (c.dia !== dia) {
+      dia = c.dia;
+      var h = document.createElement('p');
+      h.className = 'dia' + (dia === r.desde ? ' hoy' : '');
+      var nombre = document.createElement('span');
+      var como = nombreDelDia(dia, r.desde);
+      nombre.textContent = como;
+      if (como === 'Hoy' || como === 'Mañana') {
+        var suDia = document.createElement('span');
+        suDia.className = 'suDia';
+        suDia.textContent = ' · ' + fechaCorta(dia);
+        nombre.appendChild(suDia);
+      }
+      var cuenta = document.createElement('span');
+      cuenta.className = 'cuantas';
+      var n = cuantasEseDia(citas, i);
+      cuenta.textContent = n === 1 ? '1 cita' : n + ' citas';
+      h.appendChild(nombre);
+      h.appendChild(cuenta);
+      cuerpo.appendChild(h);
+
+      caja = document.createElement('div');
+      caja.className = 'tarjeta';
+      cuerpo.appendChild(caja);
+    }
+
+    var fila = document.createElement('div');
+    fila.className = 'cita';
+
+    var cuando = document.createElement('div');
+    cuando.className = 'cuando';
+    cuando.textContent = c.cuando || '';          // lo calcula el servidor
+    fila.appendChild(cuando);
+
+    var texto = document.createElement('div');
+    texto.className = 'deQue';
+    var que = document.createElement('div');
+    que.className = 'que';
+    /* EL TITULO Y EL SITIO LOS ESCRIBE OTRO: cualquiera que mande una invitacion. Se pintan con
+       textContent, nunca con innerHTML, o una cita con codigo dentro se ejecutaria aqui. */
+    que.textContent = c.titulo || '(sin titulo)';
+    texto.appendChild(que);
+    if (c.donde) texto.appendChild(enlaceAlMapa(c.donde));
+    fila.appendChild(texto);
+    caja.appendChild(fila);
+  }
+}
+
+/* ============================================================================= ENTRAR Y ARRANCAR
+
+   SE LE PREGUNTA AL SERVIDOR QUIEN ES, no se lee el token aqui. Un token se puede leer en el
    navegador sin comprobar nada, y entonces cualquiera se inventa uno y se pinta la pantalla del
    jefe. Quien decide es el servidor, que lo comprueba contra Google. */
 function preguntaQuienSoy(token) {
   $('problema').hidden = true;
-  if (!window.CONFIG || !CONFIG.PORTAL) {
-    problema('Falta configurar la direccion del portal en config.js.');
-    return;
-  }
-  fetch(CONFIG.PORTAL, {
-    method: 'POST',
-    /* Texto llano a proposito: con cualquier otro tipo el navegador pide permiso antes
-       (preflight) y Apps Script no sabe contestar a eso. */
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ que: 'quien_soy', token: token })
-  })
-    .then(function (r) { return r.json(); })
-    .then(function (yo) {
-      if (!yo || !yo.ok) {
-        problema((yo && yo.dilo) || 'No he podido comprobar quien eres.');
-        return;
-      }
-      pinta(yo);
-      /* NO SE GUARDA NADA EN EL NAVEGADOR. Ni el token ni quien eres. Se vuelve a entrar y se
-         vuelve a preguntar: es un toque mas y a cambio no queda nada en un movil que se puede
-         perder o prestar. */
-    })
-    .catch(function (e) {
-      problema('No he podido hablar con el servidor: ' + (e.message || e));
-    });
+  TOKEN = token || '';
+  pide('quien_soy', {}, function (yo) {
+    if (!yo || !yo.ok) {
+      TOKEN = '';
+      problema((yo && yo.dilo) || 'No he podido comprobar quien eres.');
+      return;
+    }
+    YO = yo;
+    pinta(yo);
+    /* NO SE GUARDA NADA EN EL NAVEGADOR. Ni el token ni quien eres. Se vuelve a entrar y se
+       vuelve a preguntar: es un toque mas y a cambio no queda nada en un movil que se puede
+       perder o prestar. */
+    /* Si venia pidiendo una pantalla (#agenda, un favorito, una recarga), se abre esa y no el
+       menu: el sitio al que ibas no se pierde por haber tenido que entrar. */
+    alHash();
+  });
 }
 
 function salir() {
+  TOKEN = '';
+  YO = null;
   try { if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect(); } catch (e) {}
+  /* Se va al menu antes de recargar para que, si la recarga tarda, no se quede a la vista la
+     pantalla con los datos de quien acaba de salir. */
+  if (location.hash) location.hash = '';
   location.reload();
 }
 
 function arranca() {
   if (!monta()) return;
   $('salir').onclick = salir;
+  $('salir2').onclick = salir;
+  $('volver').onclick = function () { location.hash = ''; };
+  window.addEventListener('hashchange', alHash);
 
   if (!window.CONFIG || !CONFIG.ID_CLIENTE) {
     /* SIN CONFIGURAR NO SE ABRE LA PUERTA, y se dice por que. Un portero sin instrucciones no
