@@ -43,7 +43,23 @@
     Esta pagina necesita JavaScript para poder comprobar quien eres. Sin el no entra nadie.
   </p>
 </noscript>
-<script>window.PUERTA_DE = { clave: 'eyght', nombre: 'EYGHT', sello: '8', color: '#1F2A24' };</script>
+<!-- EL LOGO, QUE FALTABA Y ERIC LO VIO EL 11-12-2026 al entrar por primera vez: "se ve asi, sin
+     logo". No es que no hubiera: el icono de EYGHT que dibujo el esta publicado al lado desde el
+     8-12 (icono-eyght-180/192/512.png) y es el que se queda en el movil al instalar la
+     aplicacion. Lo que pasaba es que esta portada no se lo pasaba a la puerta, asi que salia la
+     inicial del sello: un "8" en un cuadro.
+     Con `logo` puesto, la puerta lo enseña dentro del cuadro, y si la imagen no carga vuelve el
+     "8" en vez de dejar un hueco. KTORCE lo tenia desde el 10-12; esto es lo mismo.
+     Y ARREGLA TAMBIEN LO DE DENTRO: al entrar, si el servidor no manda logo para esta misma
+     empresa, la puerta se queda con el de la portada (puerta.js, ~172). Por eso la "E" que veia
+     Eric despues de entrar tambien pasa a ser el icono, sin tocar la hoja de Empresas. -->
+<script>window.PUERTA_DE = {
+  clave:  'eyght',
+  nombre: 'EYGHT',
+  sello:  '8',                        /* el de siempre, por si la imagen no carga */
+  color:  '#1F2A24',
+  logo:   '../icono-eyght-192.png'
+};</script>
 <script src="../puerta/config.js"></script>
 <script src="../puerta/puerta.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
