@@ -54,6 +54,10 @@ h2{font:600 23px/1.25 "Palatino Linotype",Palatino,Georgia,serif;margin:0 0 3px;
 .puerta[disabled]{opacity:.5;cursor:default}
 .puerta[disabled]:active{transform:none;background:var(--papel)}
 
+/* el titulo que separa lo que funciona de lo que todavia no */
+.seccion{color:var(--gris);font-size:12px;letter-spacing:.6px;text-transform:uppercase;
+  margin:26px 0 10px;padding-top:16px;border-top:1px solid var(--linea)}
+
 /* EL FOCO SE TIENE QUE VER. Sin esto, quien va con el teclado (o con el mando de un movil con
  * teclado) no sabe donde esta. Es un boton que abre una nomina: no puede ser invisible. */
 :focus-visible{outline:2px solid var(--aviso);outline-offset:2px;border-radius:9px}
@@ -105,6 +109,28 @@ a.donde{display:inline-block;color:var(--gris);font-size:13px;margin:3px 0 0;
 a.donde:hover{color:var(--tinta);border-bottom-color:var(--gris)}
 a.donde::after{content:'↗';font-size:11px;margin-left:5px;color:var(--linea)}
 a.donde:hover::after{color:var(--gris)}
+
+/* ------------------------------------------------------------------ los accesos
+ * Estos estilos estaban en accesos/index.html. Vinieron aqui el 11-12-2026, con la pantalla. */
+.planta{margin:0 0 10px;font:600 15px/1.3 "Palatino Linotype",Palatino,Georgia,serif;
+  letter-spacing:.4px;display:flex;align-items:center;gap:9px}
+.punto{width:12px;height:12px;border-radius:4px;flex:0 0 auto;border:1px solid rgba(255,255,255,.14)}
+.persona{border-top:1px solid var(--linea);padding:13px 0 4px}
+.persona:first-of-type{border-top:none}
+.nombre{font-weight:600}
+.puesto{color:var(--gris);font-size:13px}
+.fuera{color:var(--aviso);font-size:13px;margin:5px 0 0}
+.dentro-ok{color:var(--gris);font-size:13px;margin:5px 0 0}
+.campos{display:grid;grid-template-columns:1fr;gap:8px;margin-top:10px}
+label{display:block;color:var(--gris);font-size:12px;margin-bottom:3px}
+input,select{width:100%;background:var(--fondo);color:var(--tinta);border:1px solid var(--linea);
+  border-radius:9px;padding:10px;min-height:44px;font:inherit;min-width:0}
+input:focus,select:focus{outline:none;border-color:var(--aviso)}
+.dicho{font-size:13px;margin:8px 0 0;min-height:18px}
+.bien{color:var(--bien)}
+.mal{color:var(--aviso)}
+.vacias{color:var(--gris);font-size:13px;margin:6px 0 0}
+@media (min-width:520px){ .campos{grid-template-columns:1fr 1fr 1fr} }
 
 [hidden]{display:none!important}
 

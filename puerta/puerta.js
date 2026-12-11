@@ -94,7 +94,7 @@ var PUERTAS = {
   fichajes_todos:    { que: 'Fichajes de todos',        de: 'Quien ha entrado y cuando', existe: false },
   vacaciones_todas:  { que: 'Vacaciones de todos',      de: 'Pedidas y aprobadas', existe: false },
   nominas_todas:     { que: 'Nominas',                  de: 'De todas las empresas', existe: false },
-  accesos:           { que: 'Accesos',                  de: 'Quien entra, a que empresa y con que papel', donde: '../accesos/', existe: true },
+  accesos:           { que: 'Accesos',                  de: 'Quien entra, a que empresa y con que papel', vista: 'accesos', existe: true },
   mi_ficha:          { que: 'Fichar',                   de: 'Entrada y salida de hoy', existe: false },
   mi_parte:          { que: 'Mi trabajo de hoy',        de: 'Lo que me toca', existe: false },
   mis_vacaciones:    { que: 'Mis vacaciones',           de: 'Pedir y ver las que me quedan', existe: false },
@@ -244,17 +244,30 @@ function pinta(yo) {
   caraDe(e);
   $('bajo').textContent = yo.nombre ? ('Hola, ' + yo.nombre + '.') : '';
 
-  var h = '';
+  /* LO QUE FUNCIONA ARRIBA, LO QUE FALTA ABAJO Y APARTE (11-12-2026).
+     Antes salian las dieciseis puertas en una sola lista, y doce de ellas apagadas. Quien entra a
+     trabajar tiene que ver primero lo que PUEDE hacer; lo que falta importa, pero no el primer
+     dia a las siete de la mañana. Las pendientes se siguen enseñando, porque esconderlas seria
+     prometer menos de lo que va a haber, pero debajo y con su titulo. */
+  var hechas = '', faltan = 0, hFaltan = '';
   var puertas = yo.puertas || [];
   for (var i = 0; i < puertas.length; i++) {
     var p = PUERTAS[puertas[i]];
     if (!p) continue;                      // una puerta que el servidor nombra y aqui no existe: no se inventa
-    var como = p.existe
-      ? (p.vista ? ' data-vista="' + p.vista + '"' : ' data-donde="' + p.donde + '"')
-      : ' disabled';
-    h += '<button class="puerta" type="button"' + como + '>' +
-         p.que + (p.existe ? '' : ' <span style="color:var(--gris)">· todavia no</span>') +
-         '<small>' + p.de + '</small></button>';
+    if (p.existe) {
+      hechas += '<button class="puerta" type="button"' +
+                (p.vista ? ' data-vista="' + p.vista + '"' : ' data-donde="' + p.donde + '"') +
+                '>' + p.que + '<small>' + p.de + '</small></button>';
+    } else {
+      faltan++;
+      hFaltan += '<button class="puerta" type="button" disabled>' + p.que +
+                 '<small>' + p.de + '</small></button>';
+    }
+  }
+  var h = hechas;
+  if (faltan) {
+    h += '<p class="seccion">Todavía no está hecho · ' +
+         (faltan === 1 ? '1 pantalla' : faltan + ' pantallas') + '</p>' + hFaltan;
   }
   $('puertas').innerHTML = h || '<p class="bajo">Todavia no tienes nada aqui dentro.</p>';
 
@@ -281,7 +294,8 @@ function pinta(yo) {
    nueva es añadir una entrada aqui y su puerta arriba: ni un archivo, ni otro login, ni otra copia
    del codigo de hablar con el servidor. */
 var VISTAS = {
-  agenda: { que: 'Agenda', de: 'Visitas y montajes', llena: llenaAgenda }
+  agenda:  { que: 'Agenda',  de: 'Visitas y montajes', llena: llenaAgenda },
+  accesos: { que: 'Accesos', de: 'Quien entra, a que empresa y con que papel', llena: llenaAccesos }
 };
 
 function menu() {
@@ -478,6 +492,202 @@ function pintaCitas(cuerpo, r) {
     fila.appendChild(texto);
     caja.appendChild(fila);
   }
+}
+
+/* ----------------------------------------------------------------------------------- LOS ACCESOS
+
+   Quien entra, a que empresa y con que papel. Esto vivia en accesos/index.html, con su propio
+   login de Google y su propia copia de `pide`: una pantalla, una pagina y una entrada mas. Se
+   trajo aqui el 11-12-2026 por lo mismo que la agenda, y ademas porque es LA pantalla que reparte
+   accesos: cuanto menos codigo suelto haya alrededor de eso, mejor.
+
+   LO QUE NO HACE, Y ES LO IMPORTANTE: no decide quien es el jefe ni escribe en la hoja. Pide el
+   cambio y el servidor comprueba y escribe. Si lo decidiera aqui, cualquiera lo cambiaria desde
+   el navegador en diez segundos. */
+var ACCESOS = null;
+
+function llenaAccesos() {
+  pide('accesos_ver', {}, function (r) {
+    var cuerpo = $('pantallaCuerpo');
+    cuerpo.textContent = '';
+    if (!r || !r.ok) {
+      var mal = document.createElement('p');
+      mal.className = 'aviso';
+      mal.textContent = (r && r.dilo) || 'No he podido abrir los accesos.';
+      cuerpo.appendChild(mal);
+      return;
+    }
+    pintaAccesos(cuerpo, r);
+  });
+}
+
+function pintaAccesos(cuerpo, est) {
+  ACCESOS = est;
+  cuerpo.textContent = '';                   // se vacia asi, no con innerHTML
+  var empresas = est.empresas || [];
+  var gente = est.gente || [];
+
+  /* UNA TARJETA POR EMPRESA, y dentro su gente. Lo que Eric mira es quien entra, no el organigrama. */
+  for (var i = 0; i < empresas.length; i++) {
+    var e = empresas[i];
+    var suyos = gente.filter(function (p) {
+      return String(p.empresa).toLowerCase() === String(e.clave).toLowerCase();
+    });
+    cuerpo.appendChild(tarjetaEmpresa(e, suyos, est));
+  }
+
+  /* Y los que no tienen empresa puesta, que si no desaparecen de la pantalla sin que nadie lo note. */
+  var huerfanos = gente.filter(function (p) {
+    return !empresas.some(function (e) {
+      return String(p.empresa).toLowerCase() === String(e.clave).toLowerCase();
+    });
+  });
+  if (huerfanos.length) {
+    cuerpo.appendChild(tarjetaEmpresa(
+      { clave: '', nombre: 'Sin empresa puesta', color: '#6B5330' }, huerfanos, est));
+  }
+}
+
+function tarjetaEmpresa(e, suyos, est) {
+  var caja = document.createElement('div');
+  caja.className = 'tarjeta';
+
+  var tit = document.createElement('p');
+  tit.className = 'planta';
+  var punto = document.createElement('span');
+  punto.className = 'punto';
+  punto.style.background = e.color || 'var(--marca)';
+  tit.appendChild(punto);
+  var nom = document.createElement('span');
+  nom.textContent = e.nombre || e.clave || '(sin nombre)';
+  tit.appendChild(nom);
+  caja.appendChild(tit);
+
+  if (!suyos.length) {
+    var v = document.createElement('p');
+    v.className = 'vacias';
+    v.textContent = 'Nadie entra aqui todavia.';
+    caja.appendChild(v);
+    return caja;
+  }
+
+  for (var i = 0; i < suyos.length; i++) caja.appendChild(ficha(suyos[i], est));
+  return caja;
+}
+
+function ficha(p, est) {
+  var caja = document.createElement('div');
+  caja.className = 'persona';
+
+  var n = document.createElement('div');
+  n.className = 'nombre';
+  n.textContent = p.nombre || '(sin nombre)';
+  caja.appendChild(n);
+
+  if (p.puesto) {
+    var pu = document.createElement('div');
+    pu.className = 'puesto';
+    pu.textContent = p.puesto;
+    caja.appendChild(pu);
+  }
+
+  /* LO PRIMERO QUE SE LEE DE CADA PERSONA: si entra o no, y que le falta. Lo decide el servidor,
+     no esta pagina, para que la respuesta sea la misma la mire quien la mire. */
+  var est1 = document.createElement('p');
+  if (p.entra) {
+    est1.className = 'dentro-ok';
+    /* El papel vacio NO cierra la puerta: el servidor da "empleado" por defecto. Decir aqui que no
+       entra era mentira, y una mentira en la pantalla que reparte accesos se convierte en una
+       decision equivocada. Lo cazo el supervisor el 9-12-2026. */
+    est1.textContent = 'Puede entrar' +
+      (p.rolPorDefecto ? ' (sin papel puesto: entra como empleado).' : ' como ' + p.rolDeVerdad + '.');
+  } else {
+    est1.className = 'fuera';
+    est1.textContent = p.falta === 'correo' ? 'NO puede entrar: le falta el correo.'
+                     : p.falta === 'empresa' ? 'NO puede entrar: no tiene empresa puesta.'
+                     : p.falta === 'empresa_rara' ? 'NO puede entrar: su empresa no esta en la lista de empresas.'
+                     : 'NO puede entrar.';
+  }
+  caja.appendChild(est1);
+
+  var campos = document.createElement('div');
+  campos.className = 'campos';
+  campos.appendChild(campoTexto(p, 'correo', 'Correo de Google'));
+  campos.appendChild(campoLista(p, 'empresa', 'Empresa',
+    (est.empresas || []).map(function (e) { return { v: e.clave, t: e.nombre || e.clave }; })));
+  campos.appendChild(campoLista(p, 'rol', 'Papel',
+    (est.roles || []).map(function (r) { return { v: r, t: r }; })));
+  caja.appendChild(campos);
+
+  var dicho = document.createElement('p');
+  dicho.className = 'dicho';
+  caja.appendChild(dicho);
+  p._dicho = dicho;
+
+  return caja;
+}
+
+function campoTexto(p, campo, titulo) {
+  var d = document.createElement('div');
+  var l = document.createElement('label');
+  l.textContent = titulo;
+  var i = document.createElement('input');
+  i.type = 'email';
+  i.value = p[campo] || '';
+  i.placeholder = 'sin poner';
+  /* Al salir del campo, no a cada tecla: asi no se manda medio correo a la hoja. */
+  i.onchange = function () { cambia(p, campo, i.value); };
+  d.appendChild(l); d.appendChild(i);
+  return d;
+}
+
+function campoLista(p, campo, titulo, opciones) {
+  var d = document.createElement('div');
+  var l = document.createElement('label');
+  l.textContent = titulo;
+  var s = document.createElement('select');
+  var vacia = document.createElement('option');
+  vacia.value = ''; vacia.textContent = '(sin poner)';
+  s.appendChild(vacia);
+  for (var i = 0; i < opciones.length; i++) {
+    var o = document.createElement('option');
+    o.value = opciones[i].v;
+    o.textContent = opciones[i].t;          // viene de la hoja: textContent
+    s.appendChild(o);
+  }
+  /* SI LO QUE TIENE AHORA NO ESTA EN LA LISTA (un papel de jefe, que no se da desde aqui), se
+     añade igual y marcado. Sin esto el desplegable se pondria en "(sin poner)" sin que nadie lo
+     tocara, y el primer clic en otra cosa le quitaria el papel sin querer. */
+  var actual = p[campo] || '';
+  if (actual && !opciones.some(function (o) { return o.v === actual; })) {
+    var yo = document.createElement('option');
+    yo.value = actual;
+    yo.textContent = actual + ' · no se cambia desde aqui';
+    s.appendChild(yo);
+  }
+  s.value = actual;
+  s.onchange = function () { cambia(p, campo, s.value); };
+  d.appendChild(l); d.appendChild(s);
+  return d;
+}
+
+function cambia(p, campo, valor) {
+  p._dicho.className = 'dicho';
+  p._dicho.textContent = 'Guardando...';
+  pide('accesos_cambiar', { fila: p.fila, campo: campo, valor: valor }, function (r) {
+    if (!r || !r.ok) {
+      p._dicho.className = 'dicho mal';
+      p._dicho.textContent = (r && r.dilo) || 'No se ha podido cambiar.';
+      return;
+    }
+    p._dicho.className = 'dicho bien';
+    p._dicho.textContent = r.dilo || 'Cambiado.';
+    /* Se repinta con lo que dice el servidor, no con lo que creemos haber cambiado: asi lo de la
+       pantalla siempre es lo que hay en la hoja. */
+    if (r.estado && r.estado.ok) {
+      setTimeout(function () { pintaAccesos($('pantallaCuerpo'), r.estado); }, 600);
+    }
+  });
 }
 
 /* ============================================================================= ENTRAR Y ARRANCAR
