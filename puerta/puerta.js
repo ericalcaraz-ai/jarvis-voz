@@ -85,7 +85,7 @@ var YO = null;
 var PUERTAS = {
   jarvis:            { que: 'Hablar con Jarvis',        de: 'Obras, cortes, pedidos, agenda y correo', donde: '../jarvis_voz.html', existe: true },
   torre:             { que: 'La torre',                 de: 'Las ocho plantas y el estado de cada empresa', existe: false },
-  obras:             { que: 'Obras y presupuestos',     de: 'Lo que hay en marcha', existe: false },
+  obras:             { que: 'Obras',                    de: 'Lo que hay en marcha y lo que falta', vista: 'obras', existe: true },
   facturas:          { que: 'Facturas',                 de: 'Cobros y pagos', existe: false },
   pedidos:           { que: 'Pedidos a proveedores',    de: 'Equip, Jualmi, Almar, Monso, Elastron', existe: false },
   personal:          { que: 'Personal',                 de: 'Fichajes, vacaciones y nominas de todos', existe: false },
@@ -295,7 +295,8 @@ function pinta(yo) {
    del codigo de hablar con el servidor. */
 var VISTAS = {
   agenda:  { que: 'Agenda',  de: 'Visitas y montajes', llena: llenaAgenda },
-  accesos: { que: 'Accesos', de: 'Quien entra, a que empresa y con que papel', llena: llenaAccesos }
+  accesos: { que: 'Accesos', de: 'Quien entra, a que empresa y con que papel', llena: llenaAccesos },
+  obras:   { que: 'Obras',   de: 'Lo que hay en marcha y lo que falta', llena: llenaObras }
 };
 
 function menu() {
@@ -746,6 +747,143 @@ function cambia(p, campo, valor) {
    SE LE PREGUNTA AL SERVIDOR QUIEN ES, no se lee el token aqui. Un token se puede leer en el
    navegador sin comprobar nada, y entonces cualquiera se inventa uno y se pinta la pantalla del
    jefe. Quien decide es el servidor, que lo comprueba contra Google. */
+/* ------------------------------------------------------------------------------------ LAS OBRAS
+
+   Lo que hay en marcha y, sobre todo, DONDE FALTA ALGO. Los numeros los manda el servidor
+   (obras.js) leyendo la pestaña "Resumen por obra", que escribe el agente de las 07:00. Aqui no
+   se suma ni se recalcula nada: si la pagina hiciera sus propias cuentas, el dia que no cuadraran
+   con la hoja nadie sabria cual de las dos tiene razon. */
+
+/* Los euros, escritos como se leen aqui: 12.480 €, sin decimales. Los céntimos no ayudan a decidir
+   nada en una pantalla de movil y alargan el numero justo donde no cabe. */
+function euros(n) {
+  var v = Math.round(Number(n) || 0);
+  var s = String(Math.abs(v));
+  var con = '';
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 === 0) con += '.';
+    con += s.charAt(i);
+  }
+  return (v < 0 ? '-' : '') + con + ' €';
+}
+
+function llenaObras() {
+  pide('obras_ver', {}, function (r) {
+    var cuerpo = $('pantallaCuerpo');
+    cuerpo.textContent = '';
+    if (!r || !r.ok) {
+      var mal = document.createElement('p');
+      mal.className = 'aviso';
+      mal.textContent = (r && r.dilo) || 'No he podido abrir las obras.';
+      cuerpo.appendChild(mal);
+      return;
+    }
+    pintaObras(cuerpo, r);
+  });
+}
+
+function pintaObras(cuerpo, r) {
+  cuerpo.textContent = '';
+  var obras = r.obras || [];
+
+  if (!obras.length) {
+    var vacio = document.createElement('p');
+    vacio.className = 'bajo';
+    vacio.textContent = 'No hay ninguna obra en la hoja de seguimiento.';
+    cuerpo.appendChild(vacio);
+    return;
+  }
+
+  /* LO PRIMERO, CUANTAS PIDEN ATENCION. Es la unica cifra que cambia lo que haces al abrir la
+     pantalla: si no hay ninguna, no hace falta leer la lista. */
+  var pendientes = 0;
+  for (var k = 0; k < obras.length; k++) {
+    if (obras[k].alertas || obras[k].falta) pendientes++;
+  }
+
+  var cab = document.createElement('div');
+  cab.className = pendientes ? 'siguiente' : 'tarjeta';
+  var cuando = document.createElement('p');
+  cuando.className = 'siguienteCuando';
+  cuando.textContent = obras.length === 1 ? '1 obra' : obras.length + ' obras';
+  cab.appendChild(cuando);
+  var que = document.createElement('p');
+  que.className = 'siguienteQue';
+  que.textContent = pendientes
+    ? (pendientes === 1 ? '1 pide atención' : pendientes + ' piden atención')
+    : 'Nada pendiente';
+  cab.appendChild(que);
+  if (r.total) {
+    var tot = document.createElement('p');
+    tot.className = 'suDia';
+    tot.textContent = 'Pedido ' + euros(r.total.pedido) + ' · facturado ' + euros(r.total.factura);
+    cab.appendChild(tot);
+  }
+  cuerpo.appendChild(cab);
+
+  for (var i = 0; i < obras.length; i++) cuerpo.appendChild(tarjetaObra(obras[i]));
+}
+
+function tarjetaObra(o) {
+  var caja = document.createElement('div');
+  caja.className = 'tarjeta obra' + (o.alertas ? ' obraAvisa' : '');
+
+  var tit = document.createElement('p');
+  tit.className = 'obraNombre';
+  tit.textContent = o.obra;                  // lo escribe una persona en la hoja: textContent
+  caja.appendChild(tit);
+
+  if (o.estado) {
+    var est = document.createElement('p');
+    est.className = 'obraEstado';
+    est.textContent = o.estado;
+    caja.appendChild(est);
+  }
+
+  /* LO QUE FALTA VA ANTES QUE LOS NUMEROS. Es la frase por la que se abre esta pantalla; si va
+     debajo de cuatro cifras, hay que buscarla. */
+  if (o.falta) {
+    var f = document.createElement('p');
+    f.className = 'obraFalta';
+    f.textContent = o.falta;
+    caja.appendChild(f);
+  }
+
+  var cifras = document.createElement('div');
+  cifras.className = 'cifras';
+  cifras.appendChild(unaCifra('Pedido', euros(o.pedido)));
+  cifras.appendChild(unaCifra('Facturado', euros(o.factura)));
+  caja.appendChild(cifras);
+
+  /* Los tres huecos del circuito: pedido sin albaran, albaran sin factura, factura sin cuadrar.
+     Solo se enseña el que tiene algo; enseñar "0 sin albaran" es ruido en cada obra sana. */
+  var huecos = [];
+  if (o.sinAlbaran)    huecos.push(o.sinAlbaran + ' sin albarán');
+  if (o.albSinFactura) huecos.push(o.albSinFactura + ' sin factura');
+  if (o.facSinCuadre)  huecos.push(o.facSinCuadre + ' sin cuadrar');
+  if (huecos.length) {
+    var h = document.createElement('p');
+    h.className = 'obraHuecos';
+    h.textContent = huecos.join(' · ');
+    caja.appendChild(h);
+  }
+
+  return caja;
+}
+
+function unaCifra(titulo, valor) {
+  var d = document.createElement('div');
+  var t = document.createElement('span');
+  t.className = 'cifraQue';
+  t.textContent = titulo;
+  var v = document.createElement('span');
+  v.className = 'cifraCuanto';
+  v.textContent = valor;
+  d.appendChild(t);
+  d.appendChild(v);
+  return d;
+}
+
 function preguntaQuienSoy(token) {
   $('problema').hidden = true;
   TOKEN = token || '';
