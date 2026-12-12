@@ -86,10 +86,10 @@ var PUERTAS = {
   jarvis:            { que: 'Hablar con Jarvis',        de: 'Obras, cortes, pedidos, agenda y correo', donde: '../jarvis_voz.html', existe: true },
   torre:             { que: 'La torre',                 de: 'Las ocho plantas y el estado de cada empresa', existe: false },
   obras:             { que: 'Obras',                    de: 'Lo que hay en marcha y lo que falta', vista: 'obras', existe: true },
-  facturas:          { que: 'Facturas',                 de: 'Cobros y pagos', existe: false },
-  pedidos:           { que: 'Pedidos a proveedores',    de: 'Equip, Jualmi, Almar, Monso, Elastron', existe: false },
+  facturas:          { que: 'Facturas',                 de: 'Lo que falta por cobrar y por pagar', vista: 'facturas', existe: true },
+  pedidos:           { que: 'Pedidos',                 de: 'Lo que se ha pedido a cada proveedor', vista: 'pedidos', existe: true },
   personal:          { que: 'Personal',                 de: 'Fichajes, vacaciones y nominas de todos', existe: false },
-  tareas:            { que: 'Tareas',                   de: 'Reparto del trabajo', existe: false },
+  tareas:            { que: 'Tareas',                   de: 'Lo que hay que hacer', vista: 'tareas', existe: true },
   agenda:            { que: 'Agenda',                   de: 'Visitas y montajes', vista: 'agenda', existe: true },
   fichajes_todos:    { que: 'Fichajes de todos',        de: 'Quien ha entrado y cuando', existe: false },
   vacaciones_todas:  { que: 'Vacaciones de todos',      de: 'Pedidas y aprobadas', existe: false },
@@ -296,7 +296,10 @@ function pinta(yo) {
 var VISTAS = {
   agenda:  { que: 'Agenda',  de: 'Visitas y montajes', llena: llenaAgenda },
   accesos: { que: 'Accesos', de: 'Quien entra, a que empresa y con que papel', llena: llenaAccesos },
-  obras:   { que: 'Obras',   de: 'Lo que hay en marcha y lo que falta', llena: llenaObras }
+  obras:   { que: 'Obras',   de: 'Lo que hay en marcha y lo que falta', llena: llenaObras },
+  facturas: { que: 'Facturas', de: 'Lo que falta por cobrar y por pagar', llena: llenaFacturas },
+  tareas:   { que: 'Tareas',   de: 'Lo que hay que hacer', llena: llenaTareas },
+  pedidos:  { que: 'Pedidos',  de: 'Lo que se ha pedido a cada proveedor', llena: llenaPedidos }
 };
 
 function menu() {
@@ -882,6 +885,279 @@ function unaCifra(titulo, valor) {
   d.appendChild(t);
   d.appendChild(v);
   return d;
+}
+
+/* --------------------------------------------------------------------------------- LAS FACTURAS
+
+   Lo que falta por cobrar y lo que falta por pagar. Los importes los manda el servidor
+   (facturas.js) leyendo las pestañas EMITIDAS y RECIBIDAS; aqui no se suma nada. */
+
+/* Una fecha corta para una lista de facturas: "13 ene". El año solo se escribe si no es el de
+   este año, que es cuando de verdad cambia lo que entiendes al leerlo. */
+function diaCorto(iso) {
+  if (!iso) return '';
+  var p = String(iso).split('-');
+  if (p.length < 3) return '';
+  var corto = ['ene', 'feb', 'mar', 'abr', 'may', 'jun',
+               'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][Number(p[1]) - 1] || '';
+  var texto = Number(p[2]) + ' ' + corto;
+  var esteAño = new Date().getFullYear();
+  if (Number(p[0]) !== esteAño) texto += ' ' + p[0];
+  return texto;
+}
+
+function llenaFacturas() {
+  pide('facturas_ver', {}, function (r) {
+    var cuerpo = $('pantallaCuerpo');
+    cuerpo.textContent = '';
+    if (!r || !r.ok) {
+      var mal = document.createElement('p');
+      mal.className = 'aviso';
+      mal.textContent = (r && r.dilo) || 'No he podido abrir las facturas.';
+      cuerpo.appendChild(mal);
+      return;
+    }
+    pintaFacturas(cuerpo, r);
+  });
+}
+
+function pintaFacturas(cuerpo, r) {
+  cuerpo.textContent = '';
+  var t = r.total || { cobrar: 0, pagar: 0, vencidas: 0 };
+
+  /* LAS DOS CIFRAS, ARRIBA Y JUNTAS. Lo que entra y lo que sale se miran a la vez o no se
+     entiende ninguna de las dos. */
+  var cab = document.createElement('div');
+  cab.className = t.vencidas ? 'siguiente' : 'tarjeta';
+  var tit = document.createElement('p');
+  tit.className = 'siguienteCuando';
+  tit.textContent = t.vencidas
+    ? (t.vencidas === 1 ? '1 factura vencida' : t.vencidas + ' facturas vencidas')
+    : 'Al día';
+  cab.appendChild(tit);
+  var cifras = document.createElement('div');
+  cifras.className = 'cifras';
+  cifras.appendChild(unaCifra('Te deben', euros(t.cobrar)));
+  cifras.appendChild(unaCifra('Debes', euros(t.pagar)));
+  cab.appendChild(cifras);
+  cuerpo.appendChild(cab);
+
+  cuerpo.appendChild(tituloDe('Te deben', t.cuantasCobrar));
+  if (!(r.cobrar || []).length) cuerpo.appendChild(nadaQue('Nadie te debe nada.'));
+  for (var i = 0; i < (r.cobrar || []).length; i++) {
+    cuerpo.appendChild(filaFactura(r.cobrar[i], false));
+  }
+
+  cuerpo.appendChild(tituloDe('Debes', t.cuantasPagar));
+  if (!(r.pagar || []).length) cuerpo.appendChild(nadaQue('No debes nada.'));
+  for (var j = 0; j < (r.pagar || []).length; j++) {
+    cuerpo.appendChild(filaFactura(r.pagar[j], true));
+  }
+}
+
+function tituloDe(texto, cuantas) {
+  var p = document.createElement('p');
+  p.className = 'seccion';
+  p.textContent = cuantas ? texto + ' · ' + cuantas : texto;
+  return p;
+}
+
+function nadaQue(texto) {
+  var p = document.createElement('p');
+  p.className = 'bajo';
+  p.textContent = texto;
+  return p;
+}
+
+function filaFactura(f, esPago) {
+  var caja = document.createElement('div');
+  caja.className = 'tarjeta factura' + (f.vencida ? ' obraAvisa' : '');
+
+  var quien = document.createElement('p');
+  quien.className = 'obraNombre';
+  quien.textContent = f.quien || '(sin nombre)';
+  caja.appendChild(quien);
+
+  var de = document.createElement('p');
+  de.className = 'obraEstado';
+  /* La factura y su fecha en una linea: es lo que se busca cuando se llama para reclamar. */
+  var trozos = [];
+  if (f.num) trozos.push('nº ' + f.num);
+  if (f.fecha) trozos.push(diaCorto(f.fecha));
+  if (!esPago && f.donde) trozos.push(f.donde);
+  if (esPago && f.deQue) trozos.push(f.deQue);
+  de.textContent = trozos.join(' · ');
+  caja.appendChild(de);
+
+  if (esPago && f.vence) {
+    var v = document.createElement('p');
+    v.className = f.vencida ? 'obraFalta' : 'obraHuecos';
+    v.textContent = (f.vencida ? 'Venció el ' : 'Vence el ') + diaCorto(f.vence);
+    caja.appendChild(v);
+  }
+
+  var cif = document.createElement('div');
+  cif.className = 'cifras';
+  cif.appendChild(unaCifra(esPago ? 'Falta pagar' : 'Falta cobrar', euros(f.falta)));
+  /* El total solo se enseña si NO es igual a lo que falta: repetir la misma cifra dos veces
+     obliga a compararlas para descubrir que son la misma. */
+  if (f.total && Math.round(f.total) !== Math.round(f.falta)) {
+    cif.appendChild(unaCifra('De', euros(f.total)));
+  }
+  caja.appendChild(cif);
+
+  return caja;
+}
+
+/* ----------------------------------------------------------------------------------- LAS TAREAS
+
+   La MISMA lista que Eric le dicta a Jarvis por voz, no otra. El orden lo decide el servidor
+   (tareas.js) con el mismo criterio que el chat, para que se lea igual se pregunte por donde se
+   pregunte. */
+function llenaTareas() {
+  pide('tareas_ver', {}, function (r) {
+    var cuerpo = $('pantallaCuerpo');
+    cuerpo.textContent = '';
+    if (!r || !r.ok) {
+      var mal = document.createElement('p');
+      mal.className = 'aviso';
+      mal.textContent = (r && r.dilo) || 'No he podido abrir las tareas.';
+      cuerpo.appendChild(mal);
+      return;
+    }
+    pintaTareas(cuerpo, r);
+  });
+}
+
+function pintaTareas(cuerpo, r) {
+  cuerpo.textContent = '';
+  var tareas = r.tareas || [];
+  var t = r.total || { cuantas: 0, altas: 0, tarde: 0 };
+
+  if (!tareas.length) {
+    cuerpo.appendChild(nadaQue('No tienes nada pendiente apuntado.'));
+    return;
+  }
+
+  var cab = document.createElement('div');
+  cab.className = t.tarde ? 'siguiente' : 'tarjeta';
+  var cuantas = document.createElement('p');
+  cuantas.className = 'siguienteCuando';
+  cuantas.textContent = t.cuantas === 1 ? '1 pendiente' : t.cuantas + ' pendientes';
+  cab.appendChild(cuantas);
+  var dice = document.createElement('p');
+  dice.className = 'siguienteQue';
+  if (t.tarde) dice.textContent = t.tarde === 1 ? '1 va tarde' : t.tarde + ' van tarde';
+  else if (t.altas) dice.textContent = t.altas === 1 ? '1 urgente' : t.altas + ' urgentes';
+  else dice.textContent = 'Nada urgente';
+  cab.appendChild(dice);
+  cuerpo.appendChild(cab);
+
+  for (var i = 0; i < tareas.length; i++) cuerpo.appendChild(filaTarea(tareas[i]));
+}
+
+function filaTarea(t) {
+  var caja = document.createElement('div');
+  caja.className = 'tarjeta tarea' + (t.tarde || t.urgencia === 'alta' ? ' obraAvisa' : '');
+
+  var que = document.createElement('p');
+  que.className = 'obraNombre';
+  que.textContent = t.que;                   // lo dicta una persona: textContent
+  caja.appendChild(que);
+
+  var trozos = [];
+  if (t.deQue) trozos.push(t.deQue);
+  if (t.urgencia === 'alta') trozos.push('urgente');
+  if (trozos.length) {
+    var de = document.createElement('p');
+    de.className = 'obraEstado';
+    de.textContent = trozos.join(' · ');
+    caja.appendChild(de);
+  }
+
+  if (t.para) {
+    var p = document.createElement('p');
+    p.className = t.tarde ? 'obraFalta' : 'obraHuecos';
+    p.textContent = (t.tarde ? 'Era para el ' : 'Para el ') + diaCorto(t.para);
+    caja.appendChild(p);
+  }
+
+  if (t.notas) {
+    var n = document.createElement('p');
+    n.className = 'obraHuecos';
+    n.textContent = t.notas;
+    caja.appendChild(n);
+  }
+
+  return caja;
+}
+
+/* ---------------------------------------------------------------------------------- LOS PEDIDOS
+
+   Que se le ha pedido a cada proveedor para cada obra. Agrupado por obra y proveedor, que es
+   como se pregunta por teléfono. */
+function llenaPedidos() {
+  pide('pedidos_ver', {}, function (r) {
+    var cuerpo = $('pantallaCuerpo');
+    cuerpo.textContent = '';
+    if (!r || !r.ok) {
+      var mal = document.createElement('p');
+      mal.className = 'aviso';
+      mal.textContent = (r && r.dilo) || 'No he podido abrir los pedidos.';
+      cuerpo.appendChild(mal);
+      return;
+    }
+    pintaPedidos(cuerpo, r);
+  });
+}
+
+function pintaPedidos(cuerpo, r) {
+  cuerpo.textContent = '';
+  var pedidos = r.pedidos || [];
+  if (!pedidos.length) {
+    cuerpo.appendChild(nadaQue('No hay ningún pedido apuntado.'));
+    return;
+  }
+  var t = r.total || { grupos: 0, lineas: 0 };
+  var cab = document.createElement('p');
+  cab.className = 'seccion';
+  cab.textContent = (t.grupos === 1 ? '1 pedido' : t.grupos + ' pedidos') +
+                    ' · ' + (t.lineas === 1 ? '1 línea' : t.lineas + ' líneas');
+  cuerpo.appendChild(cab);
+
+  for (var i = 0; i < pedidos.length; i++) cuerpo.appendChild(tarjetaPedido(pedidos[i]));
+}
+
+function tarjetaPedido(p) {
+  var caja = document.createElement('div');
+  caja.className = 'tarjeta pedido';
+
+  var tit = document.createElement('p');
+  tit.className = 'obraNombre';
+  tit.textContent = p.proveedor;
+  caja.appendChild(tit);
+
+  var de = document.createElement('p');
+  de.className = 'obraEstado';
+  var trozos = [p.obra];
+  if (p.estado) trozos.push(p.estado);
+  if (p.creado) trozos.push(diaCorto(p.creado));
+  de.textContent = trozos.join(' · ');
+  caja.appendChild(de);
+
+  /* LAS LINEAS, TAL CUAL VAN EN EL CORREO. Es lo que hay que poder leer en voz alta cuando el
+     proveedor pregunta que se pidio. */
+  var lista = document.createElement('div');
+  lista.className = 'lineas';
+  for (var i = 0; i < (p.lineas || []).length; i++) {
+    var l = document.createElement('p');
+    l.className = 'linea';
+    l.textContent = p.lineas[i].que;         // la escribe una persona: textContent
+    lista.appendChild(l);
+  }
+  caja.appendChild(lista);
+
+  return caja;
 }
 
 function preguntaQuienSoy(token) {

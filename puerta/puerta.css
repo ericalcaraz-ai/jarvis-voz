@@ -157,6 +157,15 @@ input:focus,select:focus{outline:none;border-color:var(--aviso)}
 .cifraQue{display:block;color:var(--gris);font-size:11px;letter-spacing:.6px;text-transform:uppercase}
 .cifraCuanto{display:block;font-variant-numeric:tabular-nums;font-size:15px;margin:2px 0 0}
 
+/* --------------------------------------------------- FACTURAS, TAREAS Y PEDIDOS
+   Las tres reusan la tarjeta de obra (.obraNombre, .obraEstado, .obraFalta, .obraHuecos,
+   .cifras): son la misma forma -un titulo, una linea de contexto, y lo que pide atencion
+   marcado- y repetir los estilos solo serviria para que un dia dejaran de parecerse. */
+.factura,.tarea,.pedido{margin:10px 0}
+/* Las lineas del pedido, tal cual van en el correo. Monoespaciada no: esto se lee en voz alta. */
+.lineas{margin:10px 0 0;border-top:1px solid var(--linea);padding:8px 0 0}
+.linea{margin:5px 0;font-size:14px;line-height:1.45}
+
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
 }
