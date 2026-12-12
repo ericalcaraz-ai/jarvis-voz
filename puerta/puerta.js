@@ -83,7 +83,11 @@ var YO = null;
  *
  * Las direcciones van desde la carpeta de la portada (web/eyght/, web/ktorce/...), por eso el ../ */
 var PUERTAS = {
-  jarvis:            { que: 'Hablar con Jarvis',        de: 'Obras, cortes, pedidos, agenda y correo', donde: '../jarvis_voz.html', existe: true },
+  /* LA CHARLA, YA DENTRO (12-12-2026). Antes esto sacaba a otra pagina (`donde`), que es justo
+     lo que Eric no queria: "todo en un mismo sitio". Ahora es una pantalla mas.
+     La pagina de voz NO se borra: sigue siendo la que habla y escucha de verdad en el coche, y
+     hasta que eso este aqui dentro, se entra a ella desde esta misma pantalla. */
+  jarvis:            { que: 'Hablar con Jarvis',        de: 'Obras, cortes, pedidos, agenda y correo', vista: 'jarvis', existe: true },
   torre:             { que: 'La torre',                 de: 'Las ocho plantas y el estado de cada empresa', existe: false },
   agentes:           { que: 'Los agentes',              de: 'Quien trabaja de noche y si alguno se ha caido', vista: 'agentes', existe: true },
   obras:             { que: 'Obras',                    de: 'Lo que hay en marcha y lo que falta', vista: 'obras', existe: true },
@@ -301,7 +305,8 @@ var VISTAS = {
   facturas: { que: 'Facturas', de: 'Lo que falta por cobrar y por pagar', llena: llenaFacturas },
   tareas:   { que: 'Tareas',   de: 'Lo que hay que hacer', llena: llenaTareas },
   pedidos:  { que: 'Pedidos',  de: 'Lo que se ha pedido a cada proveedor', llena: llenaPedidos },
-  agentes:  { que: 'Los agentes', de: 'Quien trabaja de noche y si alguno se ha caido', llena: llenaAgentes }
+  agentes:  { que: 'Los agentes', de: 'Quien trabaja de noche y si alguno se ha caido', llena: llenaAgentes },
+  jarvis:   { que: 'Hablar con Jarvis', de: 'El mismo de siempre, aqui dentro', llena: llenaJarvis }
 };
 
 function menu() {
@@ -1303,6 +1308,103 @@ function filaCorrida(c) {
   }
 
   return caja;
+}
+
+/* LA CHARLA (12-12-2026). Lo que se dicen Eric y Jarvis, dentro de la app.
+   NO guarda nada: el hilo lo lleva el cerebro, que es el mismo del chat y el de la voz. Aqui
+   solo se ve lo dicho en esta pantalla desde que se abrio, que es lo que uno espera de una
+   conversacion. */
+var CHARLA = [];
+
+function llenaJarvis() {
+  var cuerpo = $('pantallaCuerpo');
+  cuerpo.textContent = '';
+
+  /* El cajon de escribir va ARRIBA a proposito: en el movil, con el teclado abierto, lo de
+     abajo queda tapado. Y el boton de dictar del teclado es el que convierte esto en hablar. */
+  var caja = document.createElement('div');
+  caja.className = 'tarjeta';
+
+  var campo = document.createElement('textarea');
+  campo.className = 'dime';
+  campo.setAttribute('rows', '3');
+  campo.setAttribute('placeholder', 'Dile algo. Para hablarle, el microfono del teclado.');
+  caja.appendChild(campo);
+
+  var manda = document.createElement('button');
+  manda.className = 'boton';
+  manda.setAttribute('type', 'button');
+  manda.textContent = 'Preguntar';
+  caja.appendChild(manda);
+
+  cuerpo.appendChild(caja);
+
+  var hilo = document.createElement('div');
+  hilo.className = 'hilo';
+  cuerpo.appendChild(hilo);
+
+  /* La pagina de voz sigue existiendo y es la que habla y escucha de verdad. Mientras eso no
+     este aqui dentro, se entra desde aqui en vez de dejarla perdida en otro sitio. */
+  var aparte = document.createElement('a');
+  aparte.className = 'bajo';
+  aparte.setAttribute('href', '../jarvis_voz.html');
+  aparte.textContent = 'Para hablar y que te conteste en voz alta, la pagina de voz';
+  cuerpo.appendChild(aparte);
+
+  pintaCharla(hilo);
+
+  var enviando = false;
+  function manda_() {
+    var dicho = (campo.value || '').trim();
+    if (!dicho || enviando) return;
+    enviando = true;
+    manda.textContent = 'Pensando...';
+    CHARLA.push({ quien: 'eric', texto: dicho });
+    campo.value = '';
+    pintaCharla(hilo);
+
+    pide('charla_habla', { dicho: dicho }, function (r) {
+      enviando = false;
+      manda.textContent = 'Preguntar';
+      /* Lo que conteste va al hilo, y lo que falle TAMBIEN: un error que solo sale por consola
+         es un error que nadie ve, y aqui lo normal sera que falte la palabra de paso. */
+      CHARLA.push({ quien: 'jarvis', texto: (r && r.ok) ? r.texto
+                                   : ((r && r.dilo) || 'No he podido preguntarle.'),
+                    mal: !(r && r.ok) });
+      pintaCharla(hilo);
+    });
+  }
+
+  manda.onclick = manda_;
+}
+
+function pintaCharla(hilo) {
+  hilo.textContent = '';
+  if (!CHARLA.length) {
+    hilo.appendChild(nadaQue('Sabe de obras, cortes, pedidos, agenda y correo. Preguntale.'));
+    return;
+  }
+  /* Lo ultimo arriba: en el movil es lo que se ve sin mover el dedo. */
+  for (var i = CHARLA.length - 1; i >= 0; i--) {
+    var d = CHARLA[i];
+    var caja = document.createElement('div');
+    /* `turno` y no `dicho`: `.dicho` ya existe en el portal de fichar con otro sentido, y dos
+       cosas distintas con la misma clase acaban heredando el tamaño de letra de la otra. */
+    caja.className = 'tarjeta turno' + (d.quien === 'eric' ? ' turnoMio' : '') +
+                     (d.mal ? ' obraAvisa' : '');
+
+    var quien = document.createElement('p');
+    quien.className = 'obraEstado';
+    quien.textContent = d.quien === 'eric' ? 'Tu' : 'Jarvis';
+    caja.appendChild(quien);
+
+    var texto = document.createElement('p');
+    texto.className = 'obraNombre';
+    texto.textContent = d.texto;              // lo escribe una persona o el cerebro: textContent
+    caja.appendChild(texto);
+
+    hilo.appendChild(caja);
+  }
 }
 
 function preguntaQuienSoy(token) {

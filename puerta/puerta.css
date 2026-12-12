@@ -169,3 +169,18 @@ input:focus,select:focus{outline:none;border-color:var(--aviso)}
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
 }
+
+/* LA CHARLA (12-12-2026) · hablar con Jarvis dentro de la app.
+   El cajon de escribir va arriba del todo: con el teclado del movil abierto, lo de abajo queda
+   tapado y no se ve ni lo que escribes. */
+.dime{width:100%;box-sizing:border-box;background:var(--fondo);color:var(--tinta);
+      border:1px solid var(--linea);border-radius:10px;padding:10px;font:inherit;
+      font-size:16px;resize:vertical}
+/* 16px no es capricho: con menos, el movil hace zoom solo al tocar el cajon y descoloca todo. */
+.boton{margin:8px 0 0;width:100%;background:var(--marca);color:var(--tinta);
+       border:1px solid var(--linea);border-radius:10px;padding:11px 14px;font:inherit;
+       font-size:15px;cursor:pointer}
+.boton:active{background:var(--linea)}
+.hilo{margin:10px 0 0}
+.turno{margin:8px 0 0}
+.turnoMio{border-left:3px solid var(--gris)}
