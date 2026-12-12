@@ -85,6 +85,7 @@ var YO = null;
 var PUERTAS = {
   jarvis:            { que: 'Hablar con Jarvis',        de: 'Obras, cortes, pedidos, agenda y correo', donde: '../jarvis_voz.html', existe: true },
   torre:             { que: 'La torre',                 de: 'Las ocho plantas y el estado de cada empresa', existe: false },
+  agentes:           { que: 'Los agentes',              de: 'Quien trabaja de noche y si alguno se ha caido', vista: 'agentes', existe: true },
   obras:             { que: 'Obras',                    de: 'Lo que hay en marcha y lo que falta', vista: 'obras', existe: true },
   facturas:          { que: 'Facturas',                 de: 'Lo que falta por cobrar y por pagar', vista: 'facturas', existe: true },
   pedidos:           { que: 'Pedidos',                 de: 'Lo que se ha pedido a cada proveedor', vista: 'pedidos', existe: true },
@@ -299,7 +300,8 @@ var VISTAS = {
   obras:   { que: 'Obras',   de: 'Lo que hay en marcha y lo que falta', llena: llenaObras },
   facturas: { que: 'Facturas', de: 'Lo que falta por cobrar y por pagar', llena: llenaFacturas },
   tareas:   { que: 'Tareas',   de: 'Lo que hay que hacer', llena: llenaTareas },
-  pedidos:  { que: 'Pedidos',  de: 'Lo que se ha pedido a cada proveedor', llena: llenaPedidos }
+  pedidos:  { que: 'Pedidos',  de: 'Lo que se ha pedido a cada proveedor', llena: llenaPedidos },
+  agentes:  { que: 'Los agentes', de: 'Quien trabaja de noche y si alguno se ha caido', llena: llenaAgentes }
 };
 
 function menu() {
@@ -1156,6 +1158,149 @@ function tarjetaPedido(p) {
     lista.appendChild(l);
   }
   caja.appendChild(lista);
+
+  return caja;
+}
+
+/* LOS AGENTES (12-12-2026). La tarjeta que faltaba del panel de mesa, y la razon por la que
+   habia que abrir el panel aparte: saber si los que trabajan de noche han trabajado. */
+function llenaAgentes() {
+  pide('agentes_ver', {}, function (r) {
+    var cuerpo = $('pantallaCuerpo');
+    cuerpo.textContent = '';
+    if (!r || !r.ok) {
+      var mal = document.createElement('p');
+      mal.className = 'aviso';
+      mal.textContent = (r && r.dilo) || 'No he podido mirar como van los agentes.';
+      cuerpo.appendChild(mal);
+      return;
+    }
+    pintaAgentes(cuerpo, r);
+  });
+}
+
+/* La hora importa aqui mas que en ninguna otra pantalla: lo que se quiere saber es si corrio
+   ANOCHE. Por eso "hoy" y "ayer" se dicen con esas palabras, que es como lo piensa uno. */
+function cuandoCorto(iso) {
+  if (!iso) return 'sin noticias';
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+
+  var dd = function (n) { return (n < 10 ? '0' : '') + n; };
+  var hora = d.getHours() + ':' + dd(d.getMinutes());
+
+  var hoy = new Date();
+  var mismoDia = function (a, b) {
+    return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth()
+        && a.getDate() === b.getDate();
+  };
+  if (mismoDia(d, hoy)) return 'hoy, ' + hora;
+
+  var ayer = new Date(hoy.getTime() - 864e5);
+  if (mismoDia(d, ayer)) return 'ayer, ' + hora;
+
+  var corto = ['ene', 'feb', 'mar', 'abr', 'may', 'jun',
+               'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][d.getMonth()] || '';
+  var texto = d.getDate() + ' ' + corto;
+  if (d.getFullYear() !== hoy.getFullYear()) texto += ' ' + d.getFullYear();
+  return texto + ', ' + hora;
+}
+
+function pintaAgentes(cuerpo, r) {
+  cuerpo.textContent = '';
+  var c = r.cuantos || {};
+
+  var cifras = document.createElement('div');
+  cifras.className = 'cifras';
+  cifras.appendChild(unaCifra('TRABAJAN SOLOS', String(c.automaticos || 0)));
+  cifras.appendChild(unaCifra('HAN FALLADO', String(c.fallando || 0)));
+  cifras.appendChild(unaCifra('SIN NOTICIAS', String(c.tarde || 0)));
+  cuerpo.appendChild(cifras);
+
+  /* Si no hay nada que mirar se dice con todas las letras. Una pantalla de agentes en blanco
+     parece que esta rota, y lo que suele pasar es que todo va bien. */
+  if (!(c.fallando || c.tarde)) {
+    cuerpo.appendChild(nadaQue('Todos han corrido cuando tocaba.'));
+  }
+
+  cuerpo.appendChild(tituloDe('Cada uno', String((r.agentes || []).length)));
+  for (var i = 0; i < (r.agentes || []).length; i++) {
+    cuerpo.appendChild(tarjetaAgente(r.agentes[i]));
+  }
+
+  if ((r.ultimas || []).length) {
+    cuerpo.appendChild(tituloDe('Lo ultimo que han hecho', ''));
+    for (var j = 0; j < r.ultimas.length; j++) {
+      cuerpo.appendChild(filaCorrida(r.ultimas[j]));
+    }
+  }
+}
+
+function tarjetaAgente(a) {
+  var caja = document.createElement('div');
+  caja.className = 'tarjeta obra' + (a.mal || a.tarde ? ' obraAvisa' : '');
+
+  var nombre = document.createElement('p');
+  nombre.className = 'obraNombre';
+  nombre.textContent = a.nombre;             // lo escribe una persona en la hoja: textContent
+  caja.appendChild(nombre);
+
+  var estado = document.createElement('p');
+  estado.className = 'obraEstado';
+  /* Lo que se dice de cada uno, en este orden: lo que esta mal primero. Un agente a demanda no
+     tiene horario, asi que no se le pone cara de retrasado por llevar parado. */
+  if (a.mal) estado.textContent = 'Ha fallado · ' + cuandoCorto(a.ultima);
+  else if (a.tarde && !a.ultima) estado.textContent = 'No ha corrido nunca';
+  else if (a.tarde) estado.textContent = 'Sin noticias desde ' + cuandoCorto(a.ultima);
+  else if (a.aDemanda) estado.textContent = 'A demanda · ' + cuandoCorto(a.ultima);
+  else estado.textContent = 'Al dia · ' + cuandoCorto(a.ultima);
+  caja.appendChild(estado);
+
+  if (a.que) {
+    var que = document.createElement('p');
+    que.className = 'obraHuecos';
+    que.textContent = a.que;
+    caja.appendChild(que);
+  }
+
+  /* El detalle solo cuando ha ido mal: es donde pone por que. El resto del tiempo sobra. */
+  if (a.mal && a.detalle) {
+    var por = document.createElement('p');
+    por.className = 'obraFalta';
+    por.textContent = a.detalle;
+    caja.appendChild(por);
+  }
+
+  if (a.horario) {
+    var cuando = document.createElement('p');
+    cuando.className = 'bajo';
+    cuando.textContent = a.horario;
+    caja.appendChild(cuando);
+  }
+
+  return caja;
+}
+
+function filaCorrida(c) {
+  var caja = document.createElement('div');
+  caja.className = 'tarjeta tarea' + (c.mal ? ' obraAvisa' : '');
+
+  var quien = document.createElement('p');
+  quien.className = 'obraNombre';
+  quien.textContent = c.agente;
+  caja.appendChild(quien);
+
+  var cuando = document.createElement('p');
+  cuando.className = 'obraEstado';
+  cuando.textContent = cuandoCorto(c.cuando) + (c.estado ? ' · ' + c.estado : '');
+  caja.appendChild(cuando);
+
+  if (c.detalle) {
+    var d = document.createElement('p');
+    d.className = 'obraHuecos';
+    d.textContent = c.detalle;
+    caja.appendChild(d);
+  }
 
   return caja;
 }
