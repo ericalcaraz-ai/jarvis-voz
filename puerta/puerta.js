@@ -90,6 +90,10 @@ var PUERTAS = {
   jarvis:            { que: 'Hablar con Jarvis',        de: 'Obras, cortes, pedidos, agenda y correo', vista: 'jarvis', existe: true },
   torre:             { que: 'La torre',                 de: 'Las ocho plantas y el estado de cada empresa', existe: false },
   agentes:           { que: 'Los agentes',              de: 'Quien trabaja de noche y si alguno se ha caido', vista: 'agentes', existe: true },
+  /* TU MESA (13-12-2026). Traida del panel, donde se llamaba "La mesa de Eric". Aqui se llama
+     "Tu mesa" porque la app habla de tu a quien entra, y el nombre propio sobra cuando la
+     pantalla solo la ve el. */
+  mesa:              { que: 'Tu mesa',                  de: 'Documentos que esperan que decidas tu', vista: 'mesa', existe: true },
   obras:             { que: 'Obras',                    de: 'Lo que hay en marcha y lo que falta', vista: 'obras', existe: true },
   facturas:          { que: 'Facturas',                 de: 'Lo que falta por cobrar y por pagar', vista: 'facturas', existe: true },
   pedidos:           { que: 'Pedidos',                 de: 'Lo que se ha pedido a cada proveedor', vista: 'pedidos', existe: true },
@@ -306,6 +310,7 @@ var VISTAS = {
   tareas:   { que: 'Tareas',   de: 'Lo que hay que hacer', llena: llenaTareas },
   pedidos:  { que: 'Pedidos',  de: 'Lo que se ha pedido a cada proveedor', llena: llenaPedidos },
   agentes:  { que: 'Los agentes', de: 'Quien trabaja de noche y si alguno se ha caido', llena: llenaAgentes },
+  mesa:     { que: 'Tu mesa', de: 'Documentos que esperan que decidas tu', llena: llenaMesa },
   jarvis:   { que: 'Hablar con Jarvis', de: 'El mismo de siempre, aqui dentro', llena: llenaJarvis }
 };
 
@@ -1333,6 +1338,119 @@ function filaCorrida(c) {
     d.className = 'obraHuecos';
     d.textContent = c.detalle;
     caja.appendChild(d);
+  }
+
+  return caja;
+}
+
+/* TU MESA (13-12-2026). Los documentos que esperan que Eric decida, traidos del panel tal cual
+   (Eric: "no lo repitas, copialo y pegalo"). El orden y lo que dice cada linea son los de alli.
+
+   AQUI NO SE APLICA NADA, SOLO SE MIRA, igual que en el panel: se aplican marcando la casilla
+   en la hoja. Una pantalla que pueda tocar la contabilidad desde el movil es otra conversacion.
+
+   LOS IMPORTES DE ESTA PANTALLA SI SON EUROS, y esto hay que decirlo porque el mismo dia se
+   encontro la pantalla de obras enseñando euros donde habia pedidos. Aqui se comprobo en la
+   hoja: la columna se llama Importe y trae 1087,95. */
+function llenaMesa() {
+  pide('mesa_ver', {}, function (r) {
+    var cuerpo = $('pantallaCuerpo');
+    cuerpo.textContent = '';
+    if (!r || !r.ok) {
+      var mal = document.createElement('p');
+      mal.className = 'aviso';
+      mal.textContent = (r && r.dilo) || 'No he podido abrir tu mesa.';
+      cuerpo.appendChild(mal);
+      return;
+    }
+    pintaMesa(cuerpo, r);
+  });
+}
+
+function pintaMesa(cuerpo, r) {
+  cuerpo.textContent = '';
+  var mesa = r.mesa || [];
+
+  if (!mesa.length) {
+    var vacio = document.createElement('p');
+    vacio.className = 'bajo';
+    vacio.textContent = 'Nada esperando. Todo lo que ha llegado está emparejado.';
+    cuerpo.appendChild(vacio);
+    return;
+  }
+
+  /* CUANTOS ESPERAN, lo primero. Es la cifra que decide si merece la pena ponerse ahora. */
+  var cab = document.createElement('div');
+  cab.className = 'siguiente';
+  var cuantos = document.createElement('p');
+  cuantos.className = 'siguienteCuando';
+  cuantos.textContent = r.total === 1 ? '1 por decidir' : r.total + ' por decidir';
+  cab.appendChild(cuantos);
+  var conPedido = 0;
+  for (var k = 0; k < mesa.length; k++) if (mesa[k].pedido) conPedido++;
+  var que = document.createElement('p');
+  que.className = 'siguienteQue';
+  que.textContent = conPedido
+    ? (conPedido === 1 ? '1 ya encaja con un pedido' : conPedido + ' ya encajan con un pedido')
+    : 'Ninguno encaja con un pedido todavía';
+  cab.appendChild(que);
+  var nota = document.createElement('p');
+  nota.className = 'suDia';
+  nota.textContent = 'Se aplican marcando la casilla en la hoja. Aquí sólo se miran.';
+  cab.appendChild(nota);
+  cuerpo.appendChild(cab);
+
+  for (var i = 0; i < mesa.length; i++) cuerpo.appendChild(tarjetaMesa(mesa[i]));
+
+  if (r.total > mesa.length) {
+    var mas = document.createElement('p');
+    mas.className = 'bajo';
+    mas.textContent = 'Y ' + (r.total - mesa.length) + ' más en la pestaña "Propuestas docs".';
+    cuerpo.appendChild(mas);
+  }
+}
+
+function tarjetaMesa(d) {
+  var caja = document.createElement('div');
+  /* El que NO tiene pedido es el que hay que investigar: va marcado, como en el panel. */
+  caja.className = 'tarjeta obra' + (d.pedido ? '' : ' obraAvisa');
+
+  var tit = document.createElement('p');
+  tit.className = 'obraNombre';
+  /* "Documento de Jualmi" cuando el tipo es "Otro": asi lo decia el panel, porque "Otro Jualmi"
+     no se entiende. */
+  tit.textContent = (d.tipo === 'Otro' ? 'Documento de ' + d.proveedor
+                                       : (d.tipo + ' ' + d.proveedor).trim()) +
+                    (d.numero ? ' · ' + d.numero : '');
+  caja.appendChild(tit);
+
+  var est = document.createElement('p');
+  est.className = 'obraEstado';
+  est.textContent = d.pedido
+    ? ('Encaja con ' + d.pedido + (d.confianza ? ' · confianza ' + d.confianza : ''))
+    : 'Sin pedido';
+  caja.appendChild(est);
+
+  /* EL MOTIVO ES LA LINEA QUE IMPORTA: es lo que el revisor ha visto y por lo que no se atreve
+     a aplicarlo solo. Va antes que las cifras, como "qué falta" en las obras. */
+  if (d.motivo) {
+    var m = document.createElement('p');
+    m.className = 'obraFalta';
+    m.textContent = d.motivo;             // lo escribe el revisor: textContent, nunca HTML
+    caja.appendChild(m);
+  }
+
+  var cifras = document.createElement('div');
+  cifras.className = 'cifras';
+  cifras.appendChild(unaCifra('Importe', d.importe ? euros(d.importe) : 'sin importe'));
+  cifras.appendChild(unaCifra('Fecha', d.cuando ? diaCorto(d.cuando) : '—'));
+  caja.appendChild(cifras);
+
+  if (d.obra) {
+    var o = document.createElement('p');
+    o.className = 'obraHuecos';
+    o.textContent = d.obra;
+    caja.appendChild(o);
   }
 
   return caja;
