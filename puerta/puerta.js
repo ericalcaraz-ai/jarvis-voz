@@ -823,13 +823,40 @@ function pintaObras(cuerpo, r) {
     ? (pendientes === 1 ? '1 pide atención' : pendientes + ' piden atención')
     : 'Nada pendiente';
   cab.appendChild(que);
+  /* ESTAS CIFRAS SON PEDIDOS, NO EUROS. Lo estuvieron diciendo mal desde que se hizo la pantalla
+     (13-12-2026): la hoja "Resumen por obra" cuenta PEDIDOS -su cabecera dice Pedidos, Con
+     albaran, Facturados, Cuadrados-, y aqui se pintaban con el signo del euro. O sea que donde
+     Castella 26 tiene 10 pedidos sin albaran, la pantalla decia "10 €". Se vio al traspasar el
+     panel, que lo tenia bien desde el principio: alli eran barras de 3/8, no dinero.
+     NO SE ENSEÑA DINERO EN ESTA PANTALLA porque la hoja no lo trae. Si algun dia hace falta,
+     hay que sacarlo de otro sitio, no renombrar esto. */
   if (r.total) {
     var tot = document.createElement('p');
     tot.className = 'suDia';
-    tot.textContent = 'Pedido ' + euros(r.total.pedido) + ' · facturado ' + euros(r.total.factura);
+    tot.textContent = (r.total.pedido === 1 ? '1 pedido' : r.total.pedido + ' pedidos') +
+                      ' · ' + (r.total.factura === 1 ? '1 facturado'
+                                                     : r.total.factura + ' facturados');
     cab.appendChild(tot);
   }
   cuerpo.appendChild(cab);
+
+  /* EL RESUMEN DEL PANEL, TRAIDO TAL CUAL (Eric, 13-12-2026: "todo lo que ya hay creado en el
+     panel, no lo repitas, copialo y pegalo"). Son las mismas cuentas que hacia el panel en su
+     fila de cifras, con los datos que YA llegaban a esta pantalla: no hizo falta tocar nada del
+     lado de Google. Lo que el panel tenia y aqui no se puede calcular -las propuestas de pedido
+     por decidir- no se inventa: no esta. */
+  var sum = function (k) {
+    var t = 0;
+    for (var s = 0; s < obras.length; s++) t += (obras[s][k] || 0);
+    return t;
+  };
+  var resumen = document.createElement('div');
+  resumen.className = 'tarjeta cifras cifrasResumen';
+  resumen.appendChild(unaCifra('Con albarán', sum('albaran') + ' de ' + sum('pedido')));
+  resumen.appendChild(unaCifra('Cuadrados', String(sum('cuadre'))));
+  resumen.appendChild(unaCifra('Sin albarán', String(sum('sinAlbaran'))));
+  resumen.appendChild(unaCifra('Avisos', String(sum('alertas'))));
+  cuerpo.appendChild(resumen);
 
   for (var i = 0; i < obras.length; i++) cuerpo.appendChild(tarjetaObra(obras[i]));
 }
@@ -859,10 +886,11 @@ function tarjetaObra(o) {
     caja.appendChild(f);
   }
 
+  /* PEDIDOS Y FACTURADOS SON CUENTAS, NO EUROS: ver la nota de pintaObras. */
   var cifras = document.createElement('div');
   cifras.className = 'cifras';
-  cifras.appendChild(unaCifra('Pedido', euros(o.pedido)));
-  cifras.appendChild(unaCifra('Facturado', euros(o.factura)));
+  cifras.appendChild(unaCifra('Pedidos', String(o.pedido)));
+  cifras.appendChild(unaCifra('Facturados', o.factura + ' de ' + o.pedido));
   caja.appendChild(cifras);
 
   /* Los tres huecos del circuito: pedido sin albaran, albaran sin factura, factura sin cuadrar.

@@ -206,3 +206,8 @@ input:focus,select:focus{outline:none;border-color:var(--aviso)}
   text-transform: uppercase;
   color: var(--gris);
 }
+
+/* EL RESUMEN DE OBRAS, traido del panel (13-12-2026): cuatro cifras en fila, que en el movil
+   se parten en dos y dos. Son CUENTAS DE PEDIDOS, nunca euros: esa hoja no trae dinero. */
+.cifrasResumen { display: flex; flex-wrap: wrap; gap: 14px 22px; }
+.cifrasResumen > div { flex: 1 1 40%; min-width: 0; }
