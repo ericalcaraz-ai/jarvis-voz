@@ -267,15 +267,30 @@ function montaOrbe(lienzo) {
   }
 
   /* EL SÍMBOLO DE EYGHT WORLD, delante de la bola. Es el trazo del logo de verdad (el SVG de
-     Eric), en u de -0,5 a 0,5 y v de 0 abajo a 1 arriba. */
+     Eric), en u de -0,5 a 0,5 y v de 0 abajo a 1 arriba.
+
+     EN MADERA, NO EN HUESO (Eric, 13-12-2026: *"Las letras ey del logo, salen en blanco, ponlas en
+     el color que toca"*). En el logo de EYGHT el símbolo es de madera; aqui salia en hueso, que es
+     el blanco de la casa, y un simbolo de marca del color equivocado es otra marca.
+     Es madera LISA, no veteada: un trazo de canvas no tiene veta. La veta esta en el logo de
+     verdad, el PNG; esto es el dibujo en movimiento, y a este tamaño la veta no se veria.
+     El resplandor va tambien en madera: trazo de un color y luz de otro ensucia el borde.
+
+     PISA UNA DECISION ANTERIOR, Y SE HACE A SABIENDAS: `hacer_icono.js` (lineas 100-105) deja las
+     letras en hueso en la pieza de Jarvis *porque* lleva aros de madera alrededor, y en madera el
+     centro se confunde con los aros. Este orbe TAMBIEN lleva aros de madera, asi que el riesgo es
+     el mismo. Aqui no pasa por dos razones que alli no se daban: el simbolo va SOBRE LA BOLA, que
+     es verde y azul, no sobre el fondo oscuro; y el orbe se dibuja grande, no a 192 px. Mirado en
+     el movil el 13-12-2026 y se lee. El icono de Jarvis NO se ha tocado: sigue en hueso. Si algun
+     dia se ve emborronado en una pantalla pequeña, el culpable es esto. */
   var LOGO_RATIO = 764 / 321;
   function simboloEyght(alto, alfa) {
     var ancho = alto * LOGO_RATIO, s, i, pts;
     o.save();
     o.lineJoin = 'round'; o.lineCap = 'round';
-    o.strokeStyle = tinte(HUESO, alfa);
+    o.strokeStyle = tinte(MADERA, alfa);
     o.lineWidth = Math.max(1.4, 2.2 * u1);
-    o.shadowBlur = 12 * u1; o.shadowColor = tinte(HUESO, 0.7);
+    o.shadowBlur = 12 * u1; o.shadowColor = tinte(MADERA, 0.7);
     for (s = 0; s < LOGO_EYGHT.length; s++) {
       pts = LOGO_EYGHT[s];
       o.beginPath();

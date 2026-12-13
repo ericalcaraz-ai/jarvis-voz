@@ -81,33 +81,55 @@ var YO = null;
  *   - `donde`: una direccion aparte, para lo que no es una pantalla del portal (Jarvis por voz,
  *     que es otra cosa) o para lo que todavia no se ha traido dentro.
  *
- * Las direcciones van desde la carpeta de la portada (web/eyght/, web/ktorce/...), por eso el ../ */
+ * Las direcciones van desde la carpeta de la portada (web/eyght/, web/ktorce/...), por eso el ../
+ *
+ * EL COLOR Y EL DIBUJO (13-12-2026) son parte de la puerta, no adorno: en el movil se busca por
+ * color y por forma antes que por el rotulo. `tono` es una variable de puerta.css -una por sitio-
+ * y `icono` el nombre de un trazo de los de abajo. Una puerta sin tono sale en madera, que es el
+ * acento de la casa, y sin icono sale sin dibujo: ninguna de las dos cosas la rompe. */
+var ICONOS = {
+  /* Trazos simples, del mismo grosor y sin relleno: en 19 pixeles un dibujo detallado es una
+     mancha. Cada uno dice lo que hay detras, no una metafora. */
+  casa:     '<path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/><path d="M9.5 21v-6h5v6"/>',
+  papel:    '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h6"/>',
+  caja:     '<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="m3 7.5 9 4.5 9-4.5"/><path d="M12 12v9"/>',
+  lista:    '<path d="M8 6h12M8 12h12M8 18h12"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
+  calendario:'<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  gente:    '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.5a3.2 3.2 0 0 1 0 6"/><path d="M18 14.8c2 .7 3.5 2.6 3.5 5.2"/>',
+  mesa:     '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M2 20.5h20M9 16.5v4M15 16.5v4"/>',
+  torre:    '<path d="M6 21V7l6-4 6 4v14"/><path d="M6 11h12M6 16h12"/><path d="M10.5 21v-3h3v3"/>',
+  reloj:    '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5.2l3.2 2"/>',
+  sol:      '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/>',
+  euro:     '<circle cx="12" cy="12" r="8.5"/><path d="M15.5 9a4.5 4.5 0 0 0-6.6 2"/><path d="M15.5 15a4.5 4.5 0 0 1-6.6-2"/><path d="M7 11h6M7 13.5h6"/>',
+  llave:    '<circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H21l-2 2.5M17 12v2.5"/>',
+  robot:    '<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4.5M9 13h.01M15 13h.01M9.5 16h5"/>'
+};
 var PUERTAS = {
   /* LA CHARLA, YA DENTRO (12-12-2026). Antes esto sacaba a otra pagina (`donde`), que es justo
      lo que Eric no queria: "todo en un mismo sitio". Ahora es una pantalla mas.
      La pagina de voz NO se borra: sigue siendo la que habla y escucha de verdad en el coche, y
      hasta que eso este aqui dentro, se entra a ella desde esta misma pantalla. */
   jarvis:            { que: 'Hablar con Jarvis',        de: 'Obras, cortes, pedidos, agenda y correo', vista: 'jarvis', existe: true },
-  torre:             { que: 'La torre',                 de: 'Las ocho plantas y el estado de cada empresa', existe: false },
-  agentes:           { que: 'Los agentes',              de: 'Quien trabaja de noche y si alguno se ha caido', vista: 'agentes', existe: true },
+  torre:             { que: 'La torre',                 de: 'Las ocho plantas y el estado de cada empresa', existe: false, tono: 'cGente', icono: 'torre' },
+  agentes:           { que: 'Los agentes',              de: 'Quien trabaja de noche y si alguno se ha caido', vista: 'agentes', existe: true, tono: 'cJarvis', icono: 'robot' },
   /* TU MESA (13-12-2026). Traida del panel, donde se llamaba "La mesa de Eric". Aqui se llama
      "Tu mesa" porque la app habla de tu a quien entra, y el nombre propio sobra cuando la
      pantalla solo la ve el. */
-  mesa:              { que: 'Tu mesa',                  de: 'Documentos que esperan que decidas tu', vista: 'mesa', existe: true },
-  obras:             { que: 'Obras',                    de: 'Lo que hay en marcha y lo que falta', vista: 'obras', existe: true },
-  facturas:          { que: 'Facturas',                 de: 'Lo que falta por cobrar y por pagar', vista: 'facturas', existe: true },
-  pedidos:           { que: 'Pedidos',                 de: 'Lo que se ha pedido a cada proveedor', vista: 'pedidos', existe: true },
-  personal:          { que: 'Personal',                 de: 'Fichajes, vacaciones y nominas de todos', existe: false },
-  tareas:            { que: 'Tareas',                   de: 'Lo que hay que hacer', vista: 'tareas', existe: true },
-  agenda:            { que: 'Agenda',                   de: 'Visitas y montajes', vista: 'agenda', existe: true },
-  fichajes_todos:    { que: 'Fichajes de todos',        de: 'Quien ha entrado y cuando', existe: false },
-  vacaciones_todas:  { que: 'Vacaciones de todos',      de: 'Pedidas y aprobadas', existe: false },
-  nominas_todas:     { que: 'Nominas',                  de: 'De todas las empresas', existe: false },
-  accesos:           { que: 'Accesos',                  de: 'Quien entra, a que empresa y con que papel', vista: 'accesos', existe: true },
-  mi_ficha:          { que: 'Fichar',                   de: 'Entrada y salida de hoy', existe: false },
-  mi_parte:          { que: 'Mi trabajo de hoy',        de: 'Lo que me toca', existe: false },
-  mis_vacaciones:    { que: 'Mis vacaciones',           de: 'Pedir y ver las que me quedan', existe: false },
-  mis_nominas:       { que: 'Mis nominas',              de: 'Descargarlas', existe: false }
+  mesa:              { que: 'Tu mesa',                  de: 'Documentos que esperan que decidas tu', vista: 'mesa', existe: true, tono: 'cMesa', icono: 'mesa' },
+  obras:             { que: 'Obras',                    de: 'Lo que hay en marcha y lo que falta', vista: 'obras', existe: true, tono: 'cObras', icono: 'casa' },
+  facturas:          { que: 'Facturas',                 de: 'Lo que falta por cobrar y por pagar', vista: 'facturas', existe: true, tono: 'cFacturas', icono: 'euro' },
+  pedidos:           { que: 'Pedidos',                 de: 'Lo que se ha pedido a cada proveedor', vista: 'pedidos', existe: true, tono: 'cPedidos', icono: 'caja' },
+  personal:          { que: 'Personal',                 de: 'Fichajes, vacaciones y nominas de todos', existe: false, tono: 'cGente', icono: 'gente' },
+  tareas:            { que: 'Tareas',                   de: 'Lo que hay que hacer', vista: 'tareas', existe: true, tono: 'cTareas', icono: 'lista' },
+  agenda:            { que: 'Agenda',                   de: 'Visitas y montajes', vista: 'agenda', existe: true, tono: 'cAgenda', icono: 'calendario' },
+  fichajes_todos:    { que: 'Fichajes de todos',        de: 'Quien ha entrado y cuando', existe: false, tono: 'cAgenda', icono: 'reloj' },
+  vacaciones_todas:  { que: 'Vacaciones de todos',      de: 'Pedidas y aprobadas', existe: false, tono: 'cObras', icono: 'sol' },
+  nominas_todas:     { que: 'Nominas',                  de: 'De todas las empresas', existe: false, tono: 'cFacturas', icono: 'papel' },
+  accesos:           { que: 'Accesos',                  de: 'Quien entra, a que empresa y con que papel', vista: 'accesos', existe: true, tono: 'cGente', icono: 'llave' },
+  mi_ficha:          { que: 'Fichar',                   de: 'Entrada y salida de hoy', existe: false, tono: 'cAgenda', icono: 'reloj' },
+  mi_parte:          { que: 'Mi trabajo de hoy',        de: 'Lo que me toca', existe: false, tono: 'cTareas', icono: 'lista' },
+  mis_vacaciones:    { que: 'Mis vacaciones',           de: 'Pedir y ver las que me quedan', existe: false, tono: 'cObras', icono: 'sol' },
+  mis_nominas:       { que: 'Mis nominas',              de: 'Descargarlas', existe: false, tono: 'cFacturas', icono: 'papel' }
 };
 
 function $(id) { return document.getElementById(id); }
@@ -158,7 +180,27 @@ function monta() {
         '</p>' +
       '</div>' +
 
+      /* LA PORTADA DE DENTRO (13-12-2026). Eric, al verla en el movil: *"quiero que cuando entre
+         yo con mi usuario ya salga Jarvis directamente para hablar con el"*. Asi que al entrar NO
+         sale una lista: sale Jarvis, con su orbe y su cajon, y el resto de la casa queda debajo
+         en fichas de colores. La lista de dieciseis botones iguales era lo que el llamo cutre, y
+         tenia razon.
+         El titulo y el sello de la portada se esconden al entrar y su sitio lo ocupa `cabecera`,
+         que dice lo mismo en una linea: quien eres y en que casa estas. */
       '<div id="dentro" hidden>' +
+        '<div class="cabecera">' +
+          '<div class="sello" id="selloDentro"></div>' +
+          '<div class="cabeceraQuien">' +
+            '<p class="cabeceraHola" id="hola"></p>' +
+            '<p class="cabeceraCasa" id="casa"></p>' +
+          '</div>' +
+        '</div>' +
+        '<div id="inicioJarvis"></div>' +
+        '<p class="rotuloResto" id="rotuloResto" hidden>Y lo demás de la casa</p>' +
+        /* SIN class="rejilla" AQUI, y es importante: las rejillas van DENTRO. Si este div fuera
+           el grid, cada hijo ocuparia una celda y el rotulo "Todavia no esta hecho" se pondria
+           al lado de las fichas en vez de debajo, dejandolas en media pantalla. Pasó al
+           montarlo el 13-12-2026 y se vio en la primera captura. */
         '<div id="puertas"></div>' +
         '<p class="pie"><span id="quien"></span> · ' +
           '<button class="salir" id="salir" type="button">Salir</button></p>' +
@@ -253,6 +295,25 @@ function pinta(yo) {
   caraDe(e);
   $('bajo').textContent = yo.nombre ? ('Hola, ' + yo.nombre + '.') : '';
 
+  /* LA CABECERA DE DENTRO. El sello y el titulo grandes son de la PORTADA, de antes de entrar;
+     una vez dentro ocupan media pantalla para decir algo que ya sabes. Se esconden y en su sitio
+     va una linea: tu nombre y la casa en la que estas. */
+  $('hola').textContent = yo.nombre ? ('Hola, ' + yo.nombre) : 'Hola';
+  $('casa').textContent = e.nombre || PORTADA.nombre || '';
+  var selloDentro = $('selloDentro');
+  selloDentro.textContent = '';
+  if (e.logo) {
+    var mini = document.createElement('img');
+    mini.alt = '';
+    mini.onerror = function () { selloDentro.textContent = inicial(e); };
+    mini.src = e.logo;
+    selloDentro.appendChild(mini);
+  } else {
+    selloDentro.textContent = inicial(e);
+  }
+  $('marca').hidden = true; $('sello').hidden = true; $('titulo').hidden = true;
+  $('bajo').hidden = true;
+
   /* LO QUE FUNCIONA ARRIBA, LO QUE FALTA ABAJO Y APARTE (11-12-2026).
      Antes salian las dieciseis puertas en una sola lista, y doce de ellas apagadas. Quien entra a
      trabajar tiene que ver primero lo que PUEDE hacer; lo que falta importa, pero no el primer
@@ -261,23 +322,28 @@ function pinta(yo) {
   var hechas = '', faltan = 0, hFaltan = '';
   var puertas = yo.puertas || [];
   for (var i = 0; i < puertas.length; i++) {
-    var p = PUERTAS[puertas[i]];
+    var nombreP = puertas[i];
+    var p = PUERTAS[nombreP];
     if (!p) continue;                      // una puerta que el servidor nombra y aqui no existe: no se inventa
+    /* JARVIS NO VA EN LA REJILLA: ya esta arriba, abierto y esperando. Ponerlo tambien aqui seria
+       una puerta al sitio donde ya estas. */
+    if (nombreP === 'jarvis') continue;
     if (p.existe) {
-      hechas += '<button class="puerta" type="button"' +
-                (p.vista ? ' data-vista="' + p.vista + '"' : ' data-donde="' + p.donde + '"') +
-                '>' + p.que + '<small>' + p.de + '</small></button>';
+      hechas += fichaDePuerta(p, false);
     } else {
       faltan++;
-      hFaltan += '<button class="puerta" type="button" disabled>' + p.que +
-                 '<small>' + p.de + '</small></button>';
+      hFaltan += fichaDePuerta(p, true);
     }
   }
-  var h = hechas;
+  /* Dos rejillas separadas por su rotulo, y el rotulo FUERA de la rejilla: metido dentro ocuparia
+     una celda y partiria las fichas en columnas descuadradas. */
+  var h = hechas ? '<div class="rejilla">' + hechas + '</div>' : '';
   if (faltan) {
-    h += '<p class="seccion">Todavía no está hecho · ' +
-         (faltan === 1 ? '1 pantalla' : faltan + ' pantallas') + '</p>' + hFaltan;
+    h += '<p class="rotuloResto">Todavía no está hecho · ' +
+         (faltan === 1 ? '1 pantalla' : faltan + ' pantallas') + '</p>' +
+         '<div class="rejilla">' + hFaltan + '</div>';
   }
+  $('rotuloResto').hidden = !hechas;
   $('puertas').innerHTML = h || '<p class="bajo">Todavia no tienes nada aqui dentro.</p>';
 
   var fuera = $('puertas').querySelectorAll('button[data-donde]');
@@ -295,6 +361,28 @@ function pinta(yo) {
   $('quien2').textContent = yo.correo || '';
   $('entrar').hidden = true;
   $('dentro').hidden = false;
+
+  /* Y LO ULTIMO ES LO PRIMERO QUE SE VE: Jarvis montado y esperando, sin tener que pulsar nada.
+     Si el usuario entro por un enlace a una pantalla concreta (#agenda), manda el enlace: para
+     eso lo escribio. */
+  llenaJarvis($('inicioJarvis'));
+}
+
+/* Una ficha del resto de la casa: dibujo, nombre y para que sirve, con el color de su sitio.
+   `apagada` son las que todavia no estan hechas: se enseñan igual, porque esconderlas seria
+   prometer menos de lo que va a haber, pero no se pueden pulsar. */
+function fichaDePuerta(p, apagada) {
+  var tono = p.tono ? 'var(--' + p.tono + ')' : 'var(--aviso)';
+  var dibujo = ICONOS[p.icono] || '';
+  return '<button class="ficha" type="button" style="--tono:' + tono + '"' +
+         (apagada ? ' disabled' :
+            (p.vista ? ' data-vista="' + p.vista + '"' : ' data-donde="' + p.donde + '"')) +
+         '>' +
+           (dibujo ? '<span class="fichaIcono"><svg viewBox="0 0 24 24" aria-hidden="true">' +
+                     dibujo + '</svg></span>' : '') +
+           '<span class="fichaQue">' + p.que + '</span>' +
+           '<span class="fichaDe">' + p.de + '</span>' +
+         '</button>';
 }
 
 /* ====================================================================== LAS PANTALLAS DE DENTRO
@@ -317,8 +405,12 @@ var VISTAS = {
 function menu() {
   $('pantalla').hidden = true;
   $('dentro').hidden = false;
-  $('bajo').hidden = false;
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  /* EL ORBE VUELVE A CASA. Vive en un canvas, y solo puede estar en uno: si se ha abierto la
+     pantalla #jarvis, el orbe se mudo alli y el canvas de la portada se quedo muerto. Al volver
+     se vuelve a montar, y la conversacion no se pierde porque CHARLA es de la aplicacion, no de
+     la pantalla. Solo si ya se ha entrado: antes de entrar no hay a quien hablarle. */
+  if (YO) llenaJarvis($('inicioJarvis'));
 }
 
 function abrePantalla(nombre) {
@@ -1468,8 +1560,13 @@ var CHARLA = [];
    que se vea por que. */
 var ORBE = null, VOZ = null;
 
-function llenaJarvis() {
-  var cuerpo = $('pantallaCuerpo');
+/* `donde` es el sitio donde montarse. Desde el 13-12-2026 esto se usa en DOS sitios: la portada de
+   dentro (lo primero que se ve al entrar) y la pantalla #jarvis de siempre, que sigue existiendo
+   porque hay enlaces guardados que apuntan ahi. Sin el parametro, se monta en la pantalla, como
+   antes. El orbe y la voz se montan UNA VEZ y se mudan al canvas nuevo: por eso se puede pintar
+   en un sitio y en otro sin dejar dos bucles de dibujo girando. */
+function llenaJarvis(donde) {
+  var cuerpo = donde || $('pantallaCuerpo');
   cuerpo.textContent = '';
 
   /* EL ORBE, ARRIBA DEL TODO (Eric, 13-12-2026: "quiero que haya el orbe para hablar con el
@@ -1493,7 +1590,7 @@ function llenaJarvis() {
   /* El cajon de escribir va ARRIBA a proposito: en el movil, con el teclado abierto, lo de
      abajo queda tapado. Y el boton de dictar del teclado es el que convierte esto en hablar. */
   var caja = document.createElement('div');
-  caja.className = 'tarjeta';
+  caja.className = 'tarjeta hablarle';
 
   var campo = document.createElement('textarea');
   campo.className = 'dime';
@@ -1516,9 +1613,9 @@ function llenaJarvis() {
   /* La pagina de voz sigue existiendo: es la del COCHE, conversacion seguida sin tocar nada.
      Lo de aqui es para cuando estas delante de la pantalla. */
   var aparte = document.createElement('a');
-  aparte.className = 'bajo';
+  aparte.className = 'alCoche';
   aparte.setAttribute('href', '../jarvis_voz.html');
-  aparte.textContent = 'Conduciendo, la pagina de voz: habla sola y no hay que tocar nada';
+  aparte.textContent = 'Conduciendo: habla sola';
   cuerpo.appendChild(aparte);
 
   pintaCharla(hilo);

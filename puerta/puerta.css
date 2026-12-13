@@ -10,10 +10,24 @@
  * KTORCE), y el acento en madera (--aviso). El marron de KTORCE es MADERA VETEADA, no marron
  * pintado, y aqui se usa como acento calido, que es lo que hace la madera en un local.
  */
+/* EL COLOR (13-12-2026). Eric vio la aplicacion en el movil y dijo: *"Es lo mas cutre que he visto
+ * en mi vida... no quiero que todo sea negro, sin color, y tan basico, quiero un app espectacular,
+ * llamativa e intuitiva, facil de usar, alegre de ver"*. Tenia razon: era una lista de botones
+ * grises sobre negro.
+ *
+ * LO QUE NO CAMBIA, porque es la marca: el verde sigue mandando y la madera sigue siendo el acento
+ * calido. Lo que cambia es que el fondo ya no es casi negro sino un VERDE PROFUNDO con luz detras,
+ * y que cada sitio de la casa tiene SU color, para que se reconozca de un vistazo sin leer.
+ *
+ * Los colores de seccion son vivos pero no chillones: todos salen del mismo sitio -verde, madera,
+ * y los que hacian falta para distinguir- y todos pasan contraste sobre el papel oscuro. */
 :root{
-  --tinta:#F3F1EA; --fondo:#12150F; --papel:#1B1F17; --linea:#2E342A;
-  --gris:#A9AFA0; --marca:#1F2A24; --aviso:#E0B66B;
+  --tinta:#F6F4EC; --fondo:#0E1A14; --papel:#17241C; --papelAlto:#1D2C23; --linea:#31443A;
+  --gris:#A7B6AA; --marca:#1F2A24; --aviso:#E8BE72;
   --bien:#8FBF7F;
+  /* la paleta de la casa: una por sitio, para que el ojo lo encuentre antes de leer el rotulo */
+  --cJarvis:#54C9A8; --cObras:#E8BE72; --cFacturas:#7FC6F5; --cPedidos:#C7A3F0;
+  --cTareas:#F09A8C;  --cAgenda:#8FD98A; --cGente:#F2C4DC;  --cMesa:#E0C98F;
   color-scheme:dark;              /* para que el teclado del movil y las barras salgan oscuros */
 }
 *{box-sizing:border-box}
@@ -24,6 +38,14 @@ body{margin:0;background:var(--fondo);color:var(--tinta);
   padding-top:calc(26px + env(safe-area-inset-top));
   min-height:100vh;
   -webkit-text-size-adjust:100%}
+/* La luz de detras. Dos manchas muy abiertas -verde arriba a la izquierda, madera abajo a la
+ * derecha- que quitan el negro plano sin pintar nada encima: va FIJA y detras de todo, asi que no
+ * se mueve al bajar la lista ni tapa un solo boton. */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(90vw 60vh at 8% -8%, rgba(84,201,168,.16), transparent 70%),
+    radial-gradient(80vw 55vh at 108% 104%, rgba(232,190,114,.13), transparent 70%),
+    linear-gradient(180deg,#101E17 0%, var(--fondo) 48%, #0B1510 100%)}
 .centro{max-width:560px;margin:0 auto}
 h1{font:600 30px/1.2 "Palatino Linotype",Palatino,Georgia,serif;margin:0 0 4px;letter-spacing:.5px;
   text-wrap:balance}
@@ -211,3 +233,105 @@ input:focus,select:focus{outline:none;border-color:var(--aviso)}
    se parten en dos y dos. Son CUENTAS DE PEDIDOS, nunca euros: esa hoja no trae dinero. */
 .cifrasResumen { display: flex; flex-wrap: wrap; gap: 14px 22px; }
 .cifrasResumen > div { flex: 1 1 40%; min-width: 0; }
+
+/* ===========================================================================================
+   LA PORTADA DE DENTRO  ·  13-12-2026
+   Antes, al entrar salia una lista de dieciseis botones iguales y Jarvis era uno mas, el
+   primero. Eric: *"quiero que cuando entre yo con mi usuario ya salga Jarvis directamente para
+   hablar con el"*. Asi que al entrar se abre Jarvis, y el resto de la casa queda debajo, en
+   fichas con su color: se reconocen por el color antes de leer el rotulo, que es como se usa
+   una aplicacion de verdad con el movil en una mano y un metro en la otra.
+   =========================================================================================== */
+
+/* La cabecera de dentro: pequeña, para que el orbe sea lo primero y no el tercero. */
+.cabecera{display:flex;align-items:center;gap:12px;margin:0 0 16px}
+.cabecera .sello{width:42px;height:42px;border-radius:12px;margin:0;flex:0 0 auto}
+.cabeceraQuien{min-width:0}
+.cabeceraHola{font:600 19px/1.2 "Palatino Linotype",Palatino,Georgia,serif;margin:0;
+  letter-spacing:.3px;overflow-wrap:anywhere}
+.cabeceraCasa{color:var(--gris);font-size:12.5px;margin:1px 0 0;letter-spacing:.3px}
+
+/* EL ORBE, QUE AHORA ES LA PORTADA. Lleva su propia luz detras -del color de Jarvis- para que
+   parezca encendido y no un dibujo pegado sobre un fondo. */
+.sitioOrbe{position:relative;text-align:center;padding-block:10px 16px;border:none;
+  background:none}
+.sitioOrbe::before{content:"";position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);
+  width:min(78vw,330px);aspect-ratio:1;border-radius:50%;z-index:0;pointer-events:none;
+  background:radial-gradient(circle,rgba(84,201,168,.26),rgba(84,201,168,.07) 48%,transparent 70%);
+  animation:latido 5.5s ease-in-out infinite}
+@keyframes latido{0%,100%{opacity:.75;transform:translate(-50%,-50%) scale(1)}
+                  50%   {opacity:1;  transform:translate(-50%,-50%) scale(1.06)}}
+.sitioOrbe .elOrbe,.sitioOrbe .rotuloOrbe{position:relative;z-index:1}
+.rotuloOrbe{color:var(--cJarvis)}
+
+/* El cajon de hablarle, con el borde encendido: es lo que hay que tocar. */
+.hablarle{background:linear-gradient(180deg,rgba(84,201,168,.10),rgba(84,201,168,.02));
+  border:1px solid rgba(84,201,168,.35);border-radius:18px;padding:14px;margin-bottom:8px}
+.hablarle .dime{background:rgba(0,0,0,.22);border-color:rgba(84,201,168,.28)}
+.hablarle .dime:focus{outline:none;border-color:var(--cJarvis)}
+.hablarle .boton{background:linear-gradient(180deg,#5FD4B2,#36A98A);color:#07241C;
+  border:none;font-weight:600;letter-spacing:.2px;box-shadow:0 6px 18px rgba(84,201,168,.22)}
+.hablarle .boton:active{transform:translateY(1px);box-shadow:none}
+
+/* ------------------------------------------------------- las fichas del resto de la casa */
+.rotuloResto{color:var(--gris);font-size:12px;letter-spacing:.8px;text-transform:uppercase;
+  margin:24px 0 11px}
+.rejilla{display:grid;grid-template-columns:repeat(2,1fr);gap:11px}
+@media (min-width:560px){ .rejilla{grid-template-columns:repeat(3,1fr)} }
+
+/* Cada ficha toma su color de --tono, que lo pone el boton. Un solo estilo, ocho caras. */
+.ficha{--tono:var(--aviso);
+  position:relative;display:flex;flex-direction:column;gap:7px;align-items:flex-start;
+  min-height:104px;padding:14px 13px;text-align:left;cursor:pointer;font:inherit;
+  color:var(--tinta);border-radius:17px;overflow:hidden;
+  border:1px solid color-mix(in srgb, var(--tono) 32%, var(--linea));
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--tono) 13%, var(--papelAlto)) 0%,
+                            var(--papel) 62%);
+  transition:transform .1s ease, border-color .15s ease, box-shadow .2s ease}
+.ficha:hover{border-color:var(--tono);
+  box-shadow:0 8px 22px color-mix(in srgb, var(--tono) 18%, transparent)}
+.ficha:active{transform:scale(.975)}
+/* el trazo de color de arriba: lo que se ve de reojo al bajar */
+.ficha::after{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--tono);
+  opacity:.9}
+.fichaIcono{width:34px;height:34px;border-radius:11px;display:flex;align-items:center;
+  justify-content:center;flex:0 0 auto;
+  background:color-mix(in srgb, var(--tono) 20%, transparent);
+  border:1px solid color-mix(in srgb, var(--tono) 34%, transparent)}
+.fichaIcono svg{width:19px;height:19px;stroke:var(--tono);fill:none;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round}
+.fichaQue{font:600 15px/1.25 "Palatino Linotype",Palatino,Georgia,serif;letter-spacing:.3px}
+.fichaDe{color:var(--gris);font-size:11.5px;line-height:1.35;margin:-3px 0 0}
+/* las que todavia no estan: se ven, pero apagadas y sin prometer nada */
+.ficha[disabled]{cursor:default;opacity:.42;border-style:dashed}
+.ficha[disabled]:hover{box-shadow:none;border-color:color-mix(in srgb,var(--tono) 32%,var(--linea))}
+.ficha[disabled]:active{transform:none}
+
+/* Sin color-mix (moviles viejos) las fichas se quedarian sin fondo. Esto les deja el papel de
+   siempre y el trazo de color arriba, que es lo que las distingue. */
+@supports not (background: color-mix(in srgb, red 10%, blue)){
+  .ficha{background:var(--papelAlto);border-color:var(--linea)}
+  .fichaIcono{background:rgba(255,255,255,.06);border-color:var(--linea)}
+}
+
+/* El atajo a la pagina del coche. Era un enlace subrayado de dos lineas que partia la portada por
+   la mitad; ahora es una pastilla callada, que es lo que tiene que ser: no se usa delante de la
+   pantalla, se usa conduciendo. */
+.alCoche{display:inline-flex;align-items:center;gap:8px;margin:4px 0 0;padding:9px 14px;
+  border-radius:999px;text-decoration:none;font-size:13px;color:var(--gris);
+  background:rgba(255,255,255,.035);border:1px solid var(--linea);
+  transition:color .15s ease,border-color .15s ease}
+.alCoche:hover{color:var(--tinta);border-color:var(--cJarvis)}
+.alCoche::before{content:"";width:16px;height:16px;flex:0 0 auto;background:currentColor;
+  -webkit-mask:center/contain no-repeat var(--dibujoCoche);
+          mask:center/contain no-repeat var(--dibujoCoche)}
+:root{--dibujoCoche:url("data:image/svg+xml;utf8,\
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' \
+stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'>\
+<path d='M4 16v-3.2L6 7h12l2 5.8V16'/><path d='M3 16h18v2.5h-3V16M6 18.5V16H3'/>\
+<circle cx='7.5' cy='13.5' r='.01'/><circle cx='16.5' cy='13.5' r='.01'/></svg>")}
+
+/* El pie, mas discreto que antes: salir no es lo que se viene a hacer aqui. */
+.pie{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:26px;
+  padding-top:14px;border-top:1px solid var(--linea);font-size:12.5px}
