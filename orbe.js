@@ -436,6 +436,15 @@ function montaOrbe(lienzo) {
   /* Lo unico que se puede tocar desde fuera. */
   return {
     modo: function (e) { if (e === undefined) return modo; modo = e; return modo; },
-    golpe: function (cuanto) { energia = Math.min(1, energia + (cuanto || 0)); }
+    golpe: function (cuanto) { energia = Math.min(1, energia + (cuanto || 0)); },
+    /* MUDARSE A OTRO CANVAS. En la app, cada vez que se abre una pantalla se vuelve a pintar el
+       cuerpo entero, asi que el canvas de antes ya no esta en la pagina y el de ahora es otro.
+       Montar un orbe nuevo cada vez dejaria bucles de dibujo girando de fondo, uno por visita,
+       calentando el movil sin que se vea por que. Asi que el orbe es el mismo y se muda. */
+    mudate: function (otro) {
+      if (!otro || !otro.getContext) return;
+      orbe = otro;
+      o = orbe.getContext('2d');
+    }
   };
 }

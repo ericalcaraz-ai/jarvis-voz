@@ -184,3 +184,25 @@ input:focus,select:focus{outline:none;border-color:var(--aviso)}
 .hilo{margin:10px 0 0}
 .turno{margin:8px 0 0}
 .turnoMio{border-left:3px solid var(--gris)}
+
+/* EL ORBE, DENTRO DE LA APP (13-12-2026). El dibujo lo hace orbe.js; esto solo le da sitio.
+   Se toca para hablarle, asi que el dedo tiene que ver que es tocable: cursor de mano y un
+   punto de apoyo visual al pulsar. */
+.sitioOrbe { text-align: center; padding-block: 18px; }
+.elOrbe {
+  width: min(62vw, 260px);
+  height: auto;
+  display: block;
+  margin: 0 auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;   /* el recuadro gris del movil al tocar, fuera */
+  transition: transform .12s ease;
+}
+.elOrbe:active { transform: scale(.97); }
+.rotuloOrbe {
+  margin: 10px 0 0;
+  font-size: .82rem;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--gris);
+}

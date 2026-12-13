@@ -1316,9 +1316,33 @@ function filaCorrida(c) {
    conversacion. */
 var CHARLA = [];
 
+/* EL ORBE y LA VOZ viven en orbe.js y voz.js, al lado de la app, y los comparte con la pagina
+   de voz. Se montan UNA VEZ y se guardan aqui: si se montaran cada vez que se abre la pantalla,
+   cada visita dejaria otro bucle de dibujo girando de fondo, y el movil se iria calentando sin
+   que se vea por que. */
+var ORBE = null, VOZ = null;
+
 function llenaJarvis() {
   var cuerpo = $('pantallaCuerpo');
   cuerpo.textContent = '';
+
+  /* EL ORBE, ARRIBA DEL TODO (Eric, 13-12-2026: "quiero que haya el orbe para hablar con el
+     como en el panel"). Se toca y escucha; se vuelve a tocar y para. Debajo, el rotulo dice en
+     que anda, porque un dibujo bonito que no dice si te esta oyendo no sirve de nada. */
+  var sitio = document.createElement('div');
+  sitio.className = 'tarjeta sitioOrbe';
+
+  var lienzo = document.createElement('canvas');
+  lienzo.className = 'elOrbe';
+  lienzo.setAttribute('width', '520');
+  lienzo.setAttribute('height', '520');
+  sitio.appendChild(lienzo);
+
+  var rotulo = document.createElement('p');
+  rotulo.className = 'rotuloOrbe';
+  sitio.appendChild(rotulo);
+
+  cuerpo.appendChild(sitio);
 
   /* El cajon de escribir va ARRIBA a proposito: en el movil, con el teclado abierto, lo de
      abajo queda tapado. Y el boton de dictar del teclado es el que convierte esto en hablar. */
@@ -1343,22 +1367,66 @@ function llenaJarvis() {
   hilo.className = 'hilo';
   cuerpo.appendChild(hilo);
 
-  /* La pagina de voz sigue existiendo y es la que habla y escucha de verdad. Mientras eso no
-     este aqui dentro, se entra desde aqui en vez de dejarla perdida en otro sitio. */
+  /* La pagina de voz sigue existiendo: es la del COCHE, conversacion seguida sin tocar nada.
+     Lo de aqui es para cuando estas delante de la pantalla. */
   var aparte = document.createElement('a');
   aparte.className = 'bajo';
   aparte.setAttribute('href', '../jarvis_voz.html');
-  aparte.textContent = 'Para hablar y que te conteste en voz alta, la pagina de voz';
+  aparte.textContent = 'Conduciendo, la pagina de voz: habla sola y no hay que tocar nada';
   cuerpo.appendChild(aparte);
 
   pintaCharla(hilo);
 
+  /* ----------------------------------------------------------------- el orbe y la voz */
+  if (!ORBE && typeof montaOrbe === 'function') ORBE = montaOrbe(lienzo);
+  else if (ORBE) ORBE.mudate(lienzo);          // la pantalla se vuelve a pintar: el canvas es otro
+  if (!VOZ && typeof montaVoz === 'function') VOZ = montaVoz();
+
+  function diQueAnda(q) { rotulo.textContent = q; }
+
+  if (!ORBE) {
+    /* Si orbe.js no ha cargado, la charla tiene que seguir funcionando igual. */
+    sitio.hidden = true;
+  } else if (!VOZ || !VOZ.puedeOir) {
+    diQueAnda('Este navegador no trae microfono. Escribele.');
+  } else {
+    diQueAnda('Tocame y hablame');
+  }
+
   var enviando = false;
-  function manda_() {
+
+  /* Tocar el orbe: si esta escuchando, para; si esta hablando, callalo; si no, escucha. */
+  lienzo.onclick = function () {
+    if (!VOZ) return;
+    if (VOZ.escuchando()) { VOZ.para(); return; }
+    if (ORBE && ORBE.modo() === 'hablando') { VOZ.callar(); ORBE.modo('listo'); diQueAnda('Tocame y hablame'); return; }
+    if (enviando) return;
+    if (!VOZ.puedeOir) return;
+
+    ORBE.modo('oyendo');
+    diQueAnda('Te escucho');
+    VOZ.escucha({
+      alOir: function (trozo) { campo.value = trozo; ORBE.golpe(0.25); },
+      alEntender: function (dicho) { campo.value = dicho; manda_(true); },
+      alAcabar: function (dicho) {
+        if (!dicho) { ORBE.modo('listo'); diQueAnda('No te he oido. Tocame otra vez.'); }
+      },
+      alFallar: function (porque) {
+        ORBE.modo('listo');
+        diQueAnda(porque === 'not-allowed' || porque === 'service-not-allowed'
+                  ? 'No me dejas usar el microfono. Escribele.'
+                  : 'No te he podido oir. Tocame otra vez.');
+      }
+    });
+  };
+
+  function manda_(enVozAlta) {
     var dicho = (campo.value || '').trim();
     if (!dicho || enviando) return;
     enviando = true;
     manda.textContent = 'Pensando...';
+    if (ORBE) ORBE.modo('pensando');
+    diQueAnda('Pensando');
     CHARLA.push({ quien: 'eric', texto: dicho });
     campo.value = '';
     pintaCharla(hilo);
@@ -1368,14 +1436,27 @@ function llenaJarvis() {
       manda.textContent = 'Preguntar';
       /* Lo que conteste va al hilo, y lo que falle TAMBIEN: un error que solo sale por consola
          es un error que nadie ve, y aqui lo normal sera que falte la palabra de paso. */
-      CHARLA.push({ quien: 'jarvis', texto: (r && r.ok) ? r.texto
-                                   : ((r && r.dilo) || 'No he podido preguntarle.'),
-                    mal: !(r && r.ok) });
+      var bien = !!(r && r.ok);
+      var texto = bien ? r.texto : ((r && r.dilo) || 'No he podido preguntarle.');
+      CHARLA.push({ quien: 'jarvis', texto: texto, mal: !bien });
       pintaCharla(hilo);
+
+      /* SOLO SE LEE EN VOZ ALTA LO QUE SE PREGUNTO HABLANDO. Si uno escribe, es que no quiere
+         que el movil se ponga a hablar: puede estar en una reunion o en casa de un cliente. */
+      if (enVozAlta && bien && VOZ && VOZ.puedeHablar) {
+        VOZ.decir(texto, {
+          alEmpezar: function () { if (ORBE) ORBE.modo('hablando'); diQueAnda('Hablando. Tocame para callarme.'); },
+          alPalabra: function () { if (ORBE) ORBE.golpe(0.45); },
+          alAcabar:  function () { if (ORBE) ORBE.modo('listo'); diQueAnda('Tocame y hablame'); }
+        });
+      } else {
+        if (ORBE) ORBE.modo('listo');
+        diQueAnda(VOZ && VOZ.puedeOir ? 'Tocame y hablame' : '');
+      }
     });
   }
 
-  manda.onclick = manda_;
+  manda.onclick = function () { manda_(false); };
 }
 
 function pintaCharla(hilo) {
