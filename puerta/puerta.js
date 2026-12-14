@@ -110,7 +110,7 @@ var PUERTAS = {
      La pagina de voz NO se borra: sigue siendo la que habla y escucha de verdad en el coche, y
      hasta que eso este aqui dentro, se entra a ella desde esta misma pantalla. */
   jarvis:            { que: 'Hablar con Jarvis',        de: 'Obras, cortes, pedidos, agenda y correo', vista: 'jarvis', existe: true },
-  torre:             { que: 'La torre',                 de: 'Las ocho plantas y el estado de cada empresa', existe: false, tono: 'cGente', icono: 'torre' },
+  torre:             { que: 'La torre',                 de: 'Las ocho plantas y el estado de cada empresa', vista: 'torre', existe: true, tono: 'cGente', icono: 'torre' },
   agentes:           { que: 'Los agentes',              de: 'Quien trabaja de noche y si alguno se ha caido', vista: 'agentes', existe: true, tono: 'cJarvis', icono: 'robot' },
   /* TU MESA (13-12-2026). Traida del panel, donde se llamaba "La mesa de Eric". Aqui se llama
      "Tu mesa" porque la app habla de tu a quien entra, y el nombre propio sobra cuando la
@@ -391,6 +391,7 @@ function fichaDePuerta(p, apagada) {
    nueva es añadir una entrada aqui y su puerta arriba: ni un archivo, ni otro login, ni otra copia
    del codigo de hablar con el servidor. */
 var VISTAS = {
+  torre:   { que: 'La torre', de: 'Las ocho plantas y el estado de cada empresa', llena: llenaTorre },
   agenda:  { que: 'Agenda',  de: 'Visitas y montajes', llena: llenaAgenda },
   accesos: { que: 'Accesos', de: 'Quien entra, a que empresa y con que papel', llena: llenaAccesos },
   obras:   { que: 'Obras',   de: 'Lo que hay en marcha y lo que falta', llena: llenaObras },
@@ -657,6 +658,196 @@ function pintaCitas(cuerpo, r) {
     fila.appendChild(texto);
     caja.appendChild(fila);
   }
+}
+
+/* ------------------------------------------------------------------------------------- LA TORRE
+
+   LAS OCHO PLANTAS Y LA HOLDING, Y DESDE AQUI SE ELIGE EN CUAL ESTAS  (14-12-2026)
+
+   DE DONDE SALE. Eric: *"cuando yo entro con mi email, siempre entro en eyght world, y tengo que
+   tener la opcion de elegir por empresa, que tenga como una pagina principal, y ver a Jarvis, el
+   panel de la holding, y las 8 empresas, una vez elijo una o la otra, entro al panel de cada una,
+   para ver la parte de empleados de cada una, vacaciones trabajadores, numeros de cada empresa"*.
+
+   POR QUE ENTRABA SIEMPRE EN EYGHT, que es lo que hay que entender antes de tocar nada: el
+   servidor, para el jefe, devuelve `empresa: EYGHT` fija y `empresas: todas` (identidad.js,
+   idQuienSoy_). O sea que la lista de las ocho YA LLEGABA al navegador; lo que no habia era
+   pantalla donde elegir. Por eso esto NO toca el servidor: lo que falta es de este lado.
+
+   NO SE INVENTAN EMPRESAS. Se pintan las ocho plantas porque son ocho, pero solo llevan nombre
+   las que el servidor manda. Las demas salen como PLANTA LIBRE, apagadas y sin poder pulsarlas.
+   El dia que Eric de de alta una, aparece aqui sola: no hay que volver a tocar esta pagina.
+
+   LAS MISMAS FICHAS DE COLORES DEL MENU, y esto lo pidio Eric en cuanto vio la primera version,
+   que eran bandas apiladas como un edificio: *"me gustaba mucho la manera que habia antes para
+   elegir cada recuadro, de diferentes colores, eso mantenlo pero con cada empresa, y dentro de
+   cada empresa, lo que elijas, tambien de esa manera, que era bonito y super facil y
+   entendible"*. Asi que una empresa se elige igual que se elige una pantalla: misma rejilla,
+   misma ficha, mismo gesto. Lo que cambia es el color, que aqui lo pone LA EMPRESA (su columna
+   `color` en la hoja) en vez de la paleta de la casa. Y dentro de una empresa el menu de siempre
+   ya son esas mismas fichas, asi que eso no hubo que tocarlo.
+
+   La planta baja va aparte, debajo y con su rotulo: la holding no es una empresa mas.
+
+   LO QUE ESTA PANTALLA NO HACE TODAVIA, y conviene que este escrito para no prometerlo: no trae
+   los numeros de cada empresa. Entrar en una cambia la casa en la que estas -el nombre, el logo,
+   el color y lo que se ve en el menu-, pero las pantallas de dentro siguen leyendo de la hoja de
+   KTORCE mientras el servidor no sepa filtrar por empresa. Eso es trabajo de servidor y va
+   aparte. */
+
+/* En que empresa estoy ahora. null = la que diga el servidor al entrar (EYGHT para el jefe). */
+var ESTOY_EN = null;
+
+function llenaTorre() {
+  var cuerpo = $('pantallaCuerpo');
+  cuerpo.textContent = '';
+
+  if (!YO || !YO.empresas || !YO.empresas.length) {
+    var mal = document.createElement('p');
+    mal.className = 'aviso';
+    mal.textContent = 'No tengo la lista de empresas. Vuelve a entrar.';
+    cuerpo.appendChild(mal);
+    return;
+  }
+
+  var porPlanta = {};
+  for (var i = 0; i < YO.empresas.length; i++) {
+    var e = YO.empresas[i];
+    porPlanta[Number(e.planta) || 0] = e;
+  }
+
+  var ahora = (ESTOY_EN || YO.empresa || {}).clave || '';
+
+  var intro = document.createElement('p');
+  intro.className = 'bajo';
+  intro.textContent = 'Toca una empresa para entrar en ella. Lo que veas en el menú será suyo.';
+  cuerpo.appendChild(intro);
+
+  /* LA HOLDING PRIMERO, sola y con su rotulo: es la casa de todas, no una de las ocho. */
+  if (porPlanta[0]) {
+    cuerpo.appendChild(rotuloDeLaTorre('La holding'));
+    var pb = document.createElement('div');
+    pb.className = 'rejilla';
+    pb.appendChild(fichaDeEmpresa(porPlanta[0], 0, ahora));
+    cuerpo.appendChild(pb);
+  }
+
+  /* Y las ocho plantas, en la misma rejilla de fichas que el menu. */
+  cuerpo.appendChild(rotuloDeLaTorre('Las ocho plantas'));
+  var rejilla = document.createElement('div');
+  rejilla.className = 'rejilla';
+  for (var p = 1; p <= 8; p++) rejilla.appendChild(fichaDeEmpresa(porPlanta[p], p, ahora));
+  cuerpo.appendChild(rejilla);
+}
+
+function rotuloDeLaTorre(texto) {
+  var r = document.createElement('p');
+  r.className = 'rotuloResto';
+  r.textContent = texto;
+  return r;
+}
+
+/* Una empresa, con la MISMA ficha que una pantalla del menu: dibujo arriba, nombre y para que
+   sirve. `e` puede no existir: entonces es una planta libre, se enseña igual -esconderla seria
+   fingir que la torre tiene menos plantas de las que tiene- pero apagada y sin poder pulsarla. */
+function fichaDeEmpresa(e, numero, claveAhora) {
+  var f = document.createElement('button');
+  f.className = 'ficha fichaEmpresa';
+  f.type = 'button';
+
+  if (!e) {
+    f.disabled = true;
+    f.style.setProperty('--tono', 'var(--linea)');
+    f.appendChild(iconoDeFicha('torre'));
+    f.appendChild(trozoDeFicha('fichaQue', 'Planta ' + numero));
+    f.appendChild(trozoDeFicha('fichaDe', 'Libre, sin empresa todavía'));
+    return f;
+  }
+
+  var aqui = String(e.clave).toLowerCase() === String(claveAhora).toLowerCase();
+  f.style.setProperty('--tono', e.color || '#8FD98A');
+  if (aqui) f.className += ' fichaAqui';
+  f.onclick = function () { entraEnLaEmpresa(e); };
+
+  /* Si la empresa tiene logo, el logo ES el dibujo: para eso lo tiene. Si no, un icono. */
+  if (e.logo) {
+    var hueco = document.createElement('span');
+    hueco.className = 'fichaIcono fichaLogo';
+    var img = document.createElement('img');
+    img.alt = '';
+    img.onerror = function () {
+      hueco.textContent = '';
+      hueco.appendChild(dibujoSvg(numero === 0 ? 'torre' : 'casa'));
+    };
+    img.src = e.logo;
+    hueco.appendChild(img);
+    f.appendChild(hueco);
+  } else {
+    f.appendChild(iconoDeFicha(numero === 0 ? 'torre' : 'casa'));
+  }
+
+  f.appendChild(trozoDeFicha('fichaQue', e.nombre || e.clave));
+  f.appendChild(trozoDeFicha('fichaDe',
+    aqui ? 'Estás aquí' : (e.hace || (numero === 0 ? 'La holding' : ''))));
+  return f;
+}
+
+function trozoDeFicha(clase, texto) {
+  var s = document.createElement('span');
+  s.className = clase;
+  s.textContent = texto;
+  return s;
+}
+function iconoDeFicha(cual) {
+  var hueco = document.createElement('span');
+  hueco.className = 'fichaIcono';
+  hueco.appendChild(dibujoSvg(cual));
+  return hueco;
+}
+/* El SVG se monta con innerHTML a proposito y SOLO con dibujos de ICONOS, que son constantes
+   escritas aqui arriba: no entra por aqui nada que venga del servidor. */
+function dibujoSvg(cual) {
+  var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.innerHTML = ICONOS[cual] || '';
+  return svg;
+}
+
+/* Entrar en una empresa: cambia la casa y vuelve al menu, que es lo que se mira despues.
+   NO se vuelve a preguntar al servidor quien eres: eres el mismo, lo que cambia es donde estas. */
+function entraEnLaEmpresa(e) {
+  ESTOY_EN = e;
+  var cara = e;
+  /* Mismo apaño que en pinta(): si el servidor no manda logo y es la empresa de la portada, se
+     queda el de la portada. Sin esto el sello baja de monograma a letra y parece roto. */
+  if (!cara.logo && PORTADA.logo && PORTADA.clave &&
+      String(cara.clave || '').toLowerCase() === String(PORTADA.clave).toLowerCase()) {
+    cara = Object.assign({}, cara, { logo: PORTADA.logo });
+  }
+  caraDe(cara);
+  $('casa').textContent = cara.nombre || '';
+  var selloDentro = $('selloDentro');
+  selloDentro.textContent = '';
+  if (cara.logo) {
+    var mini = document.createElement('img');
+    mini.alt = '';
+    mini.onerror = function () { selloDentro.textContent = inicial(cara); };
+    mini.src = cara.logo;
+    selloDentro.appendChild(mini);
+  } else {
+    selloDentro.textContent = inicial(cara);
+  }
+  /* La cabecera grande es de la portada: al volver al menu no debe reaparecer. */
+  $('marca').hidden = true; $('sello').hidden = true; $('titulo').hidden = true;
+
+  /* Y AL MENU, QUE ES LO QUE SE MIRA DESPUES. Se hacen las dos cosas a proposito: se borra el
+     hash -para que una recarga no vuelva a la torre- y se llama a menu() a mano, porque si el
+     hash YA estaba vacio, borrarlo no dispara `hashchange` y la pantalla se quedaba en la torre
+     con el nombre de la empresa ya cambiado arriba: parecia que el toque no habia hecho nada.
+     Llamar a menu() dos veces no molesta; no llamarlo deja la pantalla colgada. */
+  location.hash = '';
+  menu();
 }
 
 /* ----------------------------------------------------------------------------------- LOS ACCESOS
@@ -2109,6 +2300,16 @@ function preguntaQuienSoy(token) {
        perder o prestar. */
     /* Si venia pidiendo una pantalla (#agenda, un favorito, una recarga), se abre esa y no el
        menu: el sitio al que ibas no se pierde por haber tenido que entrar. */
+    /* LA TORRE ES LA PRIMERA PANTALLA SI HAY DONDE ELEGIR (14-12-2026, lo pidio Eric). Solo
+       cuando hay MAS DE UNA empresa, que en la practica es el jefe: a un empleado, que tiene una
+       sola, preguntarle en cual entra seria una pantalla de mas para una respuesta obligada.
+       Y solo si no venia pidiendo otra pantalla: un enlace guardado sigue mandando. */
+    if (!location.hash && yo.empresas && yo.empresas.length > 1) {
+      /* Se cambia el hash y ya esta: el router escucha `hashchange` (abajo del todo) y abre la
+         pantalla solo. Llamar ademas a alHash() la abriria dos veces. */
+      location.hash = '#torre';
+      return;
+    }
     alHash();
   });
 }

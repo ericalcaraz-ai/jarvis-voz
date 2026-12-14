@@ -374,6 +374,16 @@ stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'>\
 .ficGuarda[disabled]{opacity:.5;cursor:default}
 .ficMal{color:var(--aviso);font-size:12.5px;margin:4px 0 0;flex:1 1 100%}
 
+/* ------------------------------------------------------------------------------------ LA TORRE
+   Elegir empresa con LA MISMA FICHA que se elige una pantalla, que es lo que Eric pidio: "esa
+   manera era bonita y super facil". Asi que aqui casi no hay estilos propios: `.ficha` ya lo
+   hace todo y lo unico que cambia es que el color lo pone la EMPRESA, no la paleta de la casa.
+   Dos cosas y para: donde estas, y el logo cuando lo hay. */
+.fichaAqui{box-shadow:inset 0 0 0 1px var(--tono)}
+/* Cuando la empresa tiene logo, el logo es el dibujo. Se limita por caja para que uno grande no
+   descuadre la ficha, y `contain` para no deformarlo. */
+.fichaLogo img{display:block;width:100%;height:100%;object-fit:contain}
+
 /* El pie, mas discreto que antes: salir no es lo que se viene a hacer aqui. */
 .pie{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:26px;
   padding-top:14px;border-top:1px solid var(--linea);font-size:12.5px}
