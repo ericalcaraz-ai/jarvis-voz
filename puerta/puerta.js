@@ -122,7 +122,7 @@ var PUERTAS = {
   personal:          { que: 'Personal',                 de: 'Fichajes, vacaciones y nominas de todos', existe: false, tono: 'cGente', icono: 'gente' },
   tareas:            { que: 'Tareas',                   de: 'Lo que hay que hacer', vista: 'tareas', existe: true, tono: 'cTareas', icono: 'lista' },
   agenda:            { que: 'Agenda',                   de: 'Visitas y montajes', vista: 'agenda', existe: true, tono: 'cAgenda', icono: 'calendario' },
-  fichajes_todos:    { que: 'Fichajes de todos',        de: 'Quien ha entrado y cuando', existe: false, tono: 'cAgenda', icono: 'reloj' },
+  fichajes_todos:    { que: 'Fichajes de todos',        de: 'Quien ha entrado y cuando', vista: 'fichajes', existe: true, tono: 'cAgenda', icono: 'reloj' },
   vacaciones_todas:  { que: 'Vacaciones de todos',      de: 'Pedidas y aprobadas', existe: false, tono: 'cObras', icono: 'sol' },
   nominas_todas:     { que: 'Nominas',                  de: 'De todas las empresas', existe: false, tono: 'cFacturas', icono: 'papel' },
   accesos:           { que: 'Accesos',                  de: 'Quien entra, a que empresa y con que papel', vista: 'accesos', existe: true, tono: 'cGente', icono: 'llave' },
@@ -400,6 +400,7 @@ var VISTAS = {
   agentes:  { que: 'Los agentes', de: 'Quien trabaja de noche y si alguno se ha caido', llena: llenaAgentes },
   mesa:     { que: 'Tu mesa', de: 'Documentos que esperan que decidas tu', llena: llenaMesa },
   ficha:    { que: 'Fichar',  de: 'Entrada y salida de hoy', llena: llenaFicha },
+  fichajes: { que: 'Fichajes de todos', de: 'Quien ha entrado y cuando', llena: llenaFichajes },
   jarvis:   { que: 'Hablar con Jarvis', de: 'El mismo de siempre, aqui dentro', llena: llenaJarvis }
 };
 
@@ -417,6 +418,10 @@ function menu() {
 function abrePantalla(nombre) {
   var v = VISTAS[nombre];
   if (!v) { menu(); return; }
+  /* Cada pantalla se abre como la primera vez. Si no, uno se va a mirar la semana pasada de los
+     fichajes, vuelve al rato y la app le enseña otra vez la semana pasada como si fuera esta:
+     el numero de horas seria de otros dias y no lo diria nada. */
+  if (nombre === 'fichajes') FICHAJES_ATRAS = 0;
   $('problema').hidden = true;
   $('dentro').hidden = true;
   $('bajo').hidden = true;                 // el "Hola, Eric" es del menu, no de cada pantalla
@@ -1618,11 +1623,28 @@ function pintaFicha(cuerpo, r) {
                       'Solo en ese momento: no se mira donde estas en ningun otro.';
   cuerpo.appendChild(aviso);
 
-  if (r.semana || r.semana === 0) {
-    var sem = document.createElement('p');
-    sem.className = 'fichaSemana';
-    sem.textContent = 'Esta semana llevas ' + r.semana + ' h.';
-    cuerpo.appendChild(sem);
+  /* `semana` es un objeto {horas, dias, abiertas}, no un numero. Pegarlo tal cual escribia
+     "[object Object] h" en la pantalla del empleado: estaba asi desde que se hizo y no lo vio
+     nadie porque nunca se abrio con datos de verdad. Se arregla aqui, no en el servidor, porque
+     lo que hace falta de ahi son las tres cosas. */
+  var sem = document.createElement('p');
+  sem.className = 'fichaSemana';
+  var h = r.semana && typeof r.semana.horas === 'number' ? r.semana.horas : 0;
+  sem.textContent = 'Esta semana llevas ' + h + ' h.' +
+    (r.semana && r.semana.abiertas ? ' Tienes ' + r.semana.abiertas +
+      (r.semana.abiertas === 1 ? ' jornada sin cerrar.' : ' jornadas sin cerrar.') : '');
+  cuerpo.appendChild(sem);
+
+  /* SUS CORRECCIONES, en su propia pantalla. Si Eric le arregla una salida olvidada, lo tiene
+     que ver el, no solo el jefe: es su jornada y son sus horas. */
+  for (var i = 0; i < (r.corregido || []).length; i++) {
+    var co = r.corregido[i];
+    var linea = document.createElement('p');
+    linea.className = 'ficRastro';
+    linea.textContent = co.fecha + ': se corrigio la ' + co.que + ' (antes ' +
+                        (co.antes || 'sin marcar') + ', ahora ' + co.ahora + ') · ' +
+                        co.quien + ' · ' + co.cuando + (co.motivo ? ' · ' + co.motivo : '');
+    cuerpo.appendChild(linea);
   }
 }
 
@@ -1680,6 +1702,212 @@ function fichar(boton) {
       cuerpo.appendChild(bien);
     });
   });
+}
+
+/* ------------------------------------------------------------------- FICHAJES DE TODOS
+ *
+ * La otra cara de la pantalla de arriba: la del jefe. Hasta hoy Eric no veia los fichajes en la
+ * app y los olvidos se arreglaban editando la hoja a mano, o sea pisando lo que habia escrito el
+ * trabajador. Aqui el fichaje original no se toca: la correccion se guarda aparte y esta
+ * pantalla enseña LAS DOS COSAS, la hora buena y la que habia.
+ *
+ * SE ENSEÑA LO QUE HABIA AUNQUE SEA FEO. La tentacion es enseñar solo la hora corregida, que
+ * queda mas limpio. Pero entonces una correccion no se distingue de un fichaje normal, y lo que
+ * hace creible a un registro de jornada es justo poder ver que se cambio y quien lo cambio.
+ */
+var FICHAJES_ATRAS = 0;        // 0 es esta semana, 1 la pasada; lo cuenta el servidor
+
+function llenaFichajes() {
+  pide('fichajes_ver', { atras: FICHAJES_ATRAS }, function (r) {
+    var cuerpo = $('pantallaCuerpo');
+    cuerpo.textContent = '';
+    if (!r || !r.ok) {
+      var mal = document.createElement('p');
+      mal.className = 'aviso';
+      mal.textContent = (r && r.dilo) || 'No he podido abrir los fichajes.';
+      cuerpo.appendChild(mal);
+      return;
+    }
+    pintaFichajes(cuerpo, r);
+  });
+}
+
+function pintaFichajes(cuerpo, r) {
+  cuerpo.textContent = '';
+
+  var cabeza = document.createElement('div');
+  cabeza.className = 'ficTira';
+
+  var atras = document.createElement('button');
+  atras.type = 'button';
+  atras.className = 'ficPaso';
+  atras.textContent = '‹ anterior';
+  atras.addEventListener('click', function () { FICHAJES_ATRAS++; llenaFichajes(); });
+  cabeza.appendChild(atras);
+
+  var cual = document.createElement('span');
+  cual.className = 'ficCual';
+  cual.textContent = r.atras === 0 ? 'Esta semana' : ('Del ' + r.desde + ' al ' + r.hasta);
+  cabeza.appendChild(cual);
+
+  var alante = document.createElement('button');
+  alante.type = 'button';
+  alante.className = 'ficPaso';
+  alante.textContent = 'siguiente ›';
+  alante.disabled = r.atras === 0;        // no hay semanas del futuro que mirar
+  alante.addEventListener('click', function () {
+    if (FICHAJES_ATRAS > 0) FICHAJES_ATRAS--;
+    llenaFichajes();
+  });
+  cabeza.appendChild(alante);
+  cuerpo.appendChild(cabeza);
+
+  if (!r.gente || !r.gente.length) {
+    var nadie = document.createElement('p');
+    nadie.className = 'fichaNota';
+    nadie.textContent = 'No hay nadie dado de alta con clave de fichaje.';
+    cuerpo.appendChild(nadie);
+    return;
+  }
+
+  for (var i = 0; i < r.gente.length; i++) {
+    cuerpo.appendChild(pintaPersonaFichajes(r.gente[i], r));
+  }
+}
+
+function pintaPersonaFichajes(p, r) {
+  var caja = document.createElement('div');
+  caja.className = 'tarjeta';
+
+  var nombre = document.createElement('p');
+  nombre.className = 'siguienteCuando';
+  nombre.textContent = p.nombre || p.clave;
+  caja.appendChild(nombre);
+
+  var suma = document.createElement('p');
+  suma.className = 'siguienteQue';
+  suma.textContent = p.horas + ' h' +
+    (p.abiertas ? ' · ' + p.abiertas + (p.abiertas === 1 ? ' jornada sin cerrar' : ' jornadas sin cerrar') : '');
+  caja.appendChild(suma);
+
+  if (!p.dias.length) {
+    var vacio = document.createElement('p');
+    vacio.className = 'fichaNota';
+    vacio.textContent = 'Ningun fichaje esta semana.';
+    caja.appendChild(vacio);
+    return caja;
+  }
+
+  for (var i = 0; i < p.dias.length; i++) {
+    caja.appendChild(pintaDiaFichaje(p, p.dias[i], r));
+  }
+  return caja;
+}
+
+function pintaDiaFichaje(p, d, r) {
+  var fila = document.createElement('div');
+  fila.className = 'ficDia' + (d.abierta ? ' ficAbierta' : '');
+
+  var linea = document.createElement('p');
+  linea.className = 'ficLinea';
+  linea.textContent = d.fecha + '  ·  ' + (d.entrada || '—') + ' a ' + (d.salida || '—') +
+                      (d.horas === null ? '' : '  ·  ' + d.horas + ' h') +
+                      (d.donde ? '  ·  ' + d.donde : '');
+  fila.appendChild(linea);
+
+  /* Lo que habia antes de cada correccion, con quien y cuando. Esto es lo que hace que la
+     correccion sea un rastro y no una enmienda. */
+  for (var k = 0; k < (d.corregido || []).length; k++) {
+    var co = d.corregido[k];
+    var rastro = document.createElement('p');
+    rastro.className = 'ficRastro';
+    rastro.textContent = 'Corregida la ' + co.que + ': antes ' + (co.antes || 'sin marcar') +
+                         ' · ' + co.quien + ' · ' + co.cuando + (co.motivo ? ' · ' + co.motivo : '');
+    fila.appendChild(rastro);
+  }
+
+  if (d.abierta) {
+    var falta = document.createElement('p');
+    falta.className = 'ficRastro';
+    falta.textContent = 'Sin salida. Las horas de ese dia no se cuentan hasta que se cierre.';
+    fila.appendChild(falta);
+  }
+
+  fila.appendChild(botonCorrige(p, d, 'entrada'));
+  fila.appendChild(botonCorrige(p, d, 'salida'));
+  return fila;
+}
+
+function botonCorrige(p, d, que) {
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'ficCorrige';
+  b.textContent = 'Corregir ' + que;
+  b.addEventListener('click', function () { abreCorrige(b, p, d, que); });
+  return b;
+}
+
+/* El formulario se abre AQUI MISMO, debajo del dia. Nada de ventanas del navegador: dentro de la
+   app no se ven (y `prompt` no funciona en varios sitios donde esto se abre). */
+function abreCorrige(boton, p, d, que) {
+  if (boton.dataset.abierto === 'si') return;
+  boton.dataset.abierto = 'si';
+
+  var caja = document.createElement('div');
+  caja.className = 'ficForm';
+
+  var hora = document.createElement('input');
+  hora.type = 'time';
+  hora.className = 'ficHora';
+  hora.value = (que === 'entrada' ? d.entrada : d.salida) || '';
+  caja.appendChild(hora);
+
+  var motivo = document.createElement('input');
+  motivo.type = 'text';
+  motivo.className = 'ficMotivo';
+  motivo.placeholder = 'Por que (se queda escrito)';
+  motivo.maxLength = 200;
+  caja.appendChild(motivo);
+
+  var guarda = document.createElement('button');
+  guarda.type = 'button';
+  guarda.className = 'ficGuarda';
+  guarda.textContent = 'Guardar';
+  guarda.addEventListener('click', function () {
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(hora.value)) {
+      avisaCorrige(caja, 'La hora se escribe como 08:00 o 17:30.');
+      return;
+    }
+    /* Bloqueado mientras va: dos toques serian dos correcciones de lo mismo, y las dos quedarian
+       escritas para siempre en el rastro. */
+    guarda.disabled = true;
+    guarda.textContent = 'Un momento…';
+    pide('fichajes_corregir', {
+      clave: p.clave, fecha: d.fecha, que: que, ahora: hora.value, motivo: motivo.value
+    }, function (res) {
+      if (!res || !res.ok) {
+        guarda.disabled = false;
+        guarda.textContent = 'Reintentar';
+        avisaCorrige(caja, (res && res.dilo) || 'No he podido corregirlo.');
+        return;
+      }
+      llenaFichajes();        // se repinta con lo que dice el servidor, no con lo que creiamos
+    });
+  });
+  caja.appendChild(guarda);
+
+  boton.parentNode.appendChild(caja);
+  hora.focus();
+}
+
+function avisaCorrige(caja, texto) {
+  var ya = caja.querySelector('.ficMal');
+  if (!ya) {
+    ya = document.createElement('p');
+    ya.className = 'ficMal';
+    caja.appendChild(ya);
+  }
+  ya.textContent = texto;
 }
 
 /* LA CHARLA (12-12-2026). Lo que se dicen Eric y Jarvis, dentro de la app.

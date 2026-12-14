@@ -350,6 +350,30 @@ stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'>\
 .fichaSemana{color:var(--tinta);font-size:14px;margin:14px 0 0}
 .fichaHecho{color:var(--cAgenda);font-size:14.5px;margin:14px 0 0}
 
+/* FICHAJES DE TODOS (14-12-2026), la pantalla del jefe. El rastro de las correcciones se ve
+   apagado y pequeño a proposito: tiene que estar, y no tiene que gritar mas que el fichaje. */
+.ficTira{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 16px}
+.ficCual{color:var(--tinta);font-size:14.5px;text-align:center;flex:1 1 auto}
+.ficPaso{background:none;border:1px solid var(--marca);color:var(--tinta);border-radius:10px;
+         padding:7px 11px;font-size:13.5px;cursor:pointer;flex:0 0 auto}
+.ficPaso[disabled]{opacity:.35;cursor:default}
+.ficDia{border-top:1px solid var(--marca);padding:11px 0 9px}
+.ficDia:first-of-type{border-top:0}
+.ficAbierta{border-left:3px solid var(--aviso);padding-left:9px}
+.ficLinea{color:var(--tinta);font-size:14.5px;margin:0}
+.ficRastro{color:var(--gris);font-size:12.5px;line-height:1.45;margin:5px 0 0}
+.ficCorrige{background:none;border:1px solid var(--marca);color:var(--gris);border-radius:9px;
+            padding:5px 9px;font-size:12.5px;cursor:pointer;margin:8px 7px 0 0}
+.ficForm{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0 0}
+.ficHora,.ficMotivo{background:#161B13;border:1px solid var(--marca);color:var(--tinta);
+                    border-radius:9px;padding:7px 9px;font-size:14px;min-width:0}
+.ficHora{flex:0 0 auto}
+.ficMotivo{flex:1 1 150px}
+.ficGuarda{background:var(--cAgenda);border:0;color:#0B1209;border-radius:9px;padding:7px 13px;
+           font-size:13.5px;cursor:pointer;flex:0 0 auto}
+.ficGuarda[disabled]{opacity:.5;cursor:default}
+.ficMal{color:var(--aviso);font-size:12.5px;margin:4px 0 0;flex:1 1 100%}
+
 /* El pie, mas discreto que antes: salir no es lo que se viene a hacer aqui. */
 .pie{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:26px;
   padding-top:14px;border-top:1px solid var(--linea);font-size:12.5px}
