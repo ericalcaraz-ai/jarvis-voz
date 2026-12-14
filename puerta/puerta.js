@@ -1549,10 +1549,6 @@ function tarjetaMesa(d) {
   return caja;
 }
 
-/* LA CHARLA (12-12-2026). Lo que se dicen Eric y Jarvis, dentro de la app.
-   NO guarda nada: el hilo lo lleva el cerebro, que es el mismo del chat y el de la voz. Aqui
-   solo se ve lo dicho en esta pantalla desde que se abrio, que es lo que uno espera de una
-   conversacion. */
 /* ------------------------------------------------------------------------------- FICHAR
  *
  * La unica pantalla de esta aplicacion que NO es de Eric: la abren los empleados, y lo que se
@@ -1686,6 +1682,10 @@ function fichar(boton) {
   });
 }
 
+/* LA CHARLA (12-12-2026). Lo que se dicen Eric y Jarvis, dentro de la app.
+   NO guarda nada: el hilo lo lleva el cerebro, que es el mismo del chat y el de la voz. Aqui
+   solo se ve lo dicho en esta pantalla desde que se abrio, que es lo que uno espera de una
+   conversacion. */
 var CHARLA = [];
 
 /* EL ORBE y LA VOZ viven en orbe.js y voz.js, al lado de la app, y los comparte con la pagina
