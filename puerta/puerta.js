@@ -126,7 +126,7 @@ var PUERTAS = {
   vacaciones_todas:  { que: 'Vacaciones de todos',      de: 'Pedidas y aprobadas', existe: false, tono: 'cObras', icono: 'sol' },
   nominas_todas:     { que: 'Nominas',                  de: 'De todas las empresas', existe: false, tono: 'cFacturas', icono: 'papel' },
   accesos:           { que: 'Accesos',                  de: 'Quien entra, a que empresa y con que papel', vista: 'accesos', existe: true, tono: 'cGente', icono: 'llave' },
-  mi_ficha:          { que: 'Fichar',                   de: 'Entrada y salida de hoy', existe: false, tono: 'cAgenda', icono: 'reloj' },
+  mi_ficha:          { que: 'Fichar',                   de: 'Entrada y salida de hoy', vista: 'ficha', existe: true, tono: 'cAgenda', icono: 'reloj' },
   mi_parte:          { que: 'Mi trabajo de hoy',        de: 'Lo que me toca', existe: false, tono: 'cTareas', icono: 'lista' },
   mis_vacaciones:    { que: 'Mis vacaciones',           de: 'Pedir y ver las que me quedan', existe: false, tono: 'cObras', icono: 'sol' },
   mis_nominas:       { que: 'Mis nominas',              de: 'Descargarlas', existe: false, tono: 'cFacturas', icono: 'papel' }
@@ -399,6 +399,7 @@ var VISTAS = {
   pedidos:  { que: 'Pedidos',  de: 'Lo que se ha pedido a cada proveedor', llena: llenaPedidos },
   agentes:  { que: 'Los agentes', de: 'Quien trabaja de noche y si alguno se ha caido', llena: llenaAgentes },
   mesa:     { que: 'Tu mesa', de: 'Documentos que esperan que decidas tu', llena: llenaMesa },
+  ficha:    { que: 'Fichar',  de: 'Entrada y salida de hoy', llena: llenaFicha },
   jarvis:   { que: 'Hablar con Jarvis', de: 'El mismo de siempre, aqui dentro', llena: llenaJarvis }
 };
 
@@ -1552,6 +1553,139 @@ function tarjetaMesa(d) {
    NO guarda nada: el hilo lo lleva el cerebro, que es el mismo del chat y el de la voz. Aqui
    solo se ve lo dicho en esta pantalla desde que se abrio, que es lo que uno espera de una
    conversacion. */
+/* ------------------------------------------------------------------------------- FICHAR
+ *
+ * La unica pantalla de esta aplicacion que NO es de Eric: la abren los empleados, y lo que se
+ * escribe aqui son las horas que cobra la gente. Por eso se mira cada detalle dos veces.
+ *
+ * TRES COSAS QUE PARECEN DE ADORNO Y NO LO SON:
+ *
+ *   1. EL BOTON SE BLOQUEA al pulsarlo. Un toque de mas en un movil con el dedo frio abre y
+ *      cierra la jornada en el mismo segundo, y entonces alguien ha trabajado 0 horas.
+ *   2. SE DICE QUE SE GUARDA EL SITIO, en la propia pantalla y antes de pulsar. Guardar donde
+ *      ficha alguien sin decirselo no es un detalle de diseño: es lo que convierte una
+ *      herramienta de trabajo en vigilancia a escondidas.
+ *   3. SI NO HAY UBICACION, SE FICHA IGUAL. Se intenta ocho segundos y se sigue. Dejar a alguien
+ *      sin poder fichar porque su movil no coge señal dentro de la nave seria un fallo peor que
+ *      el que se intenta evitar: el fichaje es obligatorio, saber el sitio es un extra.
+ *
+ * La HORA no se manda nunca desde aqui. La pone el servidor. Lo que se manda es, como mucho, un
+ * par de coordenadas.
+ */
+function llenaFicha() {
+  pide('ficha_ver', {}, function (r) {
+    var cuerpo = $('pantallaCuerpo');
+    cuerpo.textContent = '';
+    if (!r || !r.ok) {
+      var mal = document.createElement('p');
+      mal.className = 'aviso';
+      mal.textContent = (r && r.dilo) || 'No he podido abrir tu ficha.';
+      cuerpo.appendChild(mal);
+      return;
+    }
+    pintaFicha(cuerpo, r);
+  });
+}
+
+function pintaFicha(cuerpo, r) {
+  cuerpo.textContent = '';
+
+  /* Lo primero y lo mas grande: si estas dentro o fuera. Es lo unico que alguien mira a las siete
+     de la mañana con una mano ocupada. */
+  var caja = document.createElement('div');
+  caja.className = r.dentro ? 'siguiente' : 'tarjeta';
+
+  var estado = document.createElement('p');
+  estado.className = 'siguienteCuando';
+  estado.textContent = r.dentro ? 'Dentro desde las ' + r.entrada : 'Fuera';
+  caja.appendChild(estado);
+
+  var dice = document.createElement('p');
+  dice.className = 'siguienteQue';
+  if (r.dentro) dice.textContent = 'Jornada abierta';
+  else if (r.entrada && r.salida) dice.textContent = 'Hoy: ' + r.entrada + ' a ' + r.salida +
+                                                     (r.horasHoy ? ' · ' + r.horasHoy + ' h' : '');
+  else dice.textContent = 'Hoy todavia no has fichado';
+  caja.appendChild(dice);
+  cuerpo.appendChild(caja);
+
+  var boton = document.createElement('button');
+  boton.type = 'button';
+  boton.className = 'fichaBoton' + (r.dentro ? ' fichaSalgo' : '');
+  boton.textContent = r.dentro ? 'Salgo' : 'Entro';
+  boton.addEventListener('click', function () { fichar(boton); });
+  cuerpo.appendChild(boton);
+
+  var aviso = document.createElement('p');
+  aviso.className = 'fichaNota';
+  aviso.textContent = 'Al fichar se guarda la hora y el sitio donde estas en ese momento. ' +
+                      'Solo en ese momento: no se mira donde estas en ningun otro.';
+  cuerpo.appendChild(aviso);
+
+  if (r.semana || r.semana === 0) {
+    var sem = document.createElement('p');
+    sem.className = 'fichaSemana';
+    sem.textContent = 'Esta semana llevas ' + r.semana + ' h.';
+    cuerpo.appendChild(sem);
+  }
+}
+
+/* LA POSICION, UNA VEZ. Se pide, se espera como mucho ocho segundos y se sigue con lo que haya.
+   El `cuando` se llama SIEMPRE y SOLO UNA VEZ: sin el candado, un navegador que conteste tarde y
+   el reloj a la vez ficharian dos veces, que en esta pantalla significa abrir y cerrar la
+   jornada de alguien sin que se entere. */
+function dondeEstoy(cuando) {
+  var yaEsta = false;
+  var acabar = function (sitio) {
+    if (yaEsta) return;
+    yaEsta = true;
+    cuando(sitio);
+  };
+  if (!navigator.geolocation) { acabar(null); return; }
+  var reloj = setTimeout(function () { acabar(null); }, 8000);
+  try {
+    navigator.geolocation.getCurrentPosition(
+      function (pos) {
+        clearTimeout(reloj);
+        acabar({ lat: pos.coords.latitude, lon: pos.coords.longitude });
+      },
+      function () { clearTimeout(reloj); acabar(null); },
+      { enableHighAccuracy: true, timeout: 7000, maximumAge: 0 }
+    );
+  } catch (e) {
+    clearTimeout(reloj);
+    acabar(null);
+  }
+}
+
+function fichar(boton) {
+  boton.disabled = true;
+  boton.textContent = 'Un momento…';
+  dondeEstoy(function (sitio) {
+    pide('ficha_fichar', { sitio: sitio }, function (r) {
+      var cuerpo = $('pantallaCuerpo');
+      if (!r || !r.ok) {
+        boton.disabled = false;
+        boton.textContent = 'Reintentar';
+        var mal = document.createElement('p');
+        mal.className = 'aviso';
+        mal.textContent = (r && r.dilo) || 'No he podido fichar. Avisa a Eric.';
+        cuerpo.appendChild(mal);
+        return;
+      }
+      /* Se repinta con lo que ha contestado el SERVIDOR, no con lo que creiamos aqui: si por lo
+         que sea no se guardo, la pantalla no puede decir que si. */
+      if (r.estado && r.estado.ok) pintaFicha(cuerpo, r.estado);
+      else llenaFicha();
+
+      var bien = document.createElement('p');
+      bien.className = 'fichaHecho';
+      bien.textContent = r.dilo + (r.donde && r.donde !== 'Sin ubicacion' ? ' · ' + r.donde : '');
+      cuerpo.appendChild(bien);
+    });
+  });
+}
+
 var CHARLA = [];
 
 /* EL ORBE y LA VOZ viven en orbe.js y voz.js, al lado de la app, y los comparte con la pagina

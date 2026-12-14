@@ -332,6 +332,24 @@ stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'>\
 <path d='M4 16v-3.2L6 7h12l2 5.8V16'/><path d='M3 16h18v2.5h-3V16M6 18.5V16H3'/>\
 <circle cx='7.5' cy='13.5' r='.01'/><circle cx='16.5' cy='13.5' r='.01'/></svg>")}
 
+/* FICHAR. El boton es grande y ocupa todo el ancho a proposito: se pulsa en la calle, con una
+   mano, con guantes o con el movil mojado. Un boton pequeño aqui es un fichaje que no se hace.
+   Verde para entrar, ambar para salir: el color dice lo que va a pasar antes de leer la palabra. */
+.fichaBoton{display:block;width:100%;margin:18px 0 0;padding:20px 16px;border-radius:16px;
+  font:inherit;font-size:19px;font-weight:600;letter-spacing:.2px;cursor:pointer;
+  color:var(--fondo);background:var(--cAgenda);border:1px solid var(--cAgenda);
+  transition:transform .12s ease,filter .15s ease}
+.fichaBoton:hover{filter:brightness(1.07)}
+.fichaBoton:active{transform:scale(.985)}
+.fichaSalgo{background:var(--cMesa);border-color:var(--cMesa)}
+/* Mientras se ficha NO se puede volver a pulsar, y tiene que NOTARSE que esta bloqueado: si
+   parece pulsable, se vuelve a pulsar, y dos fichajes seguidos abren y cierran la jornada. */
+.fichaBoton[disabled]{cursor:default;filter:none;color:var(--gris);
+  background:var(--papelAlto);border-color:var(--linea)}
+.fichaNota{color:var(--gris);font-size:12.5px;line-height:1.5;margin:12px 0 0}
+.fichaSemana{color:var(--tinta);font-size:14px;margin:14px 0 0}
+.fichaHecho{color:var(--cAgenda);font-size:14.5px;margin:14px 0 0}
+
 /* El pie, mas discreto que antes: salir no es lo que se viene a hacer aqui. */
 .pie{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:26px;
   padding-top:14px;border-top:1px solid var(--linea);font-size:12.5px}
