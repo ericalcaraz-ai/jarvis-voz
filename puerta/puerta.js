@@ -67,6 +67,10 @@ var PORTADA = window.PUERTA_DE || { nombre: 'EYGHT', sello: '8', color: '#1F2A24
 /* El carnet de quien ha entrado y lo que el servidor contesto de el. SOLO EN MEMORIA, a proposito. */
 var TOKEN = '';
 var YO = null;
+/* En que empresa estoy ahora, de las que se eligen en la torre. null = la que diga el servidor al
+   entrar (EYGHT para el jefe, la suya para un empleado). Vive aqui arriba, con TOKEN y YO, porque
+   `pide()` la manda en cada peticion y queda mas claro que buscarla en mitad del archivo. */
+var ESTOY_EN = null;
 
 /* LO QUE CADA PUERTA ES, Y SI EXISTE YA.
  *
@@ -142,6 +146,12 @@ function pide(que, extra, cuando) {
     return;
   }
   var cuerpo = { que: que, token: TOKEN };
+  /* LA EMPRESA QUE SE ESTA MIRANDO va en TODAS las peticiones (14-12-2026). Desde que se elige
+     empresa en la torre, el servidor tiene que saber en cual estas o te enseñaria los datos de
+     otra. Se pone aqui, en el unico sitio por donde pasa todo, y no en cada pantalla: una
+     pantalla nueva lo lleva sin que nadie se acuerde.
+     El servidor NO se fia de esto: comprueba que esa empresa sea de verdad una de las tuyas. */
+  if (ESTOY_EN && ESTOY_EN.clave) cuerpo.empresa = ESTOY_EN.clave;
   for (var k in extra) if (extra.hasOwnProperty(k)) cuerpo[k] = extra[k];
   fetch(CONFIG.PORTAL, {
     method: 'POST',
@@ -694,9 +704,6 @@ function pintaCitas(cuerpo, r) {
    el color y lo que se ve en el menu-, pero las pantallas de dentro siguen leyendo de la hoja de
    KTORCE mientras el servidor no sepa filtrar por empresa. Eso es trabajo de servidor y va
    aparte. */
-
-/* En que empresa estoy ahora. null = la que diga el servidor al entrar (EYGHT para el jefe). */
-var ESTOY_EN = null;
 
 function llenaTorre() {
   var cuerpo = $('pantallaCuerpo');
