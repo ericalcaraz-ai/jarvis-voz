@@ -127,12 +127,16 @@ var PUERTAS = {
   tareas:            { que: 'Tareas',                   de: 'Lo que hay que hacer', vista: 'tareas', existe: true, tono: 'cTareas', icono: 'lista' },
   agenda:            { que: 'Agenda',                   de: 'Visitas y montajes', vista: 'agenda', existe: true, tono: 'cAgenda', icono: 'calendario' },
   fichajes_todos:    { que: 'Fichajes de todos',        de: 'Quien ha entrado y cuando', vista: 'fichajes', existe: true, tono: 'cAgenda', icono: 'reloj' },
-  vacaciones_todas:  { que: 'Vacaciones de todos',      de: 'Pedidas y aprobadas', existe: false, tono: 'cObras', icono: 'sol' },
+  vacaciones_todas:  { que: 'Vacaciones de todos',      de: 'Pedidas y aprobadas', vista: 'vacaciones', existe: true, tono: 'cObras', icono: 'sol' },
   nominas_todas:     { que: 'Nominas',                  de: 'De todas las empresas', existe: false, tono: 'cFacturas', icono: 'papel' },
   accesos:           { que: 'Accesos',                  de: 'Quien entra, a que empresa y con que papel', vista: 'accesos', existe: true, tono: 'cGente', icono: 'llave' },
   mi_ficha:          { que: 'Fichar',                   de: 'Entrada y salida de hoy', vista: 'ficha', existe: true, tono: 'cAgenda', icono: 'reloj' },
   mi_parte:          { que: 'Mi trabajo de hoy',        de: 'Lo que me toca', existe: false, tono: 'cTareas', icono: 'lista' },
-  mis_vacaciones:    { que: 'Mis vacaciones',           de: 'Pedir y ver las que me quedan', existe: false, tono: 'cObras', icono: 'sol' },
+  /* Decia "Pedir y ver las que me quedan" y ahora dice lo que de verdad hace (14-12-2026):
+     pedirlas desde aqui todavia no se puede, y "las que me quedan" no se sabe porque no hay en
+     ninguna parte cuantos dias al año tiene cada uno. Un menu que promete lo que no hay se paga
+     caro: la gente entra, no lo encuentra y deja de fiarse del resto. */
+  mis_vacaciones:    { que: 'Mis vacaciones',           de: 'Los dias que has pedido', vista: 'mis_vacaciones', existe: true, tono: 'cObras', icono: 'sol' },
   mis_nominas:       { que: 'Mis nominas',              de: 'Descargarlas', existe: false, tono: 'cFacturas', icono: 'papel' }
 };
 
@@ -412,6 +416,12 @@ var VISTAS = {
   mesa:     { que: 'Tu mesa', de: 'Documentos que esperan que decidas tu', llena: llenaMesa },
   ficha:    { que: 'Fichar',  de: 'Entrada y salida de hoy', llena: llenaFicha },
   fichajes: { que: 'Fichajes de todos', de: 'Quien ha entrado y cuando', llena: llenaFichajes },
+  /* Las dos vacaciones comparten pintor y cambian solo a quien le piden los datos: si fueran dos
+     pantallas distintas, al mes una enseñaria los dias de otra forma que la otra. */
+  vacaciones:    { que: 'Vacaciones de todos', de: 'Pedidas y aprobadas',
+                   llena: function (c) { llenaVacaciones('vacaciones_todas', c); } },
+  mis_vacaciones:{ que: 'Mis vacaciones', de: 'Los dias que has pedido',
+                   llena: function (c) { llenaVacaciones('mis_vacaciones', c); } },
   jarvis:   { que: 'Hablar con Jarvis', de: 'El mismo de siempre, aqui dentro', llena: llenaJarvis }
 };
 
@@ -1363,6 +1373,108 @@ function llenaTareas() {
     }
     pintaTareas(cuerpo, r);
   });
+}
+
+/* LAS VACACIONES. Un solo pintor para las dos pantallas: `que` dice a quien se le piden.
+   Lo que NO hace, y esta dicho en la propia pantalla en vez de callarlo: no dice cuantos dias le
+   quedan a nadie, porque no hay en ninguna parte cuantos dias al año tiene cada uno. El servidor
+   lo avisa con `faltan_dias_al_ano` para que no se olvide al pintar. */
+function llenaVacaciones(que, donde) {
+  pide(que, {}, function (r) {
+    var cuerpo = donde || $('pantallaCuerpo');
+    cuerpo.textContent = '';
+    if (!r || !r.ok) {
+      var mal = document.createElement('p');
+      mal.className = 'aviso';
+      mal.textContent = (r && r.dilo) || 'No he podido abrir las vacaciones.';
+      cuerpo.appendChild(mal);
+      return;
+    }
+    pintaVacaciones(cuerpo, r, que === 'vacaciones_todas');
+  });
+}
+
+function pintaVacaciones(cuerpo, r, deTodos) {
+  cuerpo.textContent = '';
+  var lista = r.vacaciones || [];
+  var t = r.total || { cuantas: 0, pedidos: 0, aprobados: 0 };
+
+  if (!lista.length) {
+    cuerpo.appendChild(nadaQue(deTodos
+      ? 'Todavia no hay vacaciones apuntadas en la hoja.'
+      : 'Todavia no tienes vacaciones apuntadas.'));
+    if (r.faltan_dias_al_ano) cuerpo.appendChild(avisoDiasAlAno());
+    return;
+  }
+
+  var cab = document.createElement('div');
+  cab.className = 'tarjeta';
+  var cuantos = document.createElement('p');
+  cuantos.className = 'siguienteCuando';
+  cuantos.textContent = diasDicho(t.aprobados) + ' aprobados';
+  cab.appendChild(cuantos);
+  /* Los pedidos solo se nombran si hay alguno SIN aprobar: si todo esta aprobado, repetir la
+     misma cifra dos veces hace dudar de si son dos cosas distintas. */
+  if (t.pedidos > t.aprobados) {
+    var pend = document.createElement('p');
+    pend.className = 'siguienteQue';
+    pend.textContent = diasDicho(Math.round((t.pedidos - t.aprobados) * 100) / 100) +
+                       ' esperando respuesta';
+    cab.appendChild(pend);
+  }
+  cuerpo.appendChild(cab);
+
+  for (var i = 0; i < lista.length; i++) {
+    cuerpo.appendChild(filaVacaciones(lista[i], deTodos));
+  }
+  if (r.faltan_dias_al_ano) cuerpo.appendChild(avisoDiasAlAno());
+}
+
+function filaVacaciones(v, deTodos) {
+  var caja = document.createElement('div');
+  caja.className = 'tarjeta' + (v.pasada ? '' : (v.aprobada ? '' : ' obraAvisa'));
+
+  var arriba = document.createElement('p');
+  arriba.className = 'obraNombre';
+  arriba.textContent = deTodos ? (v.nombre || v.clave) : (v.desde ? ('Del ' + v.desde) : 'Sin fechas');
+  caja.appendChild(arriba);
+
+  var cuando = document.createElement('p');
+  cuando.className = 'obraEstado';
+  var trozos = [];
+  if (deTodos && v.desde) trozos.push('Del ' + v.desde + (v.hasta ? ' al ' + v.hasta : ''));
+  if (!deTodos && v.hasta) trozos.push('al ' + v.hasta);
+  if (v.dias) trozos.push(diasDicho(v.dias));
+  cuando.textContent = trozos.join(' · ');
+  if (trozos.length) caja.appendChild(cuando);
+
+  /* El estado se enseña CON LA PALABRA QUE PUSO ERIC, no traducida: si el pone "a medias" y la
+     pantalla dice "pendiente", son dos verdades distintas sobre la misma fila. */
+  var est = document.createElement('p');
+  est.className = v.aprobada ? 'obraHuecos' : 'obraFalta';
+  est.textContent = v.estado || 'Sin responder';
+  caja.appendChild(est);
+
+  if (v.nota) {
+    var n = document.createElement('p');
+    n.className = 'obraHuecos';
+    n.textContent = v.nota;
+    caja.appendChild(n);
+  }
+  return caja;
+}
+
+function diasDicho(n) {
+  var x = Number(n) || 0;
+  return x === 1 ? '1 dia' : (Math.round(x * 100) / 100) + ' dias';
+}
+
+function avisoDiasAlAno() {
+  var p = document.createElement('p');
+  p.className = 'obraHuecos';
+  p.textContent = 'No puedo decir los que quedan: en la hoja no esta cuantos dias al año tiene ' +
+                  'cada uno.';
+  return p;
 }
 
 function pintaTareas(cuerpo, r) {
