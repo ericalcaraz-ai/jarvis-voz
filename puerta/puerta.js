@@ -129,7 +129,7 @@ var PUERTAS = {
      arreglo que se le hizo a "Mis vacaciones": un menu que promete lo que no hay se paga caro.
      Lo que queda por decidir es QUE enseña esta pantalla, porque los fichajes de todos y las
      vacaciones de todos YA tienen la suya: repetirlas aqui no añade nada. */
-  personal:          { que: 'Personal',                 de: 'La gente, de un vistazo', existe: false, tono: 'cGente', icono: 'gente' },
+  personal:          { que: 'Personal',                 de: 'La gente, de un vistazo', vista: 'personal', existe: true, tono: 'cGente', icono: 'gente' },
   tareas:            { que: 'Tareas',                   de: 'Lo que hay que hacer', vista: 'tareas', existe: true, tono: 'cTareas', icono: 'lista' },
   agenda:            { que: 'Agenda',                   de: 'Visitas y montajes', vista: 'agenda', existe: true, tono: 'cAgenda', icono: 'calendario' },
   fichajes_todos:    { que: 'Fichajes de todos',        de: 'Quien ha entrado y cuando', vista: 'fichajes', existe: true, tono: 'cAgenda', icono: 'reloj' },
@@ -430,6 +430,8 @@ var VISTAS = {
                    llena: function (c) { llenaVacaciones('mis_vacaciones', c); } },
   mi_parte:      { que: 'Mi trabajo de hoy', de: 'Lo que me toca',
                    llena: function (c) { llenaParte(c); } },
+  personal:      { que: 'La gente, hoy', de: 'Quien esta dentro y como va el dia',
+                   llena: function (c) { llenaPersonal(c); } },
   jarvis:   { que: 'Hablar con Jarvis', de: 'El mismo de siempre, aqui dentro', llena: llenaJarvis }
 };
 
@@ -1382,6 +1384,100 @@ function llenaTareas() {
     pintaTareas(cuerpo, r);
   });
 }
+
+/* ------------------------------------------------------------------- PERSONAL, HOY (15-12-2026)
+
+   Una linea por persona con lo de hoy. Lo eligio Eric entre tres opciones.
+
+   LO QUE MAS CUIDADO LLEVA AQUI ES LO QUE **NO** DICE. Si alguien no tiene fichaje, la pantalla
+   pone "sin fichar", nunca "no ha venido": lo segundo es una conclusion, y una conclusion sobre
+   si alguien ha ido a trabajar no se saca de una casilla vacia. Puede estar en una obra sin
+   cobertura o habersele olvidado. Lo mismo con el parte: "sin parte hoy" no es "no hace nada". */
+function llenaPersonal(donde) {
+  pide('personal', {}, function (r) {
+    var cuerpo = donde || $('pantallaCuerpo');
+    cuerpo.textContent = '';
+    if (!r || !r.ok) {
+      var mal = document.createElement('p');
+      mal.className = 'aviso';
+      mal.textContent = (r && r.dilo) || 'No he podido abrir el personal.';
+      cuerpo.appendChild(mal);
+      return;
+    }
+
+    var lista = r.gente || [];
+    var t = r.total || { cuantos: 0, dentro: 0, de_vacaciones: 0 };
+
+    if (!lista.length) {
+      cuerpo.appendChild(nadaQue('No hay nadie dado de alta en esta empresa.'));
+      return;
+    }
+
+    var resumen = document.createElement('p');
+    resumen.className = 'bajo';
+    resumen.textContent = gentePuesta(t.dentro) + ' de ' + personasDichas(t.cuantos) +
+      (t.de_vacaciones ? ', y ' + deVacacionesDicho(t.de_vacaciones) : '') + '.';
+    cuerpo.appendChild(resumen);
+
+    for (var i = 0; i < lista.length; i++) {
+      cuerpo.appendChild(filaPersona(lista[i]));
+    }
+  });
+}
+
+function filaPersona(p) {
+  var caja = document.createElement('div');
+  caja.className = 'tarjeta';
+
+  var nombre = document.createElement('p');
+  nombre.className = 'que';
+  nombre.textContent = p.nombre || p.clave;
+  caja.appendChild(nombre);
+
+  if (p.puesto) {
+    var puesto = document.createElement('p');
+    puesto.className = 'bajo';
+    puesto.textContent = p.puesto;
+    caja.appendChild(puesto);
+  }
+
+  var estado = document.createElement('p');
+  estado.className = 'bajo';
+  if (p.deVacaciones) {
+    estado.textContent = p.vacacionesHasta
+      ? 'De vacaciones hasta el ' + p.vacacionesHasta
+      : 'De vacaciones';
+  } else if (p.dentro) {
+    estado.textContent = 'Dentro desde las ' + p.entrada;
+  } else if (p.haFichado) {
+    estado.textContent = 'Entro a las ' + p.entrada + ' y salio a las ' + p.salida;
+  } else {
+    /* "Sin fichar", NO "no ha venido": lo segundo no consta en ninguna parte. */
+    estado.textContent = 'Sin fichar hoy';
+  }
+  caja.appendChild(estado);
+
+  var trabajo = document.createElement('p');
+  trabajo.className = 'bajo';
+  trabajo.textContent = p.tareas
+    ? 'Parte: ' + p.tareasHechas + ' de ' + p.tareas
+    : 'Sin parte hoy';
+  caja.appendChild(trabajo);
+
+  /* Esto no es un fallo, pero si no se dice, el jefe se pregunta por que uno no ficha nunca. */
+  if (!p.puedeEntrar) {
+    var sinCorreo = document.createElement('p');
+    sinCorreo.className = 'aviso';
+    sinCorreo.textContent = 'No tiene correo puesto, asi que todavia no puede entrar al portal.';
+    caja.appendChild(sinCorreo);
+  }
+
+  return caja;
+}
+
+function gentePuesta(n) { return (n === 1 ? 'Hay 1 dentro' : 'Hay ' + n + ' dentro'); }
+function personasDichas(n) { return (n === 1 ? '1 persona' : n + ' personas'); }
+function deVacacionesDicho(n) { return (n === 1 ? '1 de vacaciones' : n + ' de vacaciones'); }
 
 /* ---------------------------------------------------------------- EL PARTE DEL DIA (15-12-2026)
 
