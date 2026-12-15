@@ -1465,11 +1465,15 @@ function filaPersona(p) {
     : 'Sin parte hoy';
   caja.appendChild(trabajo);
 
-  /* Esto no es un fallo, pero si no se dice, el jefe se pregunta por que uno no ficha nunca. */
+  /* Esto no es un fallo ni un dato que falte, pero si no se dice, el jefe se pregunta por que uno
+     no ficha nunca. NO PIDE EL CORREO, A PROPOSITO (15-12-2026, Eric): *"no les pedire los
+     correos, ellos entraran con el suyo cuando les de el enlace de acceso cuando todo este
+     listo"*. Mientras tanto la columna esta vacia para todos, asi que este aviso sale en todas
+     las lineas: decir "no tiene correo puesto" seria pedirle el dato una vez por persona. */
   if (!p.puedeEntrar) {
     var sinCorreo = document.createElement('p');
     sinCorreo.className = 'aviso';
-    sinCorreo.textContent = 'No tiene correo puesto, asi que todavia no puede entrar al portal.';
+    sinCorreo.textContent = 'Todavia no tiene acceso al portal, asi que no ficha desde el movil.';
     caja.appendChild(sinCorreo);
   }
 
