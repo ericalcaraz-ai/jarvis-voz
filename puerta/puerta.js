@@ -1072,11 +1072,12 @@ function elEnlace(p) {
   var porque = document.createElement('p');
   porque.className = 'bajo';
   /* AQUI PONIA "entra con el correo que el quiera" Y ERA MENTIRA (15-12-2026, lo canto el
-     supervisor). Depende de la pantalla de permisos de Google, que hoy esta en "Interno": con
-     "Interno" solo entran cuentas del dominio de la empresa, asi que con un Gmail personal el
-     trabajador no pasa de la pantalla de Google y Eric creeria que el enlace esta roto. Esto no
-     lo arregla el enlace y no lo puede arreglar: es una decision de Eric, escrita en
-     `Automatización/pendiente_de_permisos/LEEME.md`. Mientras tanto, la pantalla lo dice. */
+     supervisor). No depende de este enlace, depende de la pantalla de permisos de Google: si esta
+     en "Interno" solo entran cuentas del dominio de la empresa, y con un Gmail personal el
+     trabajador no pasa de la pantalla de Google. Eso no lo arregla el enlace y no lo puede
+     arreglar: lo cambia Eric en su cuenta, y el estado de hoy se mira ahi, no aqui -ver
+     `Automatización/pendiente_de_permisos/LEEME.md`-. Por eso este texto ya no promete nada
+     sobre el correo, y el aviso de abajo dice que mirar en vez de en que estan los permisos. */
   porque.textContent = 'Se lo mandas y entra con su cuenta de Google: no hace falta saber el ' +
                        'correo antes.';
   caja.appendChild(porque);
