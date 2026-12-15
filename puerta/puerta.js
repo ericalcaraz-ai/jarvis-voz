@@ -475,6 +475,34 @@ function esperando(donde) {
   $(donde).appendChild(p);
 }
 
+/* EL CODIGO DEL ENLACE DE INVITACION (15-12-2026). Eric manda un enlace que acaba en
+   `#entrar-ABC123...` y ese codigo es lo que permite a alguien nuevo entrar con su propio correo
+   sin que nadie lo haya escrito antes en la hoja.
+
+   VA EN EL `#` Y NO EN LA DIRECCION NORMAL, a proposito: lo que va detras del # no sale del
+   navegador -no se manda al servidor de la pagina, no entra en los registros de GitHub ni en el
+   "referer" de las imagenes-. Solo lo lee este codigo, y lo manda al portal por POST, que es como
+   viaja todo lo demas aqui.
+
+   SE GUARDA Y SE BORRA DE LA BARRA ENSEGUIDA: si se quedara escrito, acabaria en una captura de
+   pantalla, en un favorito o en el historial de un movil prestado. Y ademas el router confundiria
+   el codigo con el nombre de una pantalla. */
+var INVITACION = '';
+
+function cogeLaInvitacion() {
+  var h = String(location.hash || '').replace(/^#/, '');
+  var m = /^entrar-([A-Za-z0-9]{8,64})$/.exec(h);
+  if (!m) return;
+  INVITACION = m[1];
+  /* `replaceState` y no `location.hash = ''`: asi no se añade una entrada al historial y el boton
+     de atras del movil no devuelve al enlace con el codigo dentro. */
+  try {
+    history.replaceState(null, '', location.pathname + location.search);
+  } catch (e) {
+    location.hash = '';
+  }
+}
+
 /* El router. Lo unico que hay detras del # es el nombre de una pantalla. */
 function alHash() {
   var n = String(location.hash || '').replace(/^#/, '');
@@ -959,6 +987,95 @@ function tarjetaEmpresa(e, suyos, est) {
   return caja;
 }
 
+/* ------------------------------------------------------- el enlace que se le manda a la persona
+
+   LO QUE ERIC VE: un boton "Hacer enlace", y cuando ya hay uno, el enlace entero para copiarlo
+   mas otro boton para anularlo.
+
+   EL ENLACE SE ARMA AQUI Y NO EN EL SERVIDOR porque esta pagina es la unica que sabe en que
+   direccion vive: la puerta de KTORCE y la de EYGHT son dos carpetas distintas del mismo sitio, y
+   el servidor no sabe por cual ha entrado Eric. `location.href` sin el # ya es la puerta buena. */
+function elEnlace(p) {
+  var caja = document.createElement('div');
+  caja.className = 'campos';
+
+  if (p.invitacion) {
+    var url = location.origin + location.pathname + '#entrar-' + p.invitacion;
+
+    var cual = document.createElement('p');
+    cual.className = 'bajo';
+    /* textContent, nunca innerHTML: aunque el codigo lo hayamos hecho nosotros, lo que se pinta
+       en esta pantalla sale de una hoja que escribe gente. */
+    cual.textContent = url;
+    cual.style.wordBreak = 'break-all';
+    caja.appendChild(cual);
+
+    var cuando = document.createElement('p');
+    cuando.className = 'bajo';
+    var d = new Date(p.invitaHasta);
+    cuando.textContent = isFinite(d.getTime())
+      ? 'Vale hasta el ' + d.getDate() + ' de ' + MESES[d.getMonth()] + '. Se gasta al usarlo.'
+      : 'Se gasta al usarlo.';
+    caja.appendChild(cuando);
+
+    var copiar = document.createElement('button');
+    copiar.className = 'boton';
+    copiar.textContent = 'Copiar el enlace';
+    copiar.onclick = function () {
+      /* Puede fallar -el navegador lo niega si no hay permiso- y entonces no se miente: se
+         selecciona el texto para que se pueda copiar a mano. */
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(function () {
+          copiar.textContent = 'Copiado';
+        }, function () {
+          copiar.textContent = 'Copialo de arriba';
+        });
+      } else {
+        copiar.textContent = 'Copialo de arriba';
+      }
+    };
+    caja.appendChild(copiar);
+
+    var quitar = document.createElement('button');
+    quitar.className = 'boton';
+    quitar.textContent = 'Anularlo';
+    quitar.onclick = function () {
+      quitar.disabled = true;
+      pide('invitar_anular', { fila: p.fila }, function (r) {
+        if (r && r.ok) { llenaAccesos(); return; }
+        quitar.disabled = false;
+        quitar.textContent = (r && r.dilo) || 'No he podido';
+      });
+    };
+    caja.appendChild(quitar);
+    return caja;
+  }
+
+  var hacer = document.createElement('button');
+  hacer.className = 'boton';
+  hacer.textContent = 'Hacer enlace de entrada';
+  hacer.onclick = function () {
+    hacer.disabled = true;
+    hacer.textContent = 'Un momento…';
+    pide('invitar', { fila: p.fila }, function (r) {
+      if (r && r.ok) { llenaAccesos(); return; }   // se repinta con lo que diga el servidor
+      hacer.disabled = false;
+      hacer.textContent = 'Hacer enlace de entrada';
+      var mal = document.createElement('p');
+      mal.className = 'aviso';
+      mal.textContent = (r && r.dilo) || 'No he podido hacer el enlace.';
+      caja.appendChild(mal);
+    });
+  };
+  caja.appendChild(hacer);
+
+  var porque = document.createElement('p');
+  porque.className = 'bajo';
+  porque.textContent = 'Se lo mandas y entra con el correo que el quiera. No hace falta saberlo antes.';
+  caja.appendChild(porque);
+  return caja;
+}
+
 function ficha(p, est) {
   var caja = document.createElement('div');
   caja.className = 'persona';
@@ -987,12 +1104,21 @@ function ficha(p, est) {
       (p.rolPorDefecto ? ' (sin papel puesto: entra como empleado).' : ' como ' + p.rolDeVerdad + '.');
   } else {
     est1.className = 'fuera';
-    est1.textContent = p.falta === 'correo' ? 'NO puede entrar: le falta el correo.'
+    /* "esperando" es el estado nuevo del 15-12-2026: no le falta el correo, le falta ABRIR el
+       enlace. Decirle a Eric que falta el correo cuando el enlace ya esta mandado le haria
+       mandarlo otra vez, y el segundo enlace invalida el primero. */
+    est1.textContent = p.falta === 'esperando' ? 'Enlace mandado: entrara con el correo que el quiera.'
+                     : p.falta === 'correo' ? 'Todavia no tiene acceso. Hazle un enlace.'
                      : p.falta === 'empresa' ? 'NO puede entrar: no tiene empresa puesta.'
                      : p.falta === 'empresa_rara' ? 'NO puede entrar: su empresa no esta en la lista de empresas.'
                      : 'NO puede entrar.';
+    if (p.falta === 'esperando') est1.className = 'dentro-ok';
   }
   caja.appendChild(est1);
+
+  /* EL ENLACE DE INVITACION. Solo tiene sentido en una plaza sin correo: a quien ya entro no se
+     le invita, se le cambia el correo, que deja rastro. */
+  if (!p.correo) caja.appendChild(elEnlace(p));
 
   var campos = document.createElement('div');
   campos.className = 'campos';
@@ -2627,14 +2753,26 @@ function pintaCharla(hilo) {
 function preguntaQuienSoy(token) {
   $('problema').hidden = true;
   TOKEN = token || '';
-  pide('quien_soy', {}, function (yo) {
+  /* El codigo del enlace va SOLO en esta primera pregunta, no en todas las peticiones: es para
+     entrar la primera vez, y el servidor lo ignora si ya tienes acceso. */
+  pide('quien_soy', INVITACION ? { invitacion: INVITACION } : {}, function (yo) {
     if (!yo || !yo.ok) {
       TOKEN = '';
       problema((yo && yo.dilo) || 'No he podido comprobar quien eres.');
       return;
     }
     YO = yo;
+    /* El codigo se gasta en el servidor al canjearlo, pero aqui tambien se suelta: si el usuario
+       sale y vuelve a entrar en la misma pantalla, no tiene sentido volver a mandarlo. */
+    INVITACION = '';
     pinta(yo);
+    /* LA PRIMERA VEZ SE LE DICE. Alguien que acaba de estrenar su acceso tiene que saber dos
+       cosas: que ya esta dentro de verdad, y que a partir de ahora entra sin el enlace. Si no se
+       le dice, guardara el enlace en favoritos y el dia que caduque creera que se ha roto algo. */
+    if (yo.recienInvitado) {
+      problema('Ya estas dentro, ' + (yo.nombre || '') + '. A partir de ahora entra por esta misma ' +
+               'pagina con tu correo: el enlace que te mando Eric ya no hace falta.');
+    }
     /* NO SE GUARDA NADA EN EL NAVEGADOR. Ni el token ni quien eres. Se vuelve a entrar y se
        vuelve a preguntar: es un toque mas y a cambio no queda nada en un movil que se puede
        perder o prestar. */
@@ -2666,6 +2804,8 @@ function salir() {
 
 function arranca() {
   if (!monta()) return;
+  /* Lo primero de todo: antes de que el router mire el # y antes de pintar nada. */
+  cogeLaInvitacion();
   $('salir').onclick = salir;
   $('salir2').onclick = salir;
   $('volver').onclick = function () { location.hash = ''; };
