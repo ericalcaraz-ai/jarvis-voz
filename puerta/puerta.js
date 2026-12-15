@@ -1377,10 +1377,6 @@ function llenaTareas() {
   });
 }
 
-/* LAS VACACIONES. Un solo pintor para las dos pantallas: `que` dice a quien se le piden.
-   Lo que NO hace, y esta dicho en la propia pantalla en vez de callarlo: no dice cuantos dias le
-   quedan a nadie, porque no hay en ninguna parte cuantos dias al año tiene cada uno. El servidor
-   lo avisa con `faltan_dias_al_ano` para que no se olvide al pintar. */
 /* ---------------------------------------------------------------- EL PARTE DEL DIA (15-12-2026)
 
    La unica pantalla de este portal que ESCRIBE en la hoja: marcar una tarea como hecha. Por eso
@@ -1493,6 +1489,10 @@ function filaParte(tarea, cuerpo) {
 function queda(n) { return (n === 1 ? 'Queda 1' : 'Quedan ' + n); }
 function cosasDichas(n) { return (n === 1 ? '1 cosa' : n + ' cosas'); }
 
+/* LAS VACACIONES. Un solo pintor para las dos pantallas: `que` dice a quien se le piden.
+   Lo que NO hace, y esta dicho en la propia pantalla en vez de callarlo: no dice cuantos dias le
+   quedan a nadie, porque no hay en ninguna parte cuantos dias al año tiene cada uno. El servidor
+   lo avisa con `faltan_dias_al_ano` para que no se olvide al pintar. */
 function llenaVacaciones(que, donde) {
   pide(que, {}, function (r) {
     var cuerpo = donde || $('pantallaCuerpo');
