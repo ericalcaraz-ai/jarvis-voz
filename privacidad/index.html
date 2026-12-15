@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<!--
+  PAGINA DE PRIVACIDAD DEL PORTAL · POR QUE EXISTE (15-12-2026)
+
+  No es papeleo de relleno ni se ha puesto por gusto. Google la EXIGE para pasar la pantalla de
+  permisos a "Externo / En produccion", que es lo que Eric decidio el 15-12-2026 para que los
+  trabajadores entren con su propio correo sin que nadie lo apunte antes. Sus palabras exactas al
+  pedirlo: "pasa los permisos a externo". El cuadro de Google pide cuatro cosas y dos son paginas
+  web: la principal y esta.
+
+  COMPROBADO ANTES DE ESCRIBIRLA (lo paro el topo y tenia razon): ninguna de las paginas que ya
+  existen -accesos, eyght, ktorce, jarvis_voz- dice una palabra de privacidad ni de datos. Son
+  portadas de entrada. Esta no duplica nada.
+
+  LO QUE AQUI SE CUENTA ES LO QUE HACE EL PROGRAMA, NO LO QUE QUEDA BONITO. Casi todo sale de
+  `Personal/aviso_fichaje_ubicacion.md`, que ya estaba escrito para entregarselo a los
+  trabajadores y que dice la verdad hasta donde incomoda (que si no hay ubicacion se ficha igual,
+  que no se impide fichar por eso). Si algun dia el programa cambia, ESTA PAGINA CAMBIA EL MISMO
+  DIA: una politica de privacidad que miente es peor que no tenerla, porque alguien la firma.
+
+  NO ES UN TEXTO REVISADO POR UN ABOGADO y asi se dice dentro. Es la descripcion honesta de lo que
+  el portal guarda y para que. Si pasa por la gestoria, mejor.
+
+  AQUI NO VA NINGUN CORREO, Y NO ES UN OLVIDO. La primera version llevaba el de Eric en el pie y
+  `prueba_puerta_publicada.js` la paro en seco: este proyecto tiene por regla que NINGUN correo
+  viaje a lo publicado. La prueba tenia razon y no se toco. Asi que la pagina dice quien responde
+  -Eric Alcaraz- y remite al trato normal de trabajo, que para una herramienta interna es la via
+  de verdad: los que la usan le ven todos los dias. El "correo de asistencia" que pide Google va
+  en SU formulario, no aqui. Si algun dia hace falta uno publico, se habla con Eric y se decide:
+  no se relaja la prueba para colar un correo.
+
+  DONDE SE VE: https://ericalcaraz-ai.github.io/jarvis-voz/privacidad/
+  Se cuelga con `Automatización/publicar_web.js`, que la copia a web/para_publicar. No se edita
+  nunca la copia: se edita esta y se pasa el publicador.
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privacidad · Portal de KTORCE KEY CONTRACT</title>
+<style>
+  :root {
+    --fondo: #f6f5f2; --texto: #22201d; --suave: #5f5a53;
+    --verde: #2f5d3f; --madera: #6b4f33; --linea: #ddd8d0; --caja: #fffefb;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --fondo: #1a1917; --texto: #ece8e1; --suave: #a9a299;
+      --verde: #7fb18e; --madera: #c69a6d; --linea: #333029; --caja: #221f1c;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --fondo: #1a1917; --texto: #ece8e1; --suave: #a9a299;
+    --verde: #7fb18e; --madera: #c69a6d; --linea: #333029; --caja: #221f1c;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--fondo); color: var(--texto);
+    font: 16px/1.65 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 32px 64px;
+  }
+  main { max-width: 42rem; margin: 0 auto; }
+  h1 { font-size: 1.55rem; line-height: 1.25; margin: 0 0 .2em; text-wrap: balance; }
+  h2 {
+    font-size: 1.05rem; margin: 2.2em 0 .5em; color: var(--verde);
+    border-top: 1px solid var(--linea); padding-top: 1.2em; text-wrap: balance;
+  }
+  .sub { color: var(--suave); margin: 0 0 2em; }
+  ul { padding-left: 1.2em; }
+  li { margin: .4em 0; }
+  strong { color: var(--madera); }
+  .caja {
+    background: var(--caja); border: 1px solid var(--linea); border-radius: 10px;
+    padding: 1em 1.2em; margin: 1.5em 0;
+  }
+  .caja p:first-child { margin-top: 0; }
+  .caja p:last-child { margin-bottom: 0; }
+  .pie { margin-top: 3em; padding-top: 1.2em; border-top: 1px solid var(--linea);
+         color: var(--suave); font-size: .9rem; }
+  a { color: var(--verde); }
+</style>
+</head>
+<body>
+<main>
+
+  <h1>Privacidad del portal de trabajadores</h1>
+  <p class="sub">KTORCE KEY CONTRACT, S.L. · Actualizado el 15 de diciembre de 2026</p>
+
+  <div class="caja">
+    <p><strong>Qué es esta aplicación.</strong> Es una herramienta interna de KTORCE KEY CONTRACT,
+    S.L. para su propio personal: sirve para fichar la entrada y la salida, consultar las
+    vacaciones y poco más. <strong>No es un servicio abierto al público</strong> y no hay nada que
+    comprar ni a lo que registrarse.</p>
+    <p>Aunque cualquiera con una cuenta de Google pueda llegar a la pantalla de entrada,
+    <strong>sólo entra quien la empresa ha autorizado</strong>. A quien no lo esté, la aplicación
+    le dice que no y no le enseña ningún dato.</p>
+  </div>
+
+  <h2>Quién responde de estos datos</h2>
+  <p>KTORCE KEY CONTRACT, S.L. Para cualquier cosa relacionada con esta aplicación o con tus
+  datos, <strong>habla con Eric Alcaraz</strong>, por el medio por el que habléis normalmente en
+  el trabajo. Esta aplicación la usa sólo el personal de la empresa, así que no hace falta ningún
+  buzón especial: la persona responsable es la misma con la que tratas cada día.</p>
+
+  <h2>Qué datos se tratan</h2>
+  <ul>
+    <li><strong>Tu dirección de correo de Google</strong>, que es con lo que la aplicación sabe
+    quién eres. No se guarda tu contraseña: de eso se encarga Google, y la aplicación nunca la ve
+    ni la pide.</li>
+    <li><strong>Tu nombre y tu puesto</strong>, que ya están en la hoja de personal de la
+    empresa.</li>
+    <li><strong>La hora de entrada y la hora de salida</strong> de cada jornada.</li>
+    <li><strong>El lugar en el que estás en el momento exacto de pulsar "Entro" o "Salgo"</strong>,
+    y sólo en ese momento. Si es un sitio conocido de la empresa se guarda su nombre; si no, la
+    población y las coordenadas de ese instante.</li>
+    <li><strong>Tus vacaciones</strong>: los días pedidos y los días concedidos.</li>
+  </ul>
+
+  <h2>Qué NO se hace</h2>
+  <ul>
+    <li><strong>No se mira dónde estás en ningún otro momento.</strong> No hay seguimiento, ni
+    recorrido, ni historial de por dónde te mueves. Entre un fichaje y el siguiente, la empresa no
+    sabe dónde estás y no puede saberlo.</li>
+    <li>No se activa la cámara ni el micrófono.</li>
+    <li>No se leen tus correos ni tus archivos. La aplicación le pide a Google tu identidad y nada
+    más.</li>
+    <li>No se venden ni se ceden datos a nadie con fines comerciales. No hay publicidad.</li>
+    <li>Si el móvil no da la ubicación, <strong>se ficha igual</strong>: queda guardado como "sin
+    ubicación" y ya está. No se impide fichar por eso.</li>
+  </ul>
+
+  <h2>Para qué se usan</h2>
+  <p>Para el registro de jornada que exige la ley, para el cálculo de las horas trabajadas y para
+  la gestión del personal de la empresa. Para nada más.</p>
+
+  <h2>Dónde se guardan</h2>
+  <p>En las hojas de cálculo de Google de la empresa, dentro de su propia cuenta. Google actúa como
+  proveedor de esa infraestructura. No hay ninguna otra empresa de por medio.</p>
+
+  <h2>Cuánto tiempo</h2>
+  <p>Los registros de jornada se conservan <strong>cuatro años</strong>, que es lo que marca la
+  normativa de registro de jornada. No se ceden a nadie salvo obligación legal, por ejemplo a la
+  Inspección de Trabajo si los pide.</p>
+
+  <h2>Tus derechos</h2>
+  <p>Puedes pedir en cualquier momento ver tus propios registros, pedir que se corrija lo que esté
+  mal, y pedir que se borren los que ya no haya obligación de conservar. También puedes retirar el
+  acceso: díselo a Eric y tu correo deja de entrar ese mismo día.</p>
+
+  <div class="caja">
+    <p><strong>Esto no es un texto redactado por un abogado.</strong> Es la descripción, en claro,
+    de lo que la aplicación guarda y para qué. Se escribió así a propósito: es preferible que se
+    entienda a que suene a formulario.</p>
+  </div>
+
+  <p class="pie">
+    KTORCE KEY CONTRACT, S.L. · Responsable: Eric Alcaraz<br>
+    Esta página se actualiza el mismo día que cambie lo que hace la aplicación.
+  </p>
+
+</main>
+</body>
+</html>
