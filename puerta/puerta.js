@@ -1081,11 +1081,15 @@ function elEnlace(p) {
                        'correo antes.';
   caja.appendChild(porque);
 
+  /* ESTE AVISO NO DICE EN QUE ESTAN LOS PERMISOS, DICE QUE MIRAR SI FALLA (15-12-2026). Lo
+     primero que se escribio aqui fue "los permisos estan en Interno", y eso **caduca el dia que
+     Eric los cambie**: un aviso que miente en la pantalla que reparte accesos es peor que no
+     tener aviso. Asi que se cuenta el SINTOMA, que sigue siendo util antes y despues, y ademas
+     es lo que Eric vera si pasa. */
   var ojo = document.createElement('p');
   ojo.className = 'aviso';
-  ojo.textContent = 'Ojo: los permisos de Google estan en "Interno", asi que de momento solo ' +
-                    'valen cuentas de la empresa. Con un Gmail personal no pasara de la pantalla ' +
-                    'de Google.';
+  ojo.textContent = 'Si se queda atascado en la pantalla de Google, no es el enlace: son los ' +
+                    'permisos, que tienen que estar en "Externo" y publicados.';
   caja.appendChild(ojo);
   return caja;
 }
