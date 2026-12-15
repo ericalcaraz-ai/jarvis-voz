@@ -1071,8 +1071,22 @@ function elEnlace(p) {
 
   var porque = document.createElement('p');
   porque.className = 'bajo';
-  porque.textContent = 'Se lo mandas y entra con el correo que el quiera. No hace falta saberlo antes.';
+  /* AQUI PONIA "entra con el correo que el quiera" Y ERA MENTIRA (15-12-2026, lo canto el
+     supervisor). Depende de la pantalla de permisos de Google, que hoy esta en "Interno": con
+     "Interno" solo entran cuentas del dominio de la empresa, asi que con un Gmail personal el
+     trabajador no pasa de la pantalla de Google y Eric creeria que el enlace esta roto. Esto no
+     lo arregla el enlace y no lo puede arreglar: es una decision de Eric, escrita en
+     `Automatización/pendiente_de_permisos/LEEME.md`. Mientras tanto, la pantalla lo dice. */
+  porque.textContent = 'Se lo mandas y entra con su cuenta de Google: no hace falta saber el ' +
+                       'correo antes.';
   caja.appendChild(porque);
+
+  var ojo = document.createElement('p');
+  ojo.className = 'aviso';
+  ojo.textContent = 'Ojo: los permisos de Google estan en "Interno", asi que de momento solo ' +
+                    'valen cuentas de la empresa. Con un Gmail personal no pasara de la pantalla ' +
+                    'de Google.';
+  caja.appendChild(ojo);
   return caja;
 }
 
@@ -1107,7 +1121,7 @@ function ficha(p, est) {
     /* "esperando" es el estado nuevo del 15-12-2026: no le falta el correo, le falta ABRIR el
        enlace. Decirle a Eric que falta el correo cuando el enlace ya esta mandado le haria
        mandarlo otra vez, y el segundo enlace invalida el primero. */
-    est1.textContent = p.falta === 'esperando' ? 'Enlace mandado: entrara con el correo que el quiera.'
+    est1.textContent = p.falta === 'esperando' ? 'Enlace mandado. Entrara con su correo, y queda apuntado solo.'
                      : p.falta === 'correo' ? 'Todavia no tiene acceso. Hazle un enlace.'
                      : p.falta === 'empresa' ? 'NO puede entrar: no tiene empresa puesta.'
                      : p.falta === 'empresa_rara' ? 'NO puede entrar: su empresa no esta en la lista de empresas.'
