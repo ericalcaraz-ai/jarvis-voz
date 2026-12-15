@@ -192,7 +192,11 @@ function monta() {
       '<img class="marca" id="marca" alt="" hidden>' +
       '<div class="sello" id="sello"></div>' +
       '<h1 id="titulo"></h1>' +
-      '<p class="bajo" id="bajo">Entra con tu correo de trabajo.</p>' +
+      /* "con tu cuenta de Google", NO "con tu correo de trabajo" (15-12-2026). La frase de antes
+         era verdad mientras los permisos estaban en "Interno", donde solo pasaban las cuentas del
+         dominio de la empresa; en cuanto Eric los pase a "Externo" deja de serlo, y el que entre
+         con su Gmail pensara que se ha equivocado de sitio. Esta vale en los dos casos. */
+      '<p class="bajo" id="bajo">Entra con tu cuenta de Google.</p>' +
 
       '<div class="tarjeta" id="entrar">' +
         '<div id="botonGoogle"></div>' +
