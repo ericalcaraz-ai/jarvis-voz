@@ -123,12 +123,13 @@ var PUERTAS = {
   obras:             { que: 'Obras',                    de: 'Lo que hay en marcha y lo que falta', vista: 'obras', existe: true, tono: 'cObras', icono: 'casa' },
   facturas:          { que: 'Facturas',                 de: 'Lo que falta por cobrar y por pagar', vista: 'facturas', existe: true, tono: 'cFacturas', icono: 'euro' },
   pedidos:           { que: 'Pedidos',                 de: 'Lo que se ha pedido a cada proveedor', vista: 'pedidos', existe: true, tono: 'cPedidos', icono: 'caja' },
-  /* Decia "Fichajes, vacaciones y nominas de todos" (15-12-2026). Las nominas se han quitado del
+  /* Decia "Fichajes, vacaciones y nominas de todos" (15-12-2026). Las nominas se quitaron del
      texto porque NO van a estar: el LEEME de la hoja de Personal dice desde el 5-12 que Jarvis no
      tiene herramienta para leerlas, y eso no es un pendiente, es una decision tomada. Es el mismo
      arreglo que se le hizo a "Mis vacaciones": un menu que promete lo que no hay se paga caro.
-     Lo que queda por decidir es QUE enseña esta pantalla, porque los fichajes de todos y las
-     vacaciones de todos YA tienen la suya: repetirlas aqui no añade nada. */
+     Y lo que queda, los fichajes y las vacaciones de todos, YA tiene cada uno su pantalla, asi
+     que esta no los repite: Eric eligio que enseñara EL DIA DE HOY de toda la gente junta, que es
+     lo unico que no se ve en ninguna otra parte. Por eso ya esta encendida. */
   personal:          { que: 'Personal',                 de: 'La gente, de un vistazo', vista: 'personal', existe: true, tono: 'cGente', icono: 'gente' },
   tareas:            { que: 'Tareas',                   de: 'Lo que hay que hacer', vista: 'tareas', existe: true, tono: 'cTareas', icono: 'lista' },
   agenda:            { que: 'Agenda',                   de: 'Visitas y montajes', vista: 'agenda', existe: true, tono: 'cAgenda', icono: 'calendario' },
