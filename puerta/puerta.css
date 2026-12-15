@@ -62,6 +62,11 @@ h2{font:600 23px/1.25 "Palatino Linotype",Palatino,Georgia,serif;margin:0 0 3px;
 .sello img{width:100%;height:100%;object-fit:contain;padding:6px}
 .tarjeta{background:var(--papel);border:1px solid var(--linea);border-radius:16px;
   padding:18px;margin-bottom:14px}
+/* Una tarea del parte ya dada por hecha. Se apaga pero NO se tacha ni se esconde: hay que poder
+   mirar la pantalla y ver todo lo del dia, lo hecho y lo que falta, de un vistazo. Y se queda en
+   su sitio en la lista, porque si saltara arriba al marcarla, el dedo caeria sobre la siguiente
+   sin querer: en una obra se pulsa deprisa y sin mirar dos veces. */
+.tarjeta.hecha{opacity:.55}
 
 /* ------------------------------------------------------------------ las puertas del menu
  * 56px de alto minimo: un dedo en una obra no acierta en menos, y ese es el sitio donde se va a

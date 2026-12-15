@@ -131,7 +131,7 @@ var PUERTAS = {
   nominas_todas:     { que: 'Nominas',                  de: 'De todas las empresas', existe: false, tono: 'cFacturas', icono: 'papel' },
   accesos:           { que: 'Accesos',                  de: 'Quien entra, a que empresa y con que papel', vista: 'accesos', existe: true, tono: 'cGente', icono: 'llave' },
   mi_ficha:          { que: 'Fichar',                   de: 'Entrada y salida de hoy', vista: 'ficha', existe: true, tono: 'cAgenda', icono: 'reloj' },
-  mi_parte:          { que: 'Mi trabajo de hoy',        de: 'Lo que me toca', existe: false, tono: 'cTareas', icono: 'lista' },
+  mi_parte:          { que: 'Mi trabajo de hoy',        de: 'Lo que me toca', vista: 'mi_parte', existe: true, tono: 'cTareas', icono: 'lista' },
   /* Decia "Pedir y ver las que me quedan" y ahora dice lo que de verdad hace (14-12-2026):
      pedirlas desde aqui todavia no se puede, y "las que me quedan" no se sabe porque no hay en
      ninguna parte cuantos dias al año tiene cada uno. Un menu que promete lo que no hay se paga
@@ -422,6 +422,8 @@ var VISTAS = {
                    llena: function (c) { llenaVacaciones('vacaciones_todas', c); } },
   mis_vacaciones:{ que: 'Mis vacaciones', de: 'Los dias que has pedido',
                    llena: function (c) { llenaVacaciones('mis_vacaciones', c); } },
+  mi_parte:      { que: 'Mi trabajo de hoy', de: 'Lo que me toca',
+                   llena: function (c) { llenaParte(c); } },
   jarvis:   { que: 'Hablar con Jarvis', de: 'El mismo de siempre, aqui dentro', llena: llenaJarvis }
 };
 
@@ -1379,6 +1381,118 @@ function llenaTareas() {
    Lo que NO hace, y esta dicho en la propia pantalla en vez de callarlo: no dice cuantos dias le
    quedan a nadie, porque no hay en ninguna parte cuantos dias al año tiene cada uno. El servidor
    lo avisa con `faltan_dias_al_ano` para que no se olvide al pintar. */
+/* ---------------------------------------------------------------- EL PARTE DEL DIA (15-12-2026)
+
+   La unica pantalla de este portal que ESCRIBE en la hoja: marcar una tarea como hecha. Por eso
+   tiene dos cuidados que las demas no necesitan.
+
+   EL BOTON SE APAGA MIENTRAS SE MANDA. En una obra, con guantes y mala cobertura, lo normal es
+   pulsar dos veces porque no pasa nada. Sin apagarlo salen dos peticiones y la segunda contesta
+   sobre un parte que ya cambio.
+
+   Y SE REPINTA CON LO QUE CONTESTA EL SERVIDOR, no con lo que creia el movil. El servidor manda
+   el parte entero recien leido; si se pintara a ojo, dos personas marcando a la vez verian cada
+   una un parte distinto del que hay de verdad en la hoja. */
+function llenaParte(donde) {
+  pide('mi_parte', {}, function (r) {
+    var cuerpo = donde || $('pantallaCuerpo');
+    cuerpo.textContent = '';
+    if (!r || !r.ok) {
+      var mal = document.createElement('p');
+      mal.className = 'aviso';
+      mal.textContent = (r && r.dilo) || 'No he podido abrir tu parte de hoy.';
+      cuerpo.appendChild(mal);
+      return;
+    }
+    pintaParte(cuerpo, r);
+  });
+}
+
+function pintaParte(cuerpo, r) {
+  cuerpo.textContent = '';
+  var lista = r.tareas || [];
+  var t = r.total || { cuantas: 0, hechas: 0, quedan: 0 };
+
+  if (!lista.length) {
+    cuerpo.appendChild(nadaQue('Hoy no tienes nada apuntado en el parte.'));
+    return;
+  }
+
+  var resumen = document.createElement('p');
+  resumen.className = 'bajo';
+  resumen.textContent = t.quedan === 0
+    ? 'Todo hecho: ' + cosasDichas(t.cuantas) + '.'
+    : queda(t.quedan) + ' de ' + cosasDichas(t.cuantas) + '.';
+  cuerpo.appendChild(resumen);
+
+  for (var i = 0; i < lista.length; i++) {
+    cuerpo.appendChild(filaParte(lista[i], cuerpo));
+  }
+}
+
+function filaParte(tarea, cuerpo) {
+  var caja = document.createElement('div');
+  caja.className = 'tarjeta' + (tarea.hecho ? ' hecha' : '');
+
+  var que = document.createElement('p');
+  que.className = 'que';                         // la clase que ya existe, no una inventada
+  que.textContent = tarea.que;
+  caja.appendChild(que);
+
+  /* La obra solo si la hay: una linea vacia con el rotulo puesto parece un dato que falta. */
+  if (tarea.obra) {
+    var donde = document.createElement('p');
+    donde.className = 'bajo';
+    donde.textContent = tarea.obra;
+    caja.appendChild(donde);
+  }
+
+  /* "Para todos" se dice, porque cambia como se lee la tarea: no es que te la hayan puesto a ti,
+     es que es del equipo, y si la marca otro tambien queda marcada. */
+  if (tarea.deTodos) {
+    var dequien = document.createElement('p');
+    dequien.className = 'bajo';
+    dequien.textContent = 'Para todos';
+    caja.appendChild(dequien);
+  }
+
+  if (tarea.hecho) {
+    var ya = document.createElement('p');
+    ya.className = 'bajo';
+    ya.textContent = 'Hecho';
+    caja.appendChild(ya);
+    return caja;
+  }
+
+  var boton = document.createElement('button');
+  boton.type = 'button';
+  boton.className = 'boton';
+  boton.textContent = 'Darla por hecha';
+  boton.addEventListener('click', function () {
+    if (boton.disabled) return;
+    boton.disabled = true;                       // el doble toque de la obra
+    boton.textContent = 'Un momento...';
+    pide('parte_hecho', { fila: tarea.fila }, function (r) {
+      if (!r || !r.ok) {
+        boton.disabled = false;
+        boton.textContent = 'Darla por hecha';
+        var mal = document.createElement('p');
+        mal.className = 'aviso';
+        mal.textContent = (r && r.dilo) || 'No he podido marcarla. Vuelve a probar.';
+        caja.appendChild(mal);
+        return;
+      }
+      pintaParte(cuerpo, r);                     // lo que dice la hoja, no lo que creia el movil
+    });
+  });
+  caja.appendChild(boton);
+  return caja;
+}
+
+/* Que se lea como se habla: "queda 1" y no "quedan 1". */
+function queda(n) { return (n === 1 ? 'Queda 1' : 'Quedan ' + n); }
+function cosasDichas(n) { return (n === 1 ? '1 cosa' : n + ' cosas'); }
+
 function llenaVacaciones(que, donde) {
   pide(que, {}, function (r) {
     var cuerpo = donde || $('pantallaCuerpo');
