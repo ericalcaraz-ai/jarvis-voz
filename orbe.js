@@ -283,23 +283,64 @@ function montaOrbe(lienzo) {
      es verde y azul, no sobre el fondo oscuro; y el orbe se dibuja grande, no a 192 px. Mirado en
      el movil el 13-12-2026 y se lee. El icono de Jarvis NO se ha tocado: sigue en hueso. Si algun
      dia se ve emborronado en una pantalla pequeña, el culpable es esto. */
+  /* QUE SE LEA, QUE ES LO QUE NO PASABA (Eric, 16-12-2026: *"no se ve con la luz que tiene el
+     orbe las letras ey en la bola mundo, no se aprecia bien"*). Mirado con los ojos, no deducido:
+     se monto la pagina con el orbe solo y se amplio. Tres cosas lo tapaban a la vez, y hacen
+     falta las tres, porque arreglando una sola seguia sin leerse:
+
+     1. EL RESPLANDOR ERA DEL MISMO COLOR QUE EL TRAZO. Un halo de madera alrededor de un trazo de
+        madera no separa nada: rellena los huecos de la "e" y de la "y" y se come el filo. Era lo
+        que mas tapaba. Ahora el resplandor es la MITAD y se queda como brillo, no como relleno.
+     2. EL SIMBOLO COMPETIA CON LOS AROS, que son del mismo color madera y estan justo alrededor.
+        Con el trazo fino, el ojo no distinguia la marca de la decoracion. Se engrosa.
+     3. NO TENIA SOBRE QUE APOYARSE: madera sobre el verde de los continentes tiene contraste de
+        color, pero casi ninguno de luz, que es el que de verdad hace legible un trazo. Se pone
+        detras un velo oscuro redondo y muy suave -no una caja, que se notaria el borde- y un
+        contorno oscuro pegado al trazo.
+
+     LO QUE NO SE TOCA, Y POR QUE: el color sigue siendo MADERA. Eric ya lo corrigio una vez el
+     13-12 -*"Las letras ey del logo, salen en blanco, ponlas en el color que toca"*- y lo que
+     pide ahora es verlo mejor, no cambiarlo otra vez. Aclararlo hacia el hueso seria desobedecer
+     aquello para cumplir esto. */
   var LOGO_RATIO = 764 / 321;
   function simboloEyght(alto, alfa) {
     var ancho = alto * LOGO_RATIO, s, i, pts;
     o.save();
     o.lineJoin = 'round'; o.lineCap = 'round';
-    o.strokeStyle = tinte(MADERA, alfa);
-    o.lineWidth = Math.max(1.4, 2.2 * u1);
-    o.shadowBlur = 12 * u1; o.shadowColor = tinte(MADERA, 0.7);
-    for (s = 0; s < LOGO_EYGHT.length; s++) {
-      pts = LOGO_EYGHT[s];
-      o.beginPath();
-      for (i = 0; i < pts.length; i += 2) {
-        var x = cx + pts[i] * ancho;
-        var y = cx + (0.5 - pts[i+1]) * alto;
-        if (i === 0) o.moveTo(x, y); else o.lineTo(x, y);
+
+    /* EL VELO. Redondo y difuminado hasta nada, para que no se vea de donde sale: lo unico que
+       hace es bajar la luz de la bola justo donde va el simbolo. Va con la opacidad del propio
+       simbolo, asi que cuando el orbe se apaga, el velo se apaga con el. */
+    var velo = o.createRadialGradient(cx, cx, 0, cx, cx, ancho * 0.62);
+    velo.addColorStop(0,    'rgba(0,0,0,' + (0.50 * alfa).toFixed(3) + ')');
+    velo.addColorStop(0.55, 'rgba(0,0,0,' + (0.34 * alfa).toFixed(3) + ')');
+    velo.addColorStop(1,    'rgba(0,0,0,0)');
+    o.beginPath(); o.arc(cx, cx, ancho * 0.62, 0, Math.PI * 2);
+    o.fillStyle = velo; o.fill();
+
+    /* Las dos pasadas: primero el contorno oscuro, encima la madera. El mismo recorrido dos
+       veces, para no tener dos copias del dibujo que luego se desparejen. */
+    var grueso = Math.max(2.0, 3.0 * u1);
+    for (var pasada = 0; pasada < 2; pasada++) {
+      if (pasada === 0) {
+        o.strokeStyle = 'rgba(0,0,0,' + (0.55 * alfa).toFixed(3) + ')';
+        o.lineWidth = grueso + Math.max(1.6, 2.4 * u1);
+        o.shadowBlur = 0;
+      } else {
+        o.strokeStyle = tinte(MADERA, alfa);
+        o.lineWidth = grueso;
+        o.shadowBlur = 6 * u1; o.shadowColor = tinte(MADERA, 0.55);
       }
-      o.stroke();
+      for (s = 0; s < LOGO_EYGHT.length; s++) {
+        pts = LOGO_EYGHT[s];
+        o.beginPath();
+        for (i = 0; i < pts.length; i += 2) {
+          var x = cx + pts[i] * ancho;
+          var y = cx + (0.5 - pts[i+1]) * alto;
+          if (i === 0) o.moveTo(x, y); else o.lineTo(x, y);
+        }
+        o.stroke();
+      }
     }
     o.restore();
   }
