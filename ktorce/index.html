@@ -25,7 +25,7 @@
      SVG que poner. -->
 <link rel="icon" sizes="192x192" href="../icono-ktorce-192.png?v=d2486a0d">
 <link rel="apple-touch-icon" sizes="180x180" href="../icono-ktorce-180.png?v=f727e7eb">
-<link rel="stylesheet" href="../puerta/puerta.css?v=244deb51">
+<link rel="stylesheet" href="../puerta/puerta.css?v=0eeddcee">
 <!--
   LA PORTADA DE KTORCE  ·  la que se instalan los empleados de KTORCE   (7-12-2026)
 
@@ -61,7 +61,20 @@ window.PUERTA_DE = {
   clave:  'ktorce',                       /* para reconocer que el servidor habla de esta misma */
   nombre: 'KTORCE',
   sello:  'K',
-  color:  '#8FA862',                      /* el verde de la casa, el mismo de su logo */
+  /* EL VERDE DE LA CASA, el mismo del logo. Y AQUI VA ESTE Y DENTRO VA OTRO, A PROPOSITO:
+     el 16-12-2026 se vio que la hoja de Empresas tiene `#3F5745` para KTORCE, o sea que al
+     entrar el verde cambia, y eso parece un fallo de los de "estan escritos en dos sitios".
+     NO LO ES, Y SE MIDIO antes de tocar nada. `color` acaba en `--marca`, y `--marca` no es solo
+     el cuadro del sello: tambien es EL FONDO DE LOS BOTONES, con el texto casi blanco encima
+     (`--tinta`, #F6F4EC). Medido en la pagina colgada:
+         #8FA862 con #F6F4EC  ->  2,40   NO llega (el minimo legible es 4,5)
+         #3F5745 con #F6F4EC  ->  7,17   bien
+     O sea que el verde del logo NO SIRVE de fondo de boton: el texto encima no se leeria. Dentro,
+     que es donde hay botones, hace falta el oscuro. Aqui no hay ninguno -comprobado el mismo dia,
+     la portada no tiene ni un `.boton`- y manda la marca.
+     LO QUE SI HAY QUE VIGILAR: el dia que esta portada lleve un boton, saldra con el verde claro
+     y no se leera. Si eso pasa, no se cambia el verde: se le da al boton su propio color. */
+  color:  '#8FA862',
   /* SIN FONDO, no el icono del movil (16-12-2026). Aqui estaba `../icono-ktorce-192.png`, que
      es el que se instala en el telefono y lleva el fondo negro a sangre hasta el borde a
      proposito: el sistema le pone su mascara redondeada y, si el fondo no llegara al canto,

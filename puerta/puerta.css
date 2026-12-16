@@ -6,6 +6,13 @@
  *
  * --marca es lo unico que cambia de una empresa a otra, y lo pone el servidor al entrar.
  *
+ * Y NO ES SOLO EL CUADRO DEL SELLO: tambien es EL FONDO DE LOS BOTONES, con --tinta encima. Asi
+ * que el color que cada empresa pone en la hoja TIENE QUE SER OSCURO, aunque su logo sea claro.
+ * El caso que lo enseño (16-12-2026): el verde del logo de KTORCE es #8FA862 y da 2,40 de
+ * contraste con --tinta -el minimo legible es 4,5-, mientras que el #3F5745 de su fila en la
+ * hoja da 7,17. Por eso el verde cambia al entrar, y por eso NO hay que "arreglarlo" igualando
+ * los dos: el de fuera es la marca, el de dentro tiene que dejar leer los botones.
+ *
  * LOS COLORES SON LOS DE LA CASA: fondo y papel verdes muy oscuros (el verde es el color de
  * KTORCE), y el acento en madera (--aviso). El marron de KTORCE es MADERA VETEADA, no marron
  * pintado, y aqui se usa como acento calido, que es lo que hace la madera en un local.
