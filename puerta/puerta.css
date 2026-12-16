@@ -320,9 +320,10 @@ input:focus,select:focus{outline:none;border-color:var(--aviso)}
   .fichaIcono{background:rgba(255,255,255,.06);border-color:var(--linea)}
 }
 
-/* El atajo a la pagina del coche. Era un enlace subrayado de dos lineas que partia la portada por
-   la mitad; ahora es una pastilla callada, que es lo que tiene que ser: no se usa delante de la
-   pantalla, se usa conduciendo. */
+/* EL ATAJO A LA PAGINA DEL COCHE YA NO SE PINTA (Eric, 16-12-2026): se quito el enlace de
+   `puerta.js`, donde esta escrito el porque -resumen: invitar a un trabajador a hablarle al movil
+   conduciendo es lo ultimo que queremos-. Estos estilos se dejan unos dias por si vuelve; si
+   dentro de un tiempo nadie los ha reclamado, se borran. La pagina de voz sigue existiendo. */
 .alCoche{display:inline-flex;align-items:center;gap:8px;margin:4px 0 0;padding:9px 14px;
   border-radius:999px;text-decoration:none;font-size:13px;color:var(--gris);
   background:rgba(255,255,255,.035);border:1px solid var(--linea);

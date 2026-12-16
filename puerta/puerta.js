@@ -2652,13 +2652,16 @@ function llenaJarvis(donde) {
   hilo.className = 'hilo';
   cuerpo.appendChild(hilo);
 
-  /* La pagina de voz sigue existiendo: es la del COCHE, conversacion seguida sin tocar nada.
-     Lo de aqui es para cuando estas delante de la pantalla. */
-  var aparte = document.createElement('a');
-  aparte.className = 'alCoche';
-  aparte.setAttribute('href', '../jarvis_voz.html');
-  aparte.textContent = 'Conduciendo: habla sola';
-  cuerpo.appendChild(aparte);
+  /* AQUI HABIA UN ENLACE, "Conduciendo: habla sola", QUE LLEVABA A LA PAGINA DE VOZ. SE QUITA
+     (Eric, 16-12-2026), y no por estetica. Sus palabras: *"a mi me sirve el del coche pero ya no
+     hace falta, con saber que apretando el orbe ya inicio conversacion, no hace falta ponerlo
+     escrito, y para los trabajadores, no quiero que se distraigan en el coche"*.
+     O sea dos razones distintas: a el no le hace falta el cartel porque ya se lo sabe, y a un
+     trabajador **invitarle a hablar con el movil conduciendo es lo ultimo que queremos**. Lo que
+     Eric quiere de ellos es al reves: que cuando PAREN le cuenten como fue -"ya he montado
+     Hospitalet, pero han faltado dos tableros de 60x60"- y que Jarvis lo deje anotado.
+     LA PAGINA DE VOZ NO SE BORRA: sigue en `web/jarvis_voz.html` y quien sepa la direccion entra.
+     Lo unico que desaparece es el cartel que la ofrecia desde aqui. */
 
   pintaCharla(hilo);
 
