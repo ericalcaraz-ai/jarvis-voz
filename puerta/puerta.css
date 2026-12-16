@@ -208,6 +208,19 @@ input:focus,select:focus{outline:none;border-color:var(--aviso)}
        border:1px solid var(--linea);border-radius:10px;padding:11px 14px;font:inherit;
        font-size:15px;cursor:pointer}
 .boton:active{background:var(--linea)}
+/* Un boton apagado tiene que PARECER apagado, o la gente lo pulsa y cree que la app no va. */
+.boton:disabled{opacity:.45;cursor:default}
+.boton:disabled:active{background:var(--marca)}
+
+/* CONTAR COMO FUE, en el parte del dia (16-12-2026). Va separado de la tarea por una linea fina
+   arriba a proposito: lo de arriba es lo que te mandaron, lo de abajo es lo que cuentas tu, y en
+   una pantalla pequeña eso se entiende antes con una raya que con un rotulo mas.
+   El cajon reusa la medida del de la charla -16px- por la misma razon que alli: con menos, el
+   movil hace zoom solo al tocarlo y descoloca la pantalla entera. */
+.notaParte{margin:12px 0 0;padding:12px 0 0;border-top:1px solid var(--linea)}
+.notaTexto{width:100%;box-sizing:border-box;background:var(--fondo);color:var(--tinta);
+           border:1px solid var(--linea);border-radius:10px;padding:10px;font:inherit;
+           font-size:16px;resize:vertical}
 .hilo{margin:10px 0 0}
 .turno{margin:8px 0 0}
 .turnoMio{border-left:3px solid var(--gris)}

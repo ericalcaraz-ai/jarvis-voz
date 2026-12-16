@@ -138,7 +138,11 @@ var PUERTAS = {
   nominas_todas:     { que: 'Nominas',                  de: 'De todas las empresas', existe: false, tono: 'cFacturas', icono: 'papel' },
   accesos:           { que: 'Accesos',                  de: 'Quien entra, a que empresa y con que papel', vista: 'accesos', existe: true, tono: 'cGente', icono: 'llave' },
   mi_ficha:          { que: 'Fichar',                   de: 'Entrada y salida de hoy', vista: 'ficha', existe: true, tono: 'cAgenda', icono: 'reloj' },
-  mi_parte:          { que: 'Mi trabajo de hoy',        de: 'Lo que me toca', vista: 'mi_parte', existe: true, tono: 'cTareas', icono: 'lista' },
+  /* Decia "Lo que me toca" y ahora dice las dos cosas que se hacen aqui (16-12-2026). Eric:
+     *"mi trabajo de hoy deberia ser solo para marcar lo que esta hecho, lo que falta, comentarios
+     sobre los trabajos realizados"*. Contarlo no es un extra escondido dentro: es la mitad de
+     para lo que sirve la pantalla, y si el menu no lo dice, nadie entra a contar nada. */
+  mi_parte:          { que: 'Mi trabajo de hoy',        de: 'Marcar lo hecho y contar como fue', vista: 'mi_parte', existe: true, tono: 'cTareas', icono: 'lista' },
   /* Decia "Pedir y ver las que me quedan" y ahora dice lo que de verdad hace (14-12-2026):
      pedirlas desde aqui todavia no se puede, y "las que me quedan" no se sabe porque no hay en
      ninguna parte cuantos dias al año tiene cada uno. Un menu que promete lo que no hay se paga
@@ -433,7 +437,7 @@ var VISTAS = {
                    llena: function (c) { llenaVacaciones('vacaciones_todas', c); } },
   mis_vacaciones:{ que: 'Mis vacaciones', de: 'Los dias que has pedido',
                    llena: function (c) { llenaVacaciones('mis_vacaciones', c); } },
-  mi_parte:      { que: 'Mi trabajo de hoy', de: 'Lo que me toca',
+  mi_parte:      { que: 'Mi trabajo de hoy', de: 'Marcar lo hecho y contar como fue',
                    llena: function (c) { llenaParte(c); } },
   personal:      { que: 'La gente, hoy', de: 'Quien esta dentro y como va el dia',
                    llena: function (c) { llenaPersonal(c); } },
@@ -1713,6 +1717,13 @@ function filaParte(tarea, cuerpo) {
     ya.className = 'bajo';
     ya.textContent = 'Hecho';
     caja.appendChild(ya);
+    /* EL CUADRO DE CONTARLO VA TAMBIEN AQUI, Y SOBRE TODO AQUI (16-12-2026). Antes esta funcion
+       hacia `return` en cuanto la tarea estaba hecha, y tenia sentido: ya no habia nada que
+       pulsar. Pero lo que Eric quiere contado se cuenta JUSTO AL ACABAR -*"ya he montado
+       hospitalet, pero han faltado 2 tableros de 60x60"*-, o sea cuando la tarea ya esta hecha.
+       Si el cuadro desapareciera al marcarla, el sitio para decirlo se cerraria en el momento en
+       que hay algo que decir. */
+    caja.appendChild(cuadroDeNota(tarea, cuerpo));
     return caja;
   }
 
@@ -1738,7 +1749,76 @@ function filaParte(tarea, cuerpo) {
     });
   });
   caja.appendChild(boton);
+  caja.appendChild(cuadroDeNota(tarea, cuerpo));
   return caja;
+}
+
+/* CONTAR COMO FUE (16-12-2026). La segunda cosa que escribe este portal en la hoja, despues de
+   marcar hecho, y la pidio Eric con estas palabras: *"mi trabajo de hoy deberia ser solo para
+   marcar lo que esta hecho, lo que falta, comentarios sobre los trabajos realizados"*, y luego el
+   ejemplo, que es el que manda: *"cuando paren le escriben o le hablan diciendo, ya he montado
+   hospitalet, pero han faltado 2 tableros de 60x60, o lo que sea de ejemplo, y que Jarvis lo deje
+   anotado"*.
+
+   POR QUE EL BOTON EMPIEZA APAGADO Y SOLO SE ENCIENDE AL ESCRIBIR: un boton "Guardar" encendido
+   al lado de un cuadro vacio se pulsa sin querer, y en una obra eso borraria la nota que ya
+   habia. Apagado mientras el texto es el mismo que ya esta en la hoja, no hay nada que puedas
+   romper pulsando.
+
+   Y POR QUE SE PUEDE DEJAR EN BLANCO: asi es como se quita una nota escrita por equivocacion. El
+   servidor lo entiende como quitarla, no como un error -esta dicho en `parte.js`-.
+
+   LO QUE ESTO NO ES: no es hablarle a Jarvis. Eric quiere que acabe siendolo -contarselo de viva
+   voz al parar y que el lo apunte-, pero eso es otra pieza y no esta hecha. Esto es el cuadro
+   donde cae lo que se cuente, exista ya la voz o no. */
+function cuadroDeNota(tarea, cuerpo) {
+  var zona = document.createElement('div');
+  zona.className = 'notaParte';
+
+  var rotulo = document.createElement('p');
+  rotulo.className = 'bajo';
+  rotulo.textContent = 'Como ha ido';
+  zona.appendChild(rotulo);
+
+  var texto = document.createElement('textarea');
+  texto.className = 'notaTexto';
+  texto.rows = 2;
+  texto.maxLength = 500;                         // lo mismo que corta el servidor
+  texto.placeholder = 'Lo que falto, lo que paso, lo que haga falta decir.';
+  texto.value = tarea.nota || '';
+  zona.appendChild(texto);
+
+  var guarda = document.createElement('button');
+  guarda.type = 'button';
+  guarda.className = 'boton';
+  guarda.textContent = 'Guardar';
+  guarda.disabled = true;
+  zona.appendChild(guarda);
+
+  var comoEstaba = texto.value;
+  texto.addEventListener('input', function () {
+    guarda.disabled = (texto.value === comoEstaba);
+  });
+
+  guarda.addEventListener('click', function () {
+    if (guarda.disabled) return;
+    guarda.disabled = true;                      // el doble toque de la obra, igual que al marcar
+    guarda.textContent = 'Un momento...';
+    pide('parte_nota', { fila: tarea.fila, texto: texto.value }, function (r) {
+      if (!r || !r.ok) {
+        guarda.disabled = false;
+        guarda.textContent = 'Guardar';
+        var mal = document.createElement('p');
+        mal.className = 'aviso';
+        mal.textContent = (r && r.dilo) || 'No he podido apuntarlo. Vuelve a probar.';
+        zona.appendChild(mal);
+        return;
+      }
+      pintaParte(cuerpo, r);                     // lo que dice la hoja, no lo que creia el movil
+    });
+  });
+
+  return zona;
 }
 
 /* Que se lea como se habla: "queda 1" y no "quedan 1". */
