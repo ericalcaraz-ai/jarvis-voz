@@ -113,7 +113,17 @@ var PUERTAS = {
      lo que Eric no queria: "todo en un mismo sitio". Ahora es una pantalla mas.
      La pagina de voz NO se borra: sigue siendo la que habla y escucha de verdad en el coche, y
      hasta que eso este aqui dentro, se entra a ella desde esta misma pantalla. */
-  jarvis:            { que: 'Hablar con Jarvis',        de: 'Obras, cortes, pedidos, agenda y correo', vista: 'jarvis', existe: true },
+  /* SIN LETRA PEQUEÑA, Y ES A PROPOSITO (16-12-2026). Aqui ponia "Obras, cortes, pedidos, agenda
+     y correo", y Eric lo quito al ver la pantalla con ojos de trabajador: *"que a un trabajador
+     le digas que el orbe sabe de obras pedidos, cortes, agenda etc, el no lo tiene que usar para
+     eso"*, y luego, por telefono, *"elimina ese texto y ya esta"*.
+     NO SE HA PUESTO OTRA FRASE EN SU LUGAR, aunque tocaba la tentacion: el dijo eliminar, no
+     cambiar, y cualquier frase que escribiera yo volveria a prometer algo en su nombre. Si algun
+     dia quiere una, el ha dicho por donde va -*"para que le pregunte cualquier cosa, pero de las
+     que le interesan a el, su nomina, etc... o para dejar escritas dudas o preguntas para mejorar
+     la app"*-, pero eso se le pregunta antes de escribirlo.
+     La tarjeta sabe quedarse sin letra pequeña: `ficha()` no pinta el hueco si no hay texto. */
+  jarvis:            { que: 'Hablar con Jarvis',        vista: 'jarvis', existe: true },
   torre:             { que: 'La torre',                 de: 'Las ocho plantas y el estado de cada empresa', vista: 'torre', existe: true, tono: 'cGente', icono: 'torre' },
   agentes:           { que: 'Los agentes',              de: 'Quien trabaja de noche y si alguno se ha caido', vista: 'agentes', existe: true, tono: 'cJarvis', icono: 'robot' },
   /* TU MESA (13-12-2026). Traida del panel, donde se llamaba "La mesa de Eric". Aqui se llama
@@ -410,7 +420,10 @@ function fichaDePuerta(p, apagada) {
            (dibujo ? '<span class="fichaIcono"><svg viewBox="0 0 24 24" aria-hidden="true">' +
                      dibujo + '</svg></span>' : '') +
            '<span class="fichaQue">' + p.que + '</span>' +
-           '<span class="fichaDe">' + p.de + '</span>' +
+           /* La letra pequeña puede faltar (16-12-2026): si la puerta no trae `de`, no se pinta
+              el hueco. Antes se pintaba siempre y una puerta sin texto habria dejado un renglon
+              vacio debajo del nombre, o un "undefined" si alguien quitaba el campo. */
+           (p.de ? '<span class="fichaDe">' + p.de + '</span>' : '') +
          '</button>';
 }
 
@@ -467,7 +480,8 @@ function abrePantalla(nombre) {
   $('bajo').hidden = true;                 // el "Hola, Eric" es del menu, no de cada pantalla
   $('pantalla').hidden = false;
   $('pantallaQue').textContent = v.que;
-  $('pantallaDe').textContent = v.de + '.';
+  /* Lo mismo que en la ficha: sin `de` no se escribe un punto suelto. */
+  $('pantallaDe').textContent = v.de ? v.de + '.' : '';
   $('pantallaCuerpo').textContent = '';
   esperando('pantallaCuerpo');
   window.scrollTo(0, 0);
