@@ -320,23 +320,11 @@ input:focus,select:focus{outline:none;border-color:var(--aviso)}
   .fichaIcono{background:rgba(255,255,255,.06);border-color:var(--linea)}
 }
 
-/* EL ATAJO A LA PAGINA DEL COCHE YA NO SE PINTA (Eric, 16-12-2026): se quito el enlace de
-   `puerta.js`, donde esta escrito el porque -resumen: invitar a un trabajador a hablarle al movil
-   conduciendo es lo ultimo que queremos-. Estos estilos se dejan unos dias por si vuelve; si
-   dentro de un tiempo nadie los ha reclamado, se borran. La pagina de voz sigue existiendo. */
-.alCoche{display:inline-flex;align-items:center;gap:8px;margin:4px 0 0;padding:9px 14px;
-  border-radius:999px;text-decoration:none;font-size:13px;color:var(--gris);
-  background:rgba(255,255,255,.035);border:1px solid var(--linea);
-  transition:color .15s ease,border-color .15s ease}
-.alCoche:hover{color:var(--tinta);border-color:var(--cJarvis)}
-.alCoche::before{content:"";width:16px;height:16px;flex:0 0 auto;background:currentColor;
-  -webkit-mask:center/contain no-repeat var(--dibujoCoche);
-          mask:center/contain no-repeat var(--dibujoCoche)}
-:root{--dibujoCoche:url("data:image/svg+xml;utf8,\
-<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' \
-stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'>\
-<path d='M4 16v-3.2L6 7h12l2 5.8V16'/><path d='M3 16h18v2.5h-3V16M6 18.5V16H3'/>\
-<circle cx='7.5' cy='13.5' r='.01'/><circle cx='16.5' cy='13.5' r='.01'/></svg>")}
+/* AQUI ESTABAN LOS ESTILOS `.alCoche`, LA PASTILLA DEL ATAJO AL COCHE, Y SE BORRAN ENTEROS
+   (16-12-2026). Primero se dejaron "unos dias por si vuelve", y lo canto el supervisor con
+   razon: una promesa asi, sin nada que la recuerde, es como se hace el codigo muerto que nadie
+   se atreve a tocar dentro de un año. Si vuelve, esta en el historial de git -commit "Fuera el
+   cartel de conducir"- y se recupera en un minuto. El porque de quitarlo esta en `puerta.js`. */
 
 /* FICHAR. El boton es grande y ocupa todo el ancho a proposito: se pulsa en la calle, con una
    mano, con guantes o con el movil mojado. Un boton pequeño aqui es un fichaje que no se hace.
