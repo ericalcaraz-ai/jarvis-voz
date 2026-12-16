@@ -1024,7 +1024,11 @@ var PORTADAS = { eyght: true, ktorce: true };
    lee esto como un encargo suyo. Se lo conte al entregarlo.
    LO QUE HACE AHORA: cambia la ultima carpeta de la direccion por la de la empresa de la persona.
    SI ESA EMPRESA NO TIENE PORTADA -las cinco plantas vacias, o alguien sin empresa puesta- se
-   queda la de ahora, que es lo de antes: mejor la marca de al lado que un 404. */
+   queda la de ahora, que es lo de antes: mejor la marca de al lado que un 404.
+   LO QUE ESTO **NO** ARREGLA, Y NO SE ARREGLA SOLO: esto corre **cuando Eric crea el enlace**, no
+   cuando alguien lo abre. Un enlace repartido antes del 16-12-2026 lleva dentro la puerta con la
+   que se hizo y seguira llevando alli. Para esos no hay apaño desde aqui: hay que volver a
+   hacerlos. Lo mismo vale el dia que una empresa estrene portada. */
 function puertaDe(p) {
   var base = String(location.pathname || '/');
   var clave = String((p && p.empresa) || '').toLowerCase();
