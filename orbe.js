@@ -302,6 +302,17 @@ function montaOrbe(lienzo) {
      13-12 -*"Las letras ey del logo, salen en blanco, ponlas en el color que toca"*- y lo que
      pide ahora es verlo mejor, no cambiarlo otra vez. Aclararlo hacia el hueso seria desobedecer
      aquello para cumplir esto. */
+  /* SE PROBO A UNIR LA "E" Y LA "Y" Y ERIC DIJO QUE NO. Lo pidio el 16-12-2026 -*"no puedes unir
+     la punta de la y a la punta de la e?"*, luego *"formando un simbolo de infinito"*- y despues
+     de verlo lo descarto el mismo dia: **"nada, dejalo como antes sin unir"**. Asi que el logo va
+     como siempre, sin añadidos: ESTO NO ES UN OLVIDO, ES UNA DECISION SUYA. Antes de volver a
+     proponerlo, preguntarselo.
+     Lo que llego a probarse, por si algun dia lo pide otra vez, esta contado entero en
+     JARVIS_Registro_y_Estado.md, y el codigo que lo dibujaba se recupera del historial de git
+     (commits del 16-12-2026 sobre el puente). No hace falta volver a averiguar nada.
+     LO QUE SI SE QUEDA es el arreglo de arriba, que las letras se lean: eso es otra cosa y esa
+     si la dio por buena. */
+
   var LOGO_RATIO = 764 / 321;
   function simboloEyght(alto, alfa) {
     var ancho = alto * LOGO_RATIO, s, i, pts;
