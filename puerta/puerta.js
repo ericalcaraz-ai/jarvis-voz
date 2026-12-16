@@ -1775,9 +1775,21 @@ function cuadroDeNota(tarea, cuerpo) {
   var zona = document.createElement('div');
   zona.className = 'notaParte';
 
+  /* EN UNA TAREA DE TODOS SE VE LO QUE HA DICHO CADA UNO (16-12-2026). La celda de la nota es
+     compartida, asi que lo escrito por los demas se enseña ENTERO y de solo lectura, encima de
+     tu cuadro. Dos razones: enterarte de que tu compañero ya dijo que faltaban tableros te evita
+     repetirlo, y ver que lo suyo sigue ahi es lo que te dice que al guardar no lo has borrado.
+     `tarea.nota` es la celda entera; `tarea.miNota`, solo tu trozo. */
+  if (tarea.deTodos && tarea.nota) {
+    var deOtros = document.createElement('p');
+    deOtros.className = 'bajo';
+    deOtros.textContent = tarea.nota;
+    zona.appendChild(deOtros);
+  }
+
   var rotulo = document.createElement('p');
   rotulo.className = 'bajo';
-  rotulo.textContent = 'Como ha ido';
+  rotulo.textContent = tarea.deTodos ? 'Lo tuyo' : 'Como ha ido';
   zona.appendChild(rotulo);
 
   var texto = document.createElement('textarea');
@@ -1785,7 +1797,10 @@ function cuadroDeNota(tarea, cuerpo) {
   texto.rows = 2;
   texto.maxLength = 500;                         // lo mismo que corta el servidor
   texto.placeholder = 'Lo que falto, lo que paso, lo que haga falta decir.';
-  texto.value = tarea.nota || '';
+  /* `miNota` y no `nota`: en una tarea de todos, lo que se te deja cambiar es lo tuyo. Si aqui
+     cayera la celda entera, al guardar se escribiria otra vez con tu nombre delante lo que
+     escribio tu compañero. El `||` cubre al servidor viejo, que todavia no manda `miNota`. */
+  texto.value = (tarea.miNota != null ? tarea.miNota : tarea.nota) || '';
   zona.appendChild(texto);
 
   var guarda = document.createElement('button');
