@@ -58,13 +58,22 @@
   nombre: 'EYGHT',
   sello:  '8',                        /* el de siempre, por si la imagen no carga */
   color:  '#1F2A24',
-  logo:   '../icono-eyght-192.png'
+  /* SIN FONDO, no el icono del movil (16-12-2026). Hasta hoy aqui estaba
+     `../icono-eyght-192.png`, que es el que se instala en el telefono y por eso lleva el fondo
+     negro a sangre hasta el borde: el sistema le pone su propia mascara redondeada y, si el
+     fondo no llegara al canto, asomarian triangulos de lo que haya detras.
+     Pero este cuadro ya tiene de fondo el color de la empresa, asi que el negro encima se veia
+     como un cuadrado pegado. Eric, al verlo: "no me gusta que los logos se vean con el fondo
+     negro, parece una pegatina enganchada, hazlo sin fondo, o difuminalo como haces con futurey
+     y los demas". `sello-eyght.png` es el mismo dibujo con el fondo recortado.
+     LOS DOS ARCHIVOS SE QUEDAN y ninguno sustituye al otro: cada sitio quiere lo contrario. */
+  logo:   '../sello-eyght.png'
 };</script>
 <script src="../puerta/config.js?v=4e097737"></script>
 <!-- El orbe y la voz: los mismos que usa la pagina de voz, no una copia. -->
 <script src="../orbe.js?v=0f9563d3"></script>
 <script src="../voz.js?v=9105fbf4"></script>
-<script src="../puerta/puerta.js?v=66b448b3"></script>
+<script src="../puerta/puerta.js?v=36e6ca1c"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </body>
 </html>

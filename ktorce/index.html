@@ -62,7 +62,14 @@ window.PUERTA_DE = {
   nombre: 'KTORCE',
   sello:  'K',
   color:  '#8FA862',                      /* el verde de la casa, el mismo de su logo */
-  logo:   '../icono-ktorce-192.png',      /* si no carga, sale la K y no un hueco */
+  /* SIN FONDO, no el icono del movil (16-12-2026). Aqui estaba `../icono-ktorce-192.png`, que
+     es el que se instala en el telefono y lleva el fondo negro a sangre hasta el borde a
+     proposito: el sistema le pone su mascara redondeada y, si el fondo no llegara al canto,
+     asomarian triangulos de lo que haya detras. En cambio este cuadro ya tiene de fondo el
+     color de la empresa, y el negro encima se veia como una pegatina pegada; palabras de Eric
+     el 16-12-2026. `sello-ktorce.png` es el mismo dibujo con el fondo recortado.
+     Los dos archivos se quedan: cada sitio quiere lo contrario. */
+  logo:   '../sello-ktorce.png',          /* si no carga, sale la K y no un hueco */
 
   /* EL LOGO ENTERO, el que paso Eric el 10-12-2026: el MISMO dibujo que ya habia en
      web/logos/ktorce_logo_transparente.png, pero a 2172x724 en vez de 920x398. Al haberlo, la
@@ -75,7 +82,7 @@ window.PUERTA_DE = {
 };
 </script>
 <script src="../puerta/config.js?v=4e097737"></script>
-<script src="../puerta/puerta.js?v=66b448b3"></script>
+<script src="../puerta/puerta.js?v=36e6ca1c"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </body>
 </html>

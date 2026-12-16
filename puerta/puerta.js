@@ -313,6 +313,50 @@ function inicial(e) {
   return String(e.sello || e.clave || e.nombre || 'E').charAt(0).toUpperCase();
 }
 
+/* ------------------------------------------------- LA CARA DE LA EMPRESA, EN UN SITIO Y NO EN DOS
+ *
+ * POR QUE SE JUNTA ESTO (16-12-2026). Lo de abajo estaba escrito DOS VECES, palabra por palabra,
+ * en `pinta()` y en `entraEnLaEmpresa()`. Mientras las dos copias dijeran lo mismo no se notaba;
+ * el dia que se toque una y no la otra, la cabecera enseñara una cosa al entrar y otra al cambiar
+ * de empresa, y eso no se ve en una prueba rapida sino usando la aplicacion un rato. Se junta
+ * ahora, antes de tocar el logo, para que el arreglo valga en los dos sitios a la vez.
+ *
+ * SE ARRASTRA EL SELLO CUADRADO Y NO LA MARCA HORIZONTAL, y conviene saber por que, porque la
+ * tentacion de añadirla es inmediata (16-12-2026: la añadi, el supervisor la caz0 y se quito).
+ * DOS RAZONES, las dos comprobadas en el codigo:
+ *   1. NO SE VERIA. Dentro, `pinta()` y `entraEnLaEmpresa()` esconden `marca` en cuanto terminan
+ *      (`$('marca').hidden = true`). Da igual lo que se arrastre: la cabecera de dentro solo
+ *      tiene un hueco cuadrado de 42 px, `selloDentro`.
+ *   2. PODRIA ROMPER ALGO. Si la marca llega a `caraDe()` tambien dentro y esa imagen falla o
+ *      tarda, su `onerror` vuelve a encender el sello grande y el titulo de la PORTADA, y eso
+ *      ocurre DESPUES de que se hayan escondido: la cabecera gigante reapareceria dentro de la
+ *      aplicacion. Antes no podia pasar porque la marca no llegaba ahi.
+ * O sea que para enseñar el logo entero dentro no basta con arrastrarlo: hay que rehacer la
+ * cabecera y apagar ese `onerror` mientras se esta dentro. Esta preguntado a Eric. */
+function conLaCaraDeLaPortada(e) {
+  /* Solo si es LA MISMA empresa por la que se ha entrado. A otra no se le pone la cara ajena:
+     antes una letra que una mentira. */
+  if (!PORTADA.clave || String(e.clave || '').toLowerCase() !== String(PORTADA.clave).toLowerCase()) {
+    return e;
+  }
+  if (!e.logo && PORTADA.logo) return Object.assign({}, e, { logo: PORTADA.logo });
+  return e;
+}
+
+/* El sello de la cabecera de dentro: el cuadradito que va al lado de "Hola, Fulano".
+   Si no hay imagen, la inicial; si la imagen no carga, vuelve la inicial. Un hueco vacio ahi
+   parece que la aplicacion se ha roto. */
+function ponSelloDentro(cara) {
+  var selloDentro = $('selloDentro');
+  selloDentro.textContent = '';
+  if (!cara.logo) { selloDentro.textContent = inicial(cara); return; }
+  var mini = document.createElement('img');
+  mini.alt = '';
+  mini.onerror = function () { selloDentro.textContent = inicial(cara); };
+  mini.src = cara.logo;
+  selloDentro.appendChild(mini);
+}
+
 function problema(texto) {
   $('problemaTexto').textContent = texto;
   $('problema').hidden = false;
@@ -323,14 +367,10 @@ function pinta(yo) {
      vez que naciera una empresa, y hay cinco plantas vacias esperando.
      La portada solo manda ANTES de entrar: una vez dentro pesa mas quien eres que por donde has
      entrado. Asi, si un empleado abre la puerta de EYGHT por un enlace suelto, ve su empresa igual. */
-  var e = yo.empresa || {};
-  /* Si el servidor no manda logo y es LA MISMA empresa por la que se ha entrado, se queda el de
-     la portada. Sin esto el sello bajaba de monograma a letra justo al entrar, que parece que algo
-     se ha roto. Si es OTRA empresa no se le pone el logo ajeno: antes una letra que una mentira. */
-  if (!e.logo && PORTADA.logo && PORTADA.clave &&
-      String(e.clave || '').toLowerCase() === String(PORTADA.clave).toLowerCase()) {
-    e = Object.assign({}, e, { logo: PORTADA.logo });
-  }
+  /* Si el servidor no manda la cara y es LA MISMA empresa por la que se ha entrado, se queda la
+     de la portada: sin esto el sello bajaba de monograma a letra justo al entrar, que parece que
+     algo se ha roto. Lo de dentro, en `conLaCaraDeLaPortada`. */
+  var e = conLaCaraDeLaPortada(yo.empresa || {});
   caraDe(e);
   $('bajo').textContent = yo.nombre ? ('Hola, ' + yo.nombre + '.') : '';
 
@@ -339,17 +379,7 @@ function pinta(yo) {
      va una linea: tu nombre y la casa en la que estas. */
   $('hola').textContent = yo.nombre ? ('Hola, ' + yo.nombre) : 'Hola';
   $('casa').textContent = e.nombre || PORTADA.nombre || '';
-  var selloDentro = $('selloDentro');
-  selloDentro.textContent = '';
-  if (e.logo) {
-    var mini = document.createElement('img');
-    mini.alt = '';
-    mini.onerror = function () { selloDentro.textContent = inicial(e); };
-    mini.src = e.logo;
-    selloDentro.appendChild(mini);
-  } else {
-    selloDentro.textContent = inicial(e);
-  }
+  ponSelloDentro(e);
   $('marca').hidden = true; $('sello').hidden = true; $('titulo').hidden = true;
   $('bajo').hidden = true;
 
@@ -896,26 +926,10 @@ function dibujoSvg(cual) {
    NO se vuelve a preguntar al servidor quien eres: eres el mismo, lo que cambia es donde estas. */
 function entraEnLaEmpresa(e) {
   ESTOY_EN = e;
-  var cara = e;
-  /* Mismo apaño que en pinta(): si el servidor no manda logo y es la empresa de la portada, se
-     queda el de la portada. Sin esto el sello baja de monograma a letra y parece roto. */
-  if (!cara.logo && PORTADA.logo && PORTADA.clave &&
-      String(cara.clave || '').toLowerCase() === String(PORTADA.clave).toLowerCase()) {
-    cara = Object.assign({}, cara, { logo: PORTADA.logo });
-  }
+  var cara = conLaCaraDeLaPortada(e);
   caraDe(cara);
   $('casa').textContent = cara.nombre || '';
-  var selloDentro = $('selloDentro');
-  selloDentro.textContent = '';
-  if (cara.logo) {
-    var mini = document.createElement('img');
-    mini.alt = '';
-    mini.onerror = function () { selloDentro.textContent = inicial(cara); };
-    mini.src = cara.logo;
-    selloDentro.appendChild(mini);
-  } else {
-    selloDentro.textContent = inicial(cara);
-  }
+  ponSelloDentro(cara);
   /* La cabecera grande es de la portada: al volver al menu no debe reaparecer. */
   $('marca').hidden = true; $('sello').hidden = true; $('titulo').hidden = true;
 
