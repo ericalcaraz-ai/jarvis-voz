@@ -1002,13 +1002,50 @@ function tarjetaEmpresa(e, suyos, est) {
 
    EL ENLACE SE ARMA AQUI Y NO EN EL SERVIDOR porque esta pagina es la unica que sabe en que
    direccion vive: la puerta de KTORCE y la de EYGHT son dos carpetas distintas del mismo sitio, y
-   el servidor no sabe por cual ha entrado Eric. `location.href` sin el # ya es la puerta buena. */
+   el servidor no sabe por cual ha entrado Eric. */
+
+/* LAS PORTADAS QUE EXISTEN DE VERDAD (16-12-2026). La clave es la misma palabra que la carpeta
+   (web/eyght/, web/ktorce/) y la misma que cada index.html se pone en `window.PUERTA_DE.clave`.
+   OJO AL AÑADIR UNA: esto hay que tocarlo A LA VEZ que `PUERTA` en `Automatización/
+   publicar_web.js`, porque si aqui figura una carpeta que alli no se publica, el enlace lleva a
+   un 404 y la persona se queda fuera. Por eso la lista es corta y explicita y no se adivina. */
+var PORTADAS = { eyght: true, ktorce: true };
+
+/* EN QUE PUERTA TIENE QUE ENTRAR ESTA PERSONA (16-12-2026).
+   LO QUE PASABA ANTES: el enlace se armaba con `location.pathname`, o sea CON LA PUERTA POR LA QUE
+   MIRA ERIC, no con la de la persona. Como Eric trabaja desde la de EYGHT, un enlace para alguien
+   de KTORCE llevaba igualmente a la portada de EYGHT. Lo vio Eric entrando el mismo en el portal
+   con la ficha de un empleado de KTORCE: *"cuando tengo que entrar con el email sale el logo de
+   eyght, y en teoria el enlace se lo he mandado de ktorce"*. Dentro ya se veia KTORCE (de eso se
+   encarga el servidor), pero la primera pantalla mentia, y es la que cuenta.
+   QUIEN DECIDIO ARREGLARLO: esto lo saque yo de una frase suya sobre OTRA cosa -el dominio
+   propio-, *"que se vea ktorce los empleados de ktorce"*. Eric no pidio este arreglo con esas
+   palabras y en el registro estaba como "sin decidir todavia"; queda dicho por si manana alguien
+   lee esto como un encargo suyo. Se lo conte al entregarlo.
+   LO QUE HACE AHORA: cambia la ultima carpeta de la direccion por la de la empresa de la persona.
+   SI ESA EMPRESA NO TIENE PORTADA -las cinco plantas vacias, o alguien sin empresa puesta- se
+   queda la de ahora, que es lo de antes: mejor la marca de al lado que un 404. */
+function puertaDe(p) {
+  var base = String(location.pathname || '/');
+  var clave = String((p && p.empresa) || '').toLowerCase();
+  if (!PORTADAS[clave]) return base;
+
+  var trozos = base.split('/');
+  var i = trozos.length - 1;
+  /* la direccion puede acabar en barra (.../eyght/) o en archivo (.../eyght/index.html) */
+  if (trozos[i] === '' || trozos[i].indexOf('.') >= 0) i--;
+  if (i < 1) return base;                 /* estamos en la raiz: no hay carpeta que cambiar */
+  if (!PORTADAS[trozos[i].toLowerCase()]) return base;  /* no estamos en una portada: no tocar */
+  trozos[i] = clave;
+  return trozos.join('/');
+}
+
 function elEnlace(p) {
   var caja = document.createElement('div');
   caja.className = 'campos';
 
   if (p.invitacion) {
-    var url = location.origin + location.pathname + '#entrar-' + p.invitacion;
+    var url = location.origin + puertaDe(p) + '#entrar-' + p.invitacion;
 
     var cual = document.createElement('p');
     cual.className = 'bajo';
