@@ -349,11 +349,22 @@ function conLaCaraDeLaPortada(e) {
 function ponSelloDentro(cara) {
   var selloDentro = $('selloDentro');
   selloDentro.textContent = '';
-  if (!cara.logo) { selloDentro.textContent = inicial(cara); return; }
+  /* EL CUADRO DE DETRAS, SOLO CUANDO HACE FALTA (16-12-2026). Eric, viendo la app por dentro:
+     *"no me gusta que los logos se vean con el fondo negro, parece una pegatina enganchada"*.
+     Tenia razon, y el motivo es este: el cuadro es `background:var(--marca)`, y la marca de EYGHT
+     es `#1F2A24`, que sobre el fondo oscuro de la aplicacion es casi el mismo negro. En LA PORTADA
+     ese cuadro si hace falta -alli el sello va sobre el color de la empresa y lo despega del
+     fondo-, pero aqui dentro no despega de nada: solo dibuja un recuadro alrededor del logo.
+     CUANDO NO HAY LOGO EL CUADRO SE QUEDA, y no es un olvido: lo que se pinta entonces es una
+     letra suelta, y una letra sin nada detras no se lee como un sello, se lee como una letra
+     perdida en la esquina. Por eso la clase se pone solo si de verdad hay imagen, y por eso se
+     quita en el `onerror`: si el archivo no carga, vuelve la letra Y vuelve su cuadro. */
+  if (!cara.logo) { selloDentro.className = 'sello'; selloDentro.textContent = inicial(cara); return; }
   var mini = document.createElement('img');
   mini.alt = '';
-  mini.onerror = function () { selloDentro.textContent = inicial(cara); };
+  mini.onerror = function () { selloDentro.className = 'sello'; selloDentro.textContent = inicial(cara); };
   mini.src = cara.logo;
+  selloDentro.className = 'sello conLogo';
   selloDentro.appendChild(mini);
 }
 
@@ -2914,7 +2925,13 @@ function llenaJarvis(donde) {
 function pintaCharla(hilo) {
   hilo.textContent = '';
   if (!CHARLA.length) {
-    hilo.appendChild(nadaQue('Sabe de obras, cortes, pedidos, agenda y correo. Preguntale.'));
+    /* AQUI NO VA NINGUNA FRASE (16-12-2026). Esta era la SEGUNDA copia de la que Eric mando quitar
+       el mismo dia -*"elimina ese texto y ya esta"*-, y por eso le seguia saliendo en la pantalla
+       despues de quitarla de la tarjeta: estaba escrita en dos sitios y solo se borro uno.
+       Vale lo mismo que se escribio alli: **el dijo eliminar, no cambiar**, asi que tampoco se
+       pone otra frase en su lugar, por mucho que apetezca llenar el hueco. Cualquiera que
+       escribiera yo volveria a prometerle al trabajador algo en nombre de Eric. Si algun dia
+       quiere una, ya dijo por donde va -su nomina, dejar dudas-, pero se le pregunta antes. */
     return;
   }
   /* Lo ultimo arriba: en el movil es lo que se ve sin mover el dedo. */

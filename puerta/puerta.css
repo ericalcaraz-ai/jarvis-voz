@@ -271,6 +271,13 @@ input:focus,select:focus{outline:none;border-color:var(--aviso)}
 /* La cabecera de dentro: pequeña, para que el orbe sea lo primero y no el tercero. */
 .cabecera{display:flex;align-items:center;gap:12px;margin:0 0 16px}
 .cabecera .sello{width:42px;height:42px;border-radius:12px;margin:0;flex:0 0 auto}
+/* SIN CUADRO DETRAS CUANDO HAY LOGO (16-12-2026, lo pidio Eric: "parece una pegatina enganchada").
+   Solo aqui dentro y solo con la clase que pone `ponSelloDentro` si de verdad ha cargado la imagen.
+   En la portada el `.sello` conserva su fondo a proposito: alli el logo va sobre el color de la
+   empresa y sin el cuadro se perderia. Si no hay logo tampoco entra, porque lo que se pinta es una
+   letra y una letra sin fondo no parece un sello. */
+.cabecera .sello.conLogo{background:transparent}
+.cabecera .sello.conLogo img{padding:0}
 .cabeceraQuien{min-width:0}
 .cabeceraHola{font:600 19px/1.2 "Palatino Linotype",Palatino,Georgia,serif;margin:0;
   letter-spacing:.3px;overflow-wrap:anywhere}
@@ -394,6 +401,15 @@ input:focus,select:focus{outline:none;border-color:var(--aviso)}
    hace todo y lo unico que cambia es que el color lo pone la EMPRESA, no la paleta de la casa.
    Dos cosas y para: donde estas, y el logo cuando lo hay. */
 .fichaAqui{box-shadow:inset 0 0 0 1px var(--tono)}
+/* LAS DE EMPRESA VAN CENTRADAS, LAS DEL MENU NO (16-12-2026, lo pidio Eric viendo la torre:
+   "los recuadros de empresas, quiero las letras centradas y el logo encima tambien").
+   Va en `.fichaEmpresa` y no en `.ficha` A PROPOSITO: la misma ficha dibuja las pantallas del
+   menu (Obras, Facturas...), y esas se leen en columna, una debajo de otra, donde el ojo baja
+   por el borde izquierdo y alinear a la izquierda es lo que toca. Aqui no: una empresa es un
+   escudo -logo arriba, nombre debajo-, y centrado es como se mira un escudo.
+   Con esto basta porque `.ficha` ya es una columna flex: cambiarle el `align-items` centra el
+   logo, y el `text-align` centra las dos lineas de texto. */
+.fichaEmpresa{align-items:center;text-align:center}
 /* Cuando la empresa tiene logo, el logo es el dibujo. Se limita por caja para que uno grande no
    descuadre la ficha, y `contain` para no deformarlo. */
 .fichaLogo img{display:block;width:100%;height:100%;object-fit:contain}
