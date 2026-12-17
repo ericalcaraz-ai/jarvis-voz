@@ -24,7 +24,12 @@
   /* EL LIENZO, LO PRIMERO. El dibujo engancha sus propios clics al cargar, así que necesita
      tener el lienzo ANTES de nada; si se le diera después, esos clics se habrían enganchado a
      la nada. Funciona porque var se eleva: se asigna aquí y se declara más abajo. */
-  lienzo = document.getElementById('casa');
+  /* DE QUE LIENZO SE TRATA. En la pagina de voz es `casa` de toda la vida y no cambia nada.
+     En la APLICACION no puede llamarse asi: alli `casa` YA ES OTRA COSA -el nombre de la
+     empresa en la cabecera, `$('casa').textContent = ...` en puerta.js-, y dos cosas con el
+     mismo nombre es justo el fallo que dejo la Agenda muda esta misma mañana. Asi que quien
+     monte el dibujo en otro sitio pone antes `window.LIENZO_CIUDAD = 'el-id-que-sea'`. */
+  lienzo = document.getElementById(raiz.LIENZO_CIUDAD || 'casa');
   g = lienzo ? lienzo.getContext('2d') : null;
 
   /* ================= LA CASA ================= *
@@ -2071,7 +2076,37 @@
   /* ------------------------------------------------------------ los agentes */
   var datos = { agentes: [], ejecuciones: [], obras: [], revisar: [], diario: [] };
 
-  var $ = function (id) { return document.getElementById(id); };
+  /* UN SITIO DONDE ESCRIBIR CUANDO NO HAY MARCO ALREDEDOR  (17-12-2026)
+   *
+   * POR QUE. Este dibujo nacio DENTRO del panel de EYGHT WORLD y se trajo entero, con los
+   * alrededores pegados: da por hecho que a su lado existen 19 huecos del HUD -el titulo, el
+   * boton de volver, la ficha, el pie, las cifras...- y escribe en ellos sin mirar. Mientras
+   * vivio solo en `jarvis_voz.html`, que los tiene todos, eso no se noto nunca.
+   * Eric pidio verlo tambien en la aplicacion (*"no veo en ninguna pantalla el circulo de la
+   * ciudad que construimos"*), y alli esos huecos NO existen: la primera vez que se probo, el
+   * archivo **reventaba al cargar** en `marcoVista`, en la primera linea que tocaba un hueco
+   * que no estaba, y no se dibujaba nada.
+   *
+   * QUE SE HACE. Cuando el hueco no existe, en vez de `null` se devuelve NADIE: un trasto que
+   * se deja escribir y no hace nada. Asi el dibujo funciona **con marco y sin marco**, y la
+   * pagina de voz no cambia en nada, porque alli los huecos siguen estando.
+   * Es compartido a proposito y nadie lee de el: solo se le escribe.
+   * Si algun dia hay que LEER de un hueco, esto ya no vale y hay que mirarlo. */
+  var NADIE = {
+    textContent: '', innerHTML: '', hidden: true, className: '', value: '',
+    style: {},
+    addEventListener: function () {},
+    removeEventListener: function () {},
+    appendChild: function (h) { return h; },
+    querySelector: function () { return null; },
+    querySelectorAll: function () { return []; },
+    getElementsByTagName: function () { return []; },
+    getAttribute: function () { return null; },
+    setAttribute: function () {},
+    focus: function () {}, blur: function () {}, click: function () {}
+  };
+
+  var $ = function (id) { return document.getElementById(id) || NADIE; };
   var esc = function (s) {
     return String(s === null || s === undefined ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -2167,20 +2202,43 @@
     });
   }
 
-  lienzo = $('casa'); g = lienzo.getContext('2d');
+  /* EL LIENZO, OTRA VEZ. Esta linea cogia `casa` a pelo, y por eso no bastaba con decirle el
+     nombre alla arriba: en la aplicacion volvia a buscar `casa`, se encontraba el titulo de la
+     empresa -que no es un lienzo- y reventaba en `getContext`. Se ve al momento, pero solo si
+     se abre la pagina: por el codigo parecia hecho. */
+  lienzo = $(raiz.LIENZO_CIUDAD || 'casa'); g = lienzo.getContext('2d');
   marcoVista();
   var quieto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  (function animar() {
+
+  /* EL RELOJ SE PARA SOLO CUANDO EL LIENZO SE VA DE LA PAGINA  (17-12-2026)
+   *
+   * Antes no se paraba nunca, y mientras esto vivio solo en la pagina de voz daba igual: alli el
+   * lienzo esta puesto desde que se abre hasta que se cierra. En la APLICACION no: se entra en
+   * La torre, se sale al menu, se vuelve a entrar... y cada visita dejaba otro bucle dibujando
+   * para siempre contra un lienzo que ya no esta en la pagina. Eso no se ve: se nota en que el
+   * movil se calienta y la bateria se va. `animando` ademas impide que haya dos a la vez. */
+  var animando = false;
+  function animar() {
+    if (lienzo && lienzo.ownerDocument && !lienzo.ownerDocument.body.contains(lienzo)) {
+      animando = false; return;
+    }
     if (!quieto) { t += 1; mover(); }
     pintar();
     requestAnimationFrame(animar);
-  })();
+  }
+  /* Arrancarlo es pedirlo: si ya anda, no se pone otro encima. Quien vuelva a poner el lienzo
+     en la pagina -la aplicacion, al volver a entrar en La torre- llama a esto otra vez. */
+  function animarYa() { if (animando) return; animando = true; animar(); }
+  animarYa();
+
   setInterval(function () {
     bichos.forEach(function (b) { b.estado = estadoDe(b); });
     if (elegido) ficha(elegido);
   }, 30000);
 
-  document.getElementById('cielos').addEventListener('click', function (ev) {
+  /* Los botones de la hora del dia son del marco del HUD: por `$` pasan por NADIE si no estan
+     (en la aplicacion no hay esa botonera), y entonces esto no engancha nada y ya esta. */
+  $('cielos').addEventListener('click', function (ev) {
     var b = ev.target;
     if (!b || !b.getAttribute || !b.getAttribute('data-c')) return;
     MOMENTO = b.getAttribute('data-c');
@@ -2641,6 +2699,10 @@
     vista: function () { return VISTA; },
     momento: function (m) { if (m) MOMENTO = m; return MOMENTO; },
     lienzo: function (ctx, ancho, alto) { g = ctx; return { ANCHO: ANCHO, ALTO: ALTO }; },
-    reloj: function (n) { t = n; }
+    reloj: function (n) { t = n; },
+    /* Para volver a ponerlo en marcha cuando el lienzo vuelve a la pagina (17-12-2026).
+       `andando` dice si hay un bucle vivo, que es lo que mira la prueba. */
+    animar: animarYa,
+    andando: function () { return animando; }
   };
 })(window);

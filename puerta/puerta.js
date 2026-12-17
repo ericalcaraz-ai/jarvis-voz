@@ -842,6 +842,10 @@ function llenaTorre() {
   intro.textContent = 'Toca una empresa para entrar en ella. Lo que veas en el menú será suyo.';
   cuerpo.appendChild(intro);
 
+  /* EL CIRCULO, ARRIBA DEL TODO (17-12-2026). Va antes que las fichas porque es el mapa: se ve
+     de un vistazo donde esta cada una. Si no cargara, debajo estan las fichas de siempre. */
+  pintaLaCiudad(cuerpo, porPlanta);
+
   /* LA HOLDING PRIMERO, sola y con su rotulo: es la casa de todas, no una de las ocho. */
   if (porPlanta[0]) {
     cuerpo.appendChild(rotuloDeLaTorre('La holding'));
@@ -857,6 +861,179 @@ function llenaTorre() {
   rejilla.className = 'rejilla';
   for (var p = 1; p <= 8; p++) rejilla.appendChild(fichaDeEmpresa(porPlanta[p], p, ahora));
   cuerpo.appendChild(rejilla);
+}
+
+/* --------------------------------------------------- EL CIRCULO DE LA CIUDAD  (17-12-2026)
+ *
+ * DE DONDE SALE. Eric, mirando La torre: *"no veo en ninguna pantalla el circulo de la ciudad
+ * que construimos"*. No se habia perdido: el dibujo estaba entero en `web/urbanizacion.js`
+ * -134 kb de lienzo a mano, sin una sola libreria- pero **solo lo cargaba la pagina de voz**.
+ * La aplicacion nunca lo trajo. Y su sitio es este: las ocho casas en circulo son las mismas
+ * ocho plantas que esta pantalla enseña en fichas.
+ *
+ * LAS FICHAS SE QUEDAN DEBAJO, y no es por no decidirme. El dibujo es bonito y se entiende de
+ * un vistazo, pero en un movil estrecho una casa es pequeña para el dedo, y ademas tarda lo
+ * que tarda en cargar. Las fichas entran siempre y nunca fallan. Arriba el mapa, debajo la
+ * lista: se toca lo que se quiera.
+ *
+ * TRES COSAS HUBO QUE RESOLVER, y las tres estan contadas donde pasan:
+ *   1. El dibujo traia pegado el marco del HUD (19 huecos) y REVENTABA donde no estaba. Ahora
+ *      escribe en el vacio sin romperse (ver NADIE, en urbanizacion.js).
+ *   2. Su lienzo se llamaba `casa`, que aqui YA ES el nombre de la empresa en la cabecera. Se
+ *      le dice cual es con `window.LIENZO_CIUDAD`.
+ *   3. El archivo se pide SOLO al entrar aqui, no al abrir la aplicacion: son 134 kb que no
+ *      tiene por que pagar quien solo viene a fichar.
+ *
+ * LAS EMPRESAS LAS MANDA EL SERVIDOR, NO EL DIBUJO. `urbanizacion.js` trae dentro su propia
+ * lista escrita a mano, y dejarla seria tener las empresas en dos sitios: el dia que Eric
+ * cambie una en la hoja, el mapa seguiria diciendo lo de antes. Asi que antes de construir se
+ * le pisan nombre y color con los de `YO.empresas`, y la planta que el servidor no manda se
+ * apaga. */
+
+/* LA HUELLA DEL DIBUJO. Se queda VACIA aqui a proposito: la rellena `publicar_web.js` al colgar,
+   con los ocho primeros caracteres del sha256 del archivo, igual que hace con los `src` de las
+   portadas. Sin ella, el movil que ya tiene la aplicacion instalada podria seguir sirviendo una
+   copia vieja del dibujo y pareceria que el cambio no sirvio. Esa linea de abajo se busca TAL
+   CUAL, asi que si se cambia hay que cambiarla tambien alli (el publicador se planta si no la
+   encuentra, para que esto no se rompa en silencio). */
+window.HUELLA_CIUDAD = '0f36ca9b';
+
+var CIUDAD = null;               /* window.URBANIZACION, cuando haya cargado */
+var ciudadPedida = false;        /* para no pedir el archivo dos veces */
+var ciudadViva = false;          /* si su reloj esta andando ahora mismo */
+var LIENZO_DE_LA_CIUDAD = null;  /* el mismo lienzo en todas las visitas */
+var ciudadEscucha = false;       /* para no enganchar el toque dos veces al mismo lienzo */
+var PLANTAS_AHORA = {};          /* las empresas de la ultima vez que se pinto la torre */
+
+function pintaLaCiudad(cuerpo, porPlanta) {
+  var caja = document.createElement('div');
+  caja.className = 'ciudad';
+
+  /* EL MISMO LIENZO SIEMPRE, no uno nuevo cada visita. El dibujo se queda con el lienzo que le
+     den al cargar y pinta en ese; si al volver a La torre se le pusiera delante uno recien
+     hecho, seguiria pintando en el viejo -que ya no esta en la pagina- y aqui se veria un
+     cuadro vacio sin un solo error por ningun lado. Guardarlo y volver a colgarlo es mas
+     barato que enseñarle a cambiar de lienzo, y deja menos sitio donde equivocarse. */
+  if (!LIENZO_DE_LA_CIUDAD) {
+    LIENZO_DE_LA_CIUDAD = document.createElement('canvas');
+    LIENZO_DE_LA_CIUDAD.id = 'ciudadLienzo';
+    LIENZO_DE_LA_CIUDAD.width = 1000;
+    LIENZO_DE_LA_CIUDAD.height = 700;
+    /* Que se lea en voz alta como lo que es, que un lienzo no dice nada por si mismo. */
+    LIENZO_DE_LA_CIUDAD.setAttribute('role', 'img');
+    LIENZO_DE_LA_CIUDAD.setAttribute('aria-label',
+      'El circulo de EYGHT World: las ocho casas alrededor de la plaza');
+  }
+  caja.appendChild(LIENZO_DE_LA_CIUDAD);
+  cuerpo.appendChild(caja);
+
+  arrancaLaCiudad(LIENZO_DE_LA_CIUDAD, porPlanta);
+}
+
+function arrancaLaCiudad(lienzo, porPlanta) {
+  if (CIUDAD) { montaLaCiudad(lienzo, porPlanta); return; }
+  if (ciudadPedida) return;          /* ya viene de camino */
+  ciudadPedida = true;
+
+  window.LIENZO_CIUDAD = 'ciudadLienzo';
+
+  var s = document.createElement('script');
+  /* La huella la pega `publicar_web.js` al colgar, igual que a los `src` de las portadas; aqui
+     en el ordenador va vacia y se carga lo ultimo, que es lo que se quiere mientras se trabaja. */
+  s.src = '../urbanizacion.js' + (window.HUELLA_CIUDAD ? '?v=' + window.HUELLA_CIUDAD : '');
+  s.onload = function () {
+    CIUDAD = window.URBANIZACION || null;
+    if (!CIUDAD) { sinCiudad(lienzo, 'El dibujo ha cargado pero no se ha presentado.'); return; }
+    montaLaCiudad(lienzo, porPlanta);
+  };
+  /* NI UN FALLO EN SILENCIO: si no carga, se dice y la pantalla sigue sirviendo con sus fichas. */
+  s.onerror = function () {
+    ciudadPedida = false;            /* que se pueda reintentar entrando otra vez */
+    sinCiudad(lienzo, 'No he podido traer el dibujo de la ciudad. Las empresas las tienes debajo.');
+  };
+  document.head.appendChild(s);
+}
+
+function sinCiudad(lienzo, porque) {
+  var caja = lienzo.parentNode;
+  if (!caja) return;
+  caja.textContent = '';
+  var p = document.createElement('p');
+  p.className = 'bajo';
+  p.textContent = porque;
+  caja.appendChild(p);
+}
+
+function montaLaCiudad(lienzo, porPlanta) {
+  try {
+    lasEmpresasDeEric(porPlanta);
+    CIUDAD.construir();
+    tocarUnaCasa(lienzo, porPlanta);
+    relojDeLaCiudad();
+  } catch (e) {
+    /* La leccion del 3-12: un catch vacio deja una cosa rota durante semanas sin que nadie se
+       entere. Si el dibujo no puede, que se vea que no puede. */
+    console.error('La ciudad no ha podido pintarse:', e);
+    sinCiudad(lienzo, 'El dibujo no ha podido con los datos. Las empresas las tienes debajo.');
+  }
+}
+
+/* Las empresas del dibujo pasan a ser las del servidor, por numero de planta. */
+function lasEmpresasDeEric(porPlanta) {
+  var suyas = CIUDAD.EMPRESAS || [];
+  for (var i = 0; i < suyas.length; i++) {
+    var c = suyas[i];
+    var mia = porPlanta[Number(c.planta)];
+    if (mia) {
+      c.nombre = mia.nombre || c.nombre;
+      if (mia.color) c.color = mia.color;
+      if (mia.hace) c.lema = mia.hace;
+      c.ocupada = true;
+      c.clave = mia.clave;            /* para saber en cual entrar cuando la toquen */
+    } else if (Number(c.planta) !== 0) {
+      /* Planta sin empresa: a oscuras. No me invento empresas, igual que las fichas. */
+      c.ocupada = false;
+      c.clave = null;
+    }
+  }
+}
+
+/* UN TOQUE EN UNA CASA ENTRA EN ESA EMPRESA, que es lo mismo que hace su ficha de abajo.
+   El dibujo trae sus propios toques -el primero enseña la casa, el segundo entra a la planta de
+   dentro-, pero eso es del panel de Eric; aqui la pantalla cambia al primer toque y ya no da
+   tiempo a lo otro. */
+function tocarUnaCasa(lienzo, porPlanta) {
+  /* Como el lienzo es el mismo en todas las visitas, engancharlo cada vez seria apilar oyentes:
+     a la tercera, un toque entraria tres veces en la empresa. Se engancha UNA, y para que no se
+     quede con la lista de empresas de la primera visita, lee la de ahora. */
+  if (ciudadEscucha) { PLANTAS_AHORA = porPlanta; return; }
+  ciudadEscucha = true;
+  PLANTAS_AHORA = porPlanta;
+  lienzo.addEventListener('click', function (ev) {
+    if (!CIUDAD || !CIUDAD.empresaEn) return;
+    var r = lienzo.getBoundingClientRect();
+    /* El lienzo se enseña escalado por el CSS: hay que llevar el toque a sus coordenadas. */
+    var x = (ev.clientX - r.left) * (lienzo.width / r.width);
+    var y = (ev.clientY - r.top) * (lienzo.height / r.height);
+    var E = null;
+    try { E = CIUDAD.empresaEn(x, y); } catch (e) { return; }
+    if (!E || !E.clave) return;
+    var mia = PLANTAS_AHORA[Number(E.planta)];
+    if (mia) entraEnLaEmpresa(mia);
+  });
+}
+
+/* EL RELOJ NO SE MONTA AQUI, Y ESO COSTO VERLO.
+   El primer intento llevaba su propio bucle de dibujo en esta pagina. Estaba de mas: al abrir la
+   pagina de prueba se vio que `urbanizacion.js` YA arranca el suyo al cargar. O sea que habria
+   habido dos pintando el mismo lienzo, el doble de trabajo para nada.
+   Lo que SI faltaba era que aquel se parara: no lo hacia nunca, porque nacio en una pagina donde
+   el lienzo esta puesto de principio a fin. Ahora se para solo cuando el lienzo se va de la
+   pagina, y desde aqui solo hay que volver a pedirlo al entrar otra vez en La torre. */
+function relojDeLaCiudad() {
+  if (!CIUDAD || !CIUDAD.animar) return;
+  CIUDAD.animar();
+  ciudadViva = CIUDAD.andando ? CIUDAD.andando() : true;
 }
 
 function rotuloDeLaTorre(texto) {

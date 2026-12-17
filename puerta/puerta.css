@@ -305,6 +305,16 @@ input:focus,select:focus{outline:none;border-color:var(--aviso)}
   border:none;font-weight:600;letter-spacing:.2px;box-shadow:0 6px 18px rgba(84,201,168,.22)}
 .hablarle .boton:active{transform:translateY(1px);box-shadow:none}
 
+/* --------------------------------------------- el circulo de la ciudad, en La torre (17-12-2026)
+ * El lienzo se dibuja a 1000x700 y aqui se enseña a lo ancho que haya: en un movil estrecho sale
+ * pequeño pero ENTERO, que es lo que importa de un mapa. `aspect-ratio` reserva su sitio ANTES de
+ * que el dibujo llegue, para que la pantalla no pegue un salto cuando cargue y mueva las fichas
+ * debajo del dedo. */
+.ciudad{margin:4px 0 2px}
+.ciudad canvas{width:100%;height:auto;aspect-ratio:1000/700;display:block;border-radius:14px;
+  border:1px solid var(--linea);background:#0b1a24;cursor:pointer}
+.ciudad .bajo{margin:10px 0 0}
+
 /* ------------------------------------------------------- las fichas del resto de la casa */
 .rotuloResto{color:var(--gris);font-size:12px;letter-spacing:.8px;text-transform:uppercase;
   margin:24px 0 11px}
