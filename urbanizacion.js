@@ -1090,7 +1090,14 @@
   function globoEyght(cx, cy, zApoyo, R) {
     var noche = MOM_AHORA === 'noche';
     var zc = zApoyo + R;
-    var alto = R * .76;                  // el símbolo, con aire a los lados (ver esculturaEyght)
+    /* EL TAMAÑO DEL SÍMBOLO SALE DEL LOGO DE VERDAD, NO DE LO QUE QUEDE BIEN AQUÍ (17-12-2026).
+       Eric: "en la bola del mundo del circulo, el logo de eyght la ey es mas pequeña en el logo
+       que modificamos, actualizalo". Tenía razón y se mide, no se ajusta a ojo: en `orbe.js`,
+       que es el logo bueno, la bola es `bolaDelMundo(R*0.46)` -radio- y el símbolo
+       `simboloEyght(R*0.27)` -alto-. O sea que el símbolo mide **0,27/0,46 = 0,587 del radio de
+       su bola**. Aquí estaba en 0,76, un 30% más grande, y por eso la "ey" cantaba. Si algún día
+       se cambia el logo en orbe.js, estos dos números son los que hay que volver a dividir. */
+    var alto = R * (0.27 / 0.46);        // el símbolo, en la misma proporción que el logo bueno
     var e = escala(cy), i, j;
     var cen = P(cx, cy, zc), rp = R * e;
     var gir = giroMundo();
