@@ -1,7 +1,6 @@
 {
   "name": "Jarvis",
   "short_name": "Jarvis",
-  "description": "Hablar con Jarvis: obras, cortes, pedidos, agenda y correo.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
