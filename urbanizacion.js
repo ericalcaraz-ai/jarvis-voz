@@ -2095,6 +2095,13 @@
   var NADIE = {
     textContent: '', innerHTML: '', hidden: true, className: '', value: '',
     style: {},
+    /* `classList` se quedo fuera al escribir esto y lo canto el supervisor: `pintaConv()` hace
+       `$('conversar').classList.toggle(...)`, asi que donde faltara ese boton se habria roto
+       justo en el sitio que este trasto viene a evitar. No se vio al buscar porque el codigo
+       guarda el hueco en una variable antes de usarlo (`var b = $('conversar')`), y la busqueda
+       solo miraba `$('x').algo`. **Al buscar que se le pide a un hueco, buscar las dos formas.** */
+    classList: { toggle: function () {}, add: function () {}, remove: function () {},
+                 contains: function () { return false; } },
     addEventListener: function () {},
     removeEventListener: function () {},
     appendChild: function (h) { return h; },
