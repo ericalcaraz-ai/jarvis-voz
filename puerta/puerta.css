@@ -103,10 +103,32 @@ h2{font:600 23px/1.25 "Palatino Linotype",Palatino,Georgia,serif;margin:0 0 3px;
   cursor:pointer;padding:0}
 
 /* ------------------------------------------------------------------ una pantalla de dentro */
-.volver{background:none;border:none;color:var(--gris);font:inherit;font-size:14px;cursor:pointer;
-  padding:6px 0;margin:0 0 10px;display:inline-flex;align-items:center;gap:6px}
-.volver::before{content:'←';font-size:16px}
-.volver:hover{color:var(--tinta)}
+/* EL BOTON DE VOLVER, QUE ESTABA Y NO SE VEIA  (18-12-2026)
+ *
+ * Eric entro en Pedidos y dijo: *"no hay boton para volver atras, pasa lo mismo en todas, obras,
+ * facturas, etc"*. El boton estaba ahi desde el 11-12 y estaba colgado -se comprobo leyendo el
+ * puerta.js y el puerta.css que sirve internet, no el de aqui-, pero era TEXTO GRIS DE 14px, del
+ * mismo color que la letra pequeña, encima del titulo. Si el que lo usa no lo ve, no existe: no
+ * se discute, se arregla.
+ *
+ * DOS COSAS, Y LAS DOS IMPORTAN:
+ *   1. CARA DE BOTON: fondo de papel, borde y la letra en --tinta. Ya no se confunde con un
+ *      rotulo.
+ *   2. SE QUEDA PEGADO ARRIBA (`sticky`). Esto es lo que arregla "pasa lo mismo en todas": en
+ *      Obras o Facturas, con veinte filas, el boton se iba hacia arriba con el scroll y para
+ *      volver habia que subir del todo primero. Ahora acompaña.
+ * El fondo tiene que ser OPACO, porque al bajar el contenido le pasa por detras.
+ *
+ * El boton de atras del movil y del navegador siguen funcionando igual que antes (el router va
+ * por el #): esto es para el raton y para el dedo. */
+.volver{position:sticky;top:6px;z-index:5;
+  background:var(--papel);border:1px solid var(--linea);color:var(--tinta);
+  font:inherit;font-size:14px;cursor:pointer;border-radius:999px;
+  padding:9px 15px;margin:0 0 14px;display:inline-flex;align-items:center;gap:8px;
+  box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.volver::before{content:'←';font-size:16px;color:var(--gris)}
+.volver:hover{border-color:var(--aviso)}
+.volver:hover::before{color:var(--aviso)}
 .esperando{color:var(--gris);font-size:14px;margin:18px 0 0}
 /* un latido muy suave, para que se note que esta esperando y no que se ha quedado colgado */
 @keyframes respira{0%,100%{opacity:.45}50%{opacity:.9}}
