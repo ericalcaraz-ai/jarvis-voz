@@ -2375,7 +2375,11 @@ function botonDeRetirar(v, cuerpo) {
     if (boton.disabled) return;
     boton.disabled = true;
     boton.textContent = 'Un momento...';
-    pide('vacaciones_retirar', { fila: v.fila }, function (r) {
+    /* LA CLAVE Y LA FECHA VAN CON LA FILA (18-12-2026). El numero de fila solo no basta: si la
+       hoja se ordena o le meten una fila entre que esto se pinta y alguien pulsa, la fila 7 ya no
+       es la misma peticion. El servidor compara estos dos con lo que pone la hoja y no escribe si
+       no cuadran. */
+    pide('vacaciones_retirar', { fila: v.fila, clave: v.clave, desde: v.desde }, function (r) {
       if (!r || !r.ok) {
         boton.disabled = false;
         boton.textContent = 'Retirar esta peticion';
@@ -2406,7 +2410,10 @@ function botonesDeResponder(v, cuerpo) {
     if (boton.disabled) return;
     boton.disabled = true; otro.disabled = true;
     boton.textContent = 'Un momento...';
-    pide('vacaciones_responder', { fila: v.fila, respuesta: respuesta }, function (r) {
+    /* De quien es y desde cuando, igual que al retirar y por lo mismo: aqui el jefe puede tocar
+       las de cualquiera, asi que una fila movida es aprobarle las vacaciones a quien no era. */
+    pide('vacaciones_responder',
+      { fila: v.fila, respuesta: respuesta, clave: v.clave, desde: v.desde }, function (r) {
       if (!r || !r.ok) {
         boton.disabled = false; otro.disabled = false;
         boton.textContent = respuesta === 'si' ? 'Aprobar' : 'Denegar';
