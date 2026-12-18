@@ -144,7 +144,7 @@ var PUERTAS = {
   tareas:            { que: 'Tareas',                   de: 'Lo que hay que hacer', vista: 'tareas', existe: true, tono: 'cTareas', icono: 'lista' },
   agenda:            { que: 'Agenda',                   de: 'Visitas y montajes', vista: 'agenda', existe: true, tono: 'cAgenda', icono: 'calendario' },
   fichajes_todos:    { que: 'Fichajes de todos',        de: 'Quien ha entrado y cuando', vista: 'fichajes', existe: true, tono: 'cAgenda', icono: 'reloj' },
-  vacaciones_todas:  { que: 'Vacaciones de todos',      de: 'Pedidas y aprobadas', vista: 'vacaciones', existe: true, tono: 'cObras', icono: 'sol' },
+  vacaciones_todas:  { que: 'Vacaciones de todos',      de: 'Aprobar lo que esperan respuesta', vista: 'vacaciones', existe: true, tono: 'cObras', icono: 'sol' },
   nominas_todas:     { que: 'Nominas',                  de: 'De todas las empresas', existe: false, tono: 'cFacturas', icono: 'papel' },
   accesos:           { que: 'Accesos',                  de: 'Quien entra, a que empresa y con que papel', vista: 'accesos', existe: true, tono: 'cGente', icono: 'llave' },
   mi_ficha:          { que: 'Fichar',                   de: 'Entrada y salida de hoy', vista: 'ficha', existe: true, tono: 'cAgenda', icono: 'reloj' },
@@ -153,11 +153,12 @@ var PUERTAS = {
      sobre los trabajos realizados"*. Contarlo no es un extra escondido dentro: es la mitad de
      para lo que sirve la pantalla, y si el menu no lo dice, nadie entra a contar nada. */
   mi_parte:          { que: 'Mi trabajo de hoy',        de: 'Marcar lo hecho y contar como fue', vista: 'mi_parte', existe: true, tono: 'cTareas', icono: 'lista' },
-  /* Decia "Pedir y ver las que me quedan" y ahora dice lo que de verdad hace (14-12-2026):
-     pedirlas desde aqui todavia no se puede, y "las que me quedan" no se sabe porque no hay en
-     ninguna parte cuantos dias al año tiene cada uno. Un menu que promete lo que no hay se paga
-     caro: la gente entra, no lo encuentra y deja de fiarse del resto. */
-  mis_vacaciones:    { que: 'Mis vacaciones',           de: 'Los dias que has pedido', vista: 'mis_vacaciones', existe: true, tono: 'cObras', icono: 'sol' },
+  /* ESTE TEXTO HA IDO Y VUELTO, y queda contado porque es la regla de la casa en pequeño. El
+     14-12 decia "Pedir y ver las que me quedan" y se CAMBIO a "Los dias que has pedido", porque
+     ninguna de las dos cosas era verdad todavia: un menu que promete lo que no hay se paga caro,
+     la gente entra, no lo encuentra y deja de fiarse del resto. El 18-12-2026 ya es verdad -se
+     piden desde aqui y la hoja tiene los dias al año-, asi que el texto vuelve a prometerlo. */
+  mis_vacaciones:    { que: 'Mis vacaciones',           de: 'Pedirlas y ver las que te quedan', vista: 'mis_vacaciones', existe: true, tono: 'cObras', icono: 'sol' },
   mis_nominas:       { que: 'Mis nominas',              de: 'Descargarlas', existe: false, tono: 'cFacturas', icono: 'papel' }
 };
 
@@ -2098,9 +2099,16 @@ function queda(n) { return (n === 1 ? 'Queda 1' : 'Quedan ' + n); }
 function cosasDichas(n) { return (n === 1 ? '1 cosa' : n + ' cosas'); }
 
 /* LAS VACACIONES. Un solo pintor para las dos pantallas: `que` dice a quien se le piden.
-   Lo que NO hace, y esta dicho en la propia pantalla en vez de callarlo: no dice cuantos dias le
-   quedan a nadie, porque no hay en ninguna parte cuantos dias al año tiene cada uno. El servidor
-   lo avisa con `faltan_dias_al_ano` para que no se olvide al pintar. */
+ *
+ * EL 18-12-2026 ESTAS DOS PANTALLAS DEJARON DE SER SOLO DE MIRAR. Antes aqui ponia que no se
+ * podia decir cuantos dias quedaban porque no estaba en ninguna parte; ahora hay columna en la
+ * hoja ("Dias de vacaciones al año", la pone Eric) y hay circuito entero:
+ *   · EN "MIS VACACIONES": un boton para pedir y, en lo que todavia no te han contestado, otro
+ *     para retirarlo.
+ *   · EN "VACACIONES DE TODOS": sobre cada peticion que espera, dos botones -aprobar o denegar-.
+ * `faltan_dias_al_ano` sigue viniendo del servidor, pero ahora quiere decir otra cosa: que a ESA
+ * ficha le falta el numero, no que el programa no sepa restar.
+ */
 function llenaVacaciones(que, donde) {
   pide(que, {}, function (r) {
     var cuerpo = donde || $('pantallaCuerpo');
@@ -2121,10 +2129,16 @@ function pintaVacaciones(cuerpo, r, deTodos) {
   var lista = r.vacaciones || [];
   var t = r.total || { cuantas: 0, pedidos: 0, aprobados: 0 };
 
+  /* LA CUENTA PRIMERO, que es lo que se viene a mirar: "cuantos me quedan". Va antes incluso que
+     el "no hay nada apuntado", porque con cero vacaciones pedidas la respuesta sigue siendo un
+     numero que interesa: los tienes todos. */
+  if (!deTodos && r.cuenta) cuerpo.appendChild(cuentaDeVacaciones(r.cuenta));
+
   if (!lista.length) {
     cuerpo.appendChild(nadaQue(deTodos
       ? 'Todavia no hay vacaciones apuntadas en la hoja.'
       : 'Todavia no tienes vacaciones apuntadas.'));
+    if (!deTodos) cuerpo.appendChild(cuadroDePedir(cuerpo));
     if (r.faltan_dias_al_ano) cuerpo.appendChild(avisoDiasAlAno());
     return;
   }
@@ -2147,12 +2161,50 @@ function pintaVacaciones(cuerpo, r, deTodos) {
   cuerpo.appendChild(cab);
 
   for (var i = 0; i < lista.length; i++) {
-    cuerpo.appendChild(filaVacaciones(lista[i], deTodos));
+    cuerpo.appendChild(filaVacaciones(lista[i], deTodos, cuerpo, r));
   }
+  if (!deTodos) cuerpo.appendChild(cuadroDePedir(cuerpo));
   if (r.faltan_dias_al_ano) cuerpo.appendChild(avisoDiasAlAno());
 }
 
-function filaVacaciones(v, deTodos) {
+/* LOS DIAS QUE QUEDAN, en grande y con las tres cifras separadas: lo que tienes al año, lo
+ * gastado y lo que espera respuesta. Las tres o ninguna, porque "te quedan 17" a secas con tres
+ * dias esperando contestacion es media verdad, y la media que mas rabia da.
+ */
+function cuentaDeVacaciones(c) {
+  var caja = document.createElement('div');
+  caja.className = 'siguiente';
+
+  var grande = document.createElement('p');
+  grande.className = 'siguienteCuando';
+  if (c.quedan === null || c.quedan === undefined) {
+    grande.textContent = diasDicho(c.gastados) + ' cogidos en ' + c.ano;
+  } else {
+    grande.textContent = 'Te quedan ' + diasDicho(c.quedan);
+  }
+  caja.appendChild(grande);
+
+  var detalle = document.createElement('p');
+  detalle.className = 'siguienteQue';
+  var trozos = [];
+  if (c.alAno !== null && c.alAno !== undefined) trozos.push(diasDicho(c.alAno) + ' al año');
+  trozos.push(diasDicho(c.gastados) + ' aprobados');
+  if (c.esperando) trozos.push(diasDicho(c.esperando) + ' esperando respuesta');
+  detalle.textContent = 'En ' + c.ano + ': ' + trozos.join(' · ');
+  caja.appendChild(detalle);
+
+  /* Pedir no es tener, y se dice con todas las letras cuando hay algo esperando: si no, alguien
+     cuenta los dias que pidio como si ya fueran suyos y se va de viaje. */
+  if (c.esperando) {
+    var ojo = document.createElement('p');
+    ojo.className = 'obraFalta';
+    ojo.textContent = 'Lo que espera respuesta todavia no esta concedido.';
+    caja.appendChild(ojo);
+  }
+  return caja;
+}
+
+function filaVacaciones(v, deTodos, cuerpo, r) {
   var caja = document.createElement('div');
   caja.className = 'tarjeta' + (v.pasada ? '' : (v.aprobada ? '' : ' obraAvisa'));
 
@@ -2183,6 +2235,205 @@ function filaVacaciones(v, deTodos) {
     n.textContent = v.nota;
     caja.appendChild(n);
   }
+
+  /* QUIEN CONTESTO Y CUANDO. Solo si hay algo que decir: en una peticion recien hecha estas dos
+     columnas estan vacias y una linea en blanco con un punto medio queda de pena. */
+  if (v.respondepor || v.respondeel) {
+    var firma = document.createElement('p');
+    firma.className = 'obraHuecos';
+    firma.textContent = [v.respondepor, v.respondeel].filter(Boolean).join(' · ');
+    caja.appendChild(firma);
+  }
+
+  /* LOS BOTONES, solo sobre lo que todavia espera respuesta. Sobre lo ya contestado no hay boton
+     ninguno: cambiar algo concedido es una conversacion, no un toque en el movil. */
+  if (v.pendiente && v.fila) {
+    if (deTodos) caja.appendChild(botonesDeResponder(v, cuerpo));
+    else caja.appendChild(botonDeRetirar(v, cuerpo));
+  }
+  return caja;
+}
+
+/* ------------------------------------------------------------------ pedir (el empleado)
+ *
+ * DOS FECHAS Y UNA NOTA, y el boton APAGADO hasta que las dos fechas estan puestas. Es la misma
+ * regla que el cuadro de contar como fue el dia: un boton encendido al lado de un cuadro vacio se
+ * pulsa sin querer, y aqui un toque sin querer manda a Eric una peticion que nadie ha hecho.
+ *
+ * SE PINTA SIEMPRE AL FINAL, debajo de lo que ya hay pedido. Arriba estorbaria: lo primero que se
+ * mira es cuantos quedan y que paso con lo ultimo.
+ */
+function cuadroDePedir(cuerpo) {
+  var caja = document.createElement('div');
+  caja.className = 'tarjeta';
+
+  var tit = document.createElement('p');
+  tit.className = 'obraNombre';
+  tit.textContent = 'Pedir vacaciones';
+  caja.appendChild(tit);
+
+  /* LAS CLASES SON LAS QUE YA EXISTEN EN `puerta.css`, no inventadas: `.campos` ya da estilo a
+     los `label` y a los `input` que lleva dentro, y `.notaTexto` es la del cuadro de contar como
+     fue el dia. Inventarse nombres de clase aqui es como se acaba con una pantalla sin estilo en
+     el movil de alguien. */
+  var campos = document.createElement('div');
+  campos.className = 'campos';
+
+  var desde = document.createElement('input');
+  desde.type = 'date';
+  var hasta = document.createElement('input');
+  hasta.type = 'date';
+
+  campos.appendChild(etiquetaDe('Primer dia', desde));
+  campos.appendChild(etiquetaDe('Ultimo dia', hasta));
+  caja.appendChild(campos);
+
+  var nota = document.createElement('textarea');
+  nota.className = 'notaTexto';
+  nota.rows = 2;
+  nota.maxLength = 300;                          // lo mismo que corta el servidor
+  nota.placeholder = 'Si quieres decir algo (opcional)';
+  caja.appendChild(etiquetaDe('Nota', nota));
+
+  var cuantos = document.createElement('p');
+  cuantos.className = 'obraHuecos';
+  caja.appendChild(cuantos);
+
+  var boton = document.createElement('button');
+  boton.type = 'button';
+  boton.className = 'boton';
+  boton.textContent = 'Pedirlas';
+  boton.disabled = true;
+  caja.appendChild(boton);
+
+  /* CUANTOS DIAS SON, dicho ANTES de pulsar. Asi se ve el dedazo -un año mal escrito son 400
+     dias- cuando todavia es gratis verlo. */
+  function repasa() {
+    var d = desde.value, h = hasta.value;
+    if (!d || !h) { cuantos.textContent = ''; boton.disabled = true; return; }
+    if (h < d) {
+      cuantos.textContent = 'El ultimo dia es anterior al primero.';
+      boton.disabled = true;
+      return;
+    }
+    var n = Math.round((new Date(h) - new Date(d)) / 86400000) + 1;
+    cuantos.textContent = 'Son ' + diasDicho(n) + ', contando los dos extremos.';
+    boton.disabled = false;
+  }
+  desde.addEventListener('change', repasa);
+  hasta.addEventListener('change', repasa);
+
+  boton.addEventListener('click', function () {
+    if (boton.disabled) return;
+    boton.disabled = true;
+    boton.textContent = 'Un momento...';
+    pide('vacaciones_pedir',
+      { desde: deDiaMes(desde.value), hasta: deDiaMes(hasta.value), nota: nota.value },
+      function (r) {
+        if (!r || !r.ok) {
+          boton.disabled = false;
+          boton.textContent = 'Pedirlas';
+          var mal = document.createElement('p');
+          mal.className = 'aviso';
+          mal.textContent = (r && r.dilo) || 'No he podido pedirlas. Vuelve a probar.';
+          caja.appendChild(mal);
+          return;
+        }
+        /* Se vuelve a preguntar a la hoja en vez de pintar lo que creia el movil: si dos
+           peticiones se cruzan, la buena es la de la hoja. */
+        llenaVacaciones('mis_vacaciones', cuerpo);
+      });
+  });
+
+  return caja;
+}
+
+function etiquetaDe(texto, campo) {
+  var caja = document.createElement('label');
+  var t = document.createElement('span');
+  t.textContent = texto;
+  caja.appendChild(t);
+  caja.appendChild(campo);
+  return caja;
+}
+
+/* El campo `date` del movil da "2027-05-03" y la hoja de Eric se lee en "03/05/2027". El servidor
+   entiende las dos, pero se manda como la hoja para que lo que se escriba ahi se parezca a lo que
+   ya hay escrito a mano. */
+function deDiaMes(iso) {
+  var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? (m[3] + '/' + m[2] + '/' + m[1]) : String(iso || '');
+}
+
+/* ------------------------------------------------------------------ retirar (lo propio) */
+function botonDeRetirar(v, cuerpo) {
+  var boton = document.createElement('button');
+  boton.type = 'button';
+  boton.className = 'boton botonFlojo';
+  boton.textContent = 'Retirar esta peticion';
+  boton.addEventListener('click', function () {
+    if (boton.disabled) return;
+    boton.disabled = true;
+    boton.textContent = 'Un momento...';
+    pide('vacaciones_retirar', { fila: v.fila }, function (r) {
+      if (!r || !r.ok) {
+        boton.disabled = false;
+        boton.textContent = 'Retirar esta peticion';
+        var mal = document.createElement('p');
+        mal.className = 'aviso';
+        mal.textContent = (r && r.dilo) || 'No he podido retirarla.';
+        boton.parentNode.appendChild(mal);
+        return;
+      }
+      llenaVacaciones('mis_vacaciones', cuerpo);
+    });
+  });
+  return boton;
+}
+
+/* ------------------------------------------------------------------ responder (el jefe)
+ *
+ * DOS BOTONES Y NINGUNA PREGUNTA DE "¿ESTAS SEGURO?". Lo que se hace aqui no borra nada y se
+ * puede arreglar en la hoja, asi que una confirmacion de mas solo enseña a pulsar sin leer. Lo
+ * que SI hay es que denegar no esta pegado a aprobar por accidente: van en ese orden porque
+ * aprobar es lo que se hace casi siempre.
+ */
+function botonesDeResponder(v, cuerpo) {
+  var caja = document.createElement('div');
+  caja.className = 'obraBotones';
+
+  function manda(respuesta, boton, otro) {
+    if (boton.disabled) return;
+    boton.disabled = true; otro.disabled = true;
+    boton.textContent = 'Un momento...';
+    pide('vacaciones_responder', { fila: v.fila, respuesta: respuesta }, function (r) {
+      if (!r || !r.ok) {
+        boton.disabled = false; otro.disabled = false;
+        boton.textContent = respuesta === 'si' ? 'Aprobar' : 'Denegar';
+        var mal = document.createElement('p');
+        mal.className = 'aviso';
+        mal.textContent = (r && r.dilo) || 'No he podido contestar.';
+        caja.appendChild(mal);
+        return;
+      }
+      llenaVacaciones('vacaciones_todas', cuerpo);
+    });
+  }
+
+  var si = document.createElement('button');
+  si.type = 'button';
+  si.className = 'boton';
+  si.textContent = 'Aprobar';
+  var no = document.createElement('button');
+  no.type = 'button';
+  no.className = 'boton botonFlojo';
+  no.textContent = 'Denegar';
+
+  si.addEventListener('click', function () { manda('si', si, no); });
+  no.addEventListener('click', function () { manda('no', no, si); });
+
+  caja.appendChild(si);
+  caja.appendChild(no);
   return caja;
 }
 
@@ -2191,11 +2442,15 @@ function diasDicho(n) {
   return x === 1 ? '1 dia' : (Math.round(x * 100) / 100) + ' dias';
 }
 
+/* Esto cambio de sentido el 18-12-2026. Antes decia que el programa no podia restar; ahora la
+   columna existe y lo que falta es el numero DE ESA FICHA, asi que se dice de quien es el
+   arreglo. Es la misma forma de avisar que la de la clave de fichaje: el empleado no tiene que
+   adivinar a quien preguntar. */
 function avisoDiasAlAno() {
   var p = document.createElement('p');
   p.className = 'obraHuecos';
-  p.textContent = 'No puedo decir los que quedan: en la hoja no esta cuantos dias al año tiene ' +
-                  'cada uno.';
+  p.textContent = 'No puedo decir los que quedan porque tu ficha no tiene puestos los dias de ' +
+                  'vacaciones al año. Diselo a Eric y lo pone en un minuto.';
   return p;
 }
 

@@ -237,6 +237,14 @@ input:focus,select:focus{outline:none;border-color:var(--aviso)}
        border:1px solid var(--linea);border-radius:10px;padding:11px 14px;font:inherit;
        font-size:15px;cursor:pointer}
 .boton:active{background:var(--linea)}
+/* LOS DOS BOTONES DE LAS VACACIONES (18-12-2026), aprobar y denegar, uno al lado del otro.
+   Denegar va "flojo" -sin el color de la marca- a proposito: los dos iguales se pulsan a ciegas,
+   y el que se pulsa casi siempre es aprobar. En movil estrecho se apilan solos. */
+.obraBotones{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.obraBotones .boton{margin:8px 0 0}
+.botonFlojo{background:transparent;color:var(--gris)}
+.botonFlojo:active{background:var(--linea)}
+@media (max-width:360px){ .obraBotones{grid-template-columns:1fr} }
 /* Un boton apagado tiene que PARECER apagado, o la gente lo pulsa y cree que la app no va. */
 .boton:disabled{opacity:.45;cursor:default}
 .boton:disabled:active{background:var(--marca)}
