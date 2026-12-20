@@ -20,8 +20,16 @@
  * notificacion llegue a pintarse, y el aviso se pierde sin error ninguno.
  */
 
+/* LA FRASE YA NO HABLA DE VACACIONES (21-12-2026). Eric: *"con vacaciones solo no, que me avise
+   cuando haya una notificacion de cualquier cosa que requiera mi contestacion o mi revision
+   urgente o inmediata"*. Desde hoy el aviso tambien salta por los documentos de la mesa y por
+   las tareas urgentes o vencidas (el vigia, en `avisos_app.js`), asi que decir "alguien ha
+   pedido vacaciones" seria MENTIR en dos de cada tres avisos. Y un aviso que miente una vez ya
+   no se cree ninguna.
+   Como el empujon viaja vacio, aqui no se puede saber de que es: la frase tiene que valer para
+   las tres cosas sin prometer ninguna. */
 var QUE_DICE  = 'Tienes algo esperando';
-var EL_DETALLE = 'Alguien ha pedido vacaciones. Toca para verlo.';
+var EL_DETALLE = 'Hay algo que necesita tu respuesta. Toca para verlo.';
 var LA_APP    = './';
 
 self.addEventListener('install', function () { self.skipWaiting(); });
