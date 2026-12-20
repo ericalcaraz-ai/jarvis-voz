@@ -332,38 +332,56 @@ input:focus,select:focus{outline:none;border-color:var(--aviso)}
   #inicioJarvis.conTorre .boton { padding: 9px 14px; }
 }
 
-/* LAS EMPRESAS, UNA POR FILA. Eric: "debajo las empresas 1 por 1". Se suma a `.rejilla` y lo unico
-   que cambia es el numero de columnas, asi que el hueco entre fichas y lo demas sigue igual.
-   Y vale para todos los anchos: en una pantalla grande tambien se leen mejor en fila. */
+/* UNA SOLA COLUMNA, y ya solo la usa la holding. Las ocho plantas la llevaron una tarde entera
+   (ver abajo) y la perdieron la misma noche. Se suma a `.rejilla` y lo unico que cambia es el
+   numero de columnas, asi que el hueco entre fichas y lo demas sigue igual. */
 .rejilla.rejillaUna { grid-template-columns: 1fr; }
 @media (min-width: 560px) { .rejilla.rejillaUna { grid-template-columns: 1fr; } }
 
-/* PERO UNA FILA NO ES UN CAJON (20-12-2026, por la tarde). Eric, viendolo: "porque se ven tan mal
-   las empresas ahora en eyght??". Tenia razon y el porque estaba en `.ficha`: esta pensada para ir
-   en rejilla de dos o tres, asi que es una columna de 104 px de alto con el contenido centrado.
-   Estirada a fila entera, eso es un cajon enorme con el nombre flotando en medio y vacio a los
-   lados. Puesta en fila se le da forma de fila: el icono a la izquierda, el nombre a su lado, y
-   alta como un renglon. Lo que se hace aqui es buscar la tuya y entrar, y asi se ve de un vistazo.
-   `:not(:disabled)` fuera: las plantas libres son filas tambien, o la lista se descuadra. */
-.rejillaUna .fichaEmpresa {
-  flex-direction: row;
+/* LAS EMPRESAS, CUADRADAS Y CENTRADAS (20-12-2026, noche). Tercera forma en un dia, y esta es la
+   que pidio Eric viendola colgada: *"las empresas tienen que verse como lo de acceso, cuadrado
+   para cada empresa y que no ocupen tanto espcio, y recuerda el texto y el logo centrado"*.
+   LO QUE YO NO MIRE: la ficha de Accesos esta en ese mismo menu, dos dedos mas abajo, y es un
+   cuadrado. Las ocho en fila eran casi 500 px de scroll para ocho nombres, al lado de un cuadrado
+   que cuenta lo mismo en un cuarto del sitio. Dos cosas que se hacen igual -tocar y entrar- no
+   pueden tener dos formas distintas en la misma pantalla.
+   Asi que heredan `.ficha` entera (la de Accesos) y lo unico que se les cambia es que el
+   contenido va centrado, y algo mas bajas: aqui son solo nombre y oficio, no hace falta el alto
+   de una ficha de menu con su frase. */
+.fichaEmpresa {
   align-items: center;
-  text-align: left;
-  min-height: 0;
-  gap: 12px;
-  padding: 11px 14px;
-  border-radius: 14px;
+  text-align: center;
+  justify-content: center;
+  min-height: 92px;
+  gap: 6px;
+  padding: 12px 10px;
 }
-/* El nombre y el apoyo, juntos y apilados al lado del icono. `min-width: 0` para que un nombre
-   largo se parta dentro de la fila en vez de estirarla. */
-.rejillaUna .fichaEmpresa .fichaQue { flex: 1 1 auto; min-width: 0; }
-.rejillaUna .fichaEmpresa .fichaDe { margin: 0; flex: 0 0 auto; text-align: right; }
-.rejillaUna .fichaEmpresa .fichaIcono { flex: 0 0 auto; }
-/* En estrecho el apoyo ("Estas aqui", "Libre...") se va debajo del nombre, que al lado no cabe. */
-@media (max-width: 479.98px) {
-  .rejillaUna .fichaEmpresa { flex-wrap: wrap; }
-  .rejillaUna .fichaEmpresa .fichaDe { flex-basis: 100%; text-align: left; margin-left: 46px; }
+/* El nombre, que es lo que se busca aqui, manda sobre el oficio. `balance` para que un nombre de
+   dos palabras no deje una sola colgando en la segunda linea. */
+.fichaEmpresa .fichaQue { text-wrap: balance; }
+.fichaEmpresa .fichaDe { margin: 0; }
+
+/* EL LOGO, SIN RECUADRO Y CON LA FORMA QUE TENGA (20-12-2026, noche).
+   DOS COSAS, Y LAS DOS LAS APRENDI MIRANDO, NO PENSANDO:
+   1. El cuadradito de color de `.fichaIcono` esta para un icono dibujado a linea, que necesita
+      algo detras para no flotar. Un logo no: ya trae su forma y su color, y dentro del recuadro
+      se ve "como una pegatina enganchada" -palabras de Eric el 16-12-2026 sobre los sellos-.
+   2. UN HUECO CUADRADO NO VALE PARA TODOS. El de EYGHT es un circulo (cuadrado, 913x913) y el
+      de KTORCE es apaisado (2893x1185: la K y su texto, uno al lado del otro). Metidos los dos
+      en 46x46, el de KTORCE se queda en 46x19 y no se lee. Asi que lo que se fija es el ALTO
+      y el ancho sale solo: el circulo ocupa 44x44 y el apaisado 107x44. Los dos se reconocen,
+      y los dos quedan centrados.
+   El icono dibujado de las plantas libres se queda como estaba, con su recuadro: ese si lo
+   necesita. */
+.fichaEmpresa .fichaLogo {
+  width: auto;
+  max-width: 100%;
+  height: 44px;
+  background: none;
+  border-color: transparent;
+  border-radius: 0;
 }
+.fichaEmpresa .fichaLogo img { width: auto; max-width: 100%; height: 100%; }
 
 /* EL ORBE EN EL RINCON (20-12-2026). Eric: "el orbe tiene que salir siempre en todas las
    pantallas". Es el MISMO orbe, mudado aqui mientras hay una pantalla abierta.

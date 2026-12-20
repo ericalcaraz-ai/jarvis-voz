@@ -1062,23 +1062,26 @@ function llenaTorre(donde, dondeCiudad) {
   if (porPlanta[0]) {
     cuerpo.appendChild(rotuloDeLaTorre('La holding'));
     var pb = document.createElement('div');
-    /* TAMBIEN A FILA ENTERA (20-12-2026). Con las ocho de una en una, la holding sola a media
-       anchura quedaba descuadrada, como si le faltase algo al lado. Visto en pantalla, no sobre
-       el papel. */
+    /* LA HOLDING, ELLA SI, A LO ANCHO (20-12-2026, noche). Es una sola ficha y es la casa de
+       todas: dejarla en un cuadradito con hueco vacio a la derecha la hace parecer una mas que
+       se ha quedado coja. `rejillaUna` pone una sola columna. Las ocho de abajo NO la llevan. */
     pb.className = 'rejilla rejillaUna';
     pb.appendChild(fichaDeEmpresa(porPlanta[0], 0, ahora));
     cuerpo.appendChild(pb);
   }
 
-  /* Y las ocho plantas, UNA POR FILA (20-12-2026). Eric: *"debajo las empresas 1 por 1"*. Antes
-     iban de dos en dos, como las fichas del menu, y una empresa no es una pantalla: lo unico que
-     la distingue es su nombre, y en media columna se lee peor. En fila entera cada una se lee de
-     un vistazo, que es lo que se hace aqui: buscar la tuya y entrar.
-     `rejillaUna` SE SUMA a `rejilla`, no la sustituye: asi hereda el hueco entre fichas y todo lo
-     demas, y lo unico que cambia es el numero de columnas. */
+  /* Y LAS OCHO, EN CUADRADOS (20-12-2026, noche). Tres vueltas hicieron falta. Primero iban de
+     dos en dos; luego, a peticion suya, de una en una a fila entera; y viendolo colgado: *"las
+     empresas tienen que verse como lo de acceso, cuadrado para cada empresa y que no ocupen tanto
+     espcio, y recuerda el texto y el logo centrado"*.
+     Tiene razon y el error fue mio por no mirar la pantalla entera: ocho filas de 58 px son casi
+     500 px de scroll para ver ocho nombres, mientras la ficha de Accesos, que es del mismo menu,
+     dice ocho palabras en un cuadrado. Dos cosas que hacen lo mismo no pueden tener dos formas.
+     Asi que la misma rejilla que el resto del menu (dos columnas, tres desde 560 px) y sin
+     `rejillaUna`: lo que cambia es que en estas el contenido va centrado. */
   cuerpo.appendChild(rotuloDeLaTorre('Las ocho plantas'));
   var rejilla = document.createElement('div');
-  rejilla.className = 'rejilla rejillaUna';
+  rejilla.className = 'rejilla';
   for (var p = 1; p <= 8; p++) rejilla.appendChild(fichaDeEmpresa(porPlanta[p], p, ahora));
   cuerpo.appendChild(rejilla);
 }
@@ -1263,6 +1266,30 @@ function rotuloDeLaTorre(texto) {
   return r;
 }
 
+/* LOS LOGOS QUE HAY EN CASA (20-12-2026, noche). Eric mando los dos y dijo: *"Los logos ponlos
+ * en cada ficha si"*.
+ *
+ * POR QUE AQUI Y NO EN LA HOJA: el logo de una empresa lo sirve la hoja de empresas, en su
+ * columna `logo`, y ese sigue mandando -si manana alguien pone ahi la direccion del suyo, gana
+ * esa y esta tabla ni se mira-. Pero hoy la columna esta vacia y los dos logos que existen son
+ * de la casa, estan en el repositorio y no van a cambiar de sitio. Esperar a llenar la hoja
+ * para enseñarlos seria dejar las fichas sin cara por un tramite.
+ *
+ * La clave se compara en minusculas porque la hoja la escribe una persona. */
+var LOGOS_DE_CASA = { eyght: 'logo-eyght.png', ktorce: 'logo-ktorce.png' };
+
+/* Y SU DIRECCION, CONTADA DESDE EL PROPIO SCRIPT, no desde la pagina. Un `../logo-eyght.png`
+   acierta desde `/eyght/` y desde `/ktorce/`, pero `jarvis_voz.html` esta en la raiz y desde
+   ahi ese `../` se sale del proyecto. El script siempre esta en `/puerta/puerta.js`, asi que
+   desde el la cuenta sale igual se abra por donde se abra. Si no se puede averiguar, se vuelve
+   al `../` de siempre, que es lo que valia hasta hoy. */
+function enLaRaiz(archivo) {
+  var dir = (typeof miScript === 'function' ? miScript() : '').split('?')[0];
+  var carpeta = dir.replace(/\/puerta\/puerta\.js$/, '');
+  if (!dir || carpeta === dir) return '../' + archivo;
+  return carpeta + '/' + archivo;
+}
+
 /* Una empresa, con la MISMA ficha que una pantalla del menu: dibujo arriba, nombre y para que
    sirve. `e` puede no existir: entonces es una planta libre, se enseña igual -esconderla seria
    fingir que la torre tiene menos plantas de las que tiene- pero apagada y sin poder pulsarla. */
@@ -1285,17 +1312,21 @@ function fichaDeEmpresa(e, numero, claveAhora) {
   if (aqui) f.className += ' fichaAqui';
   f.onclick = function () { entraEnLaEmpresa(e); };
 
-  /* Si la empresa tiene logo, el logo ES el dibujo: para eso lo tiene. Si no, un icono. */
-  if (e.logo) {
+  /* Si la empresa tiene logo, el logo ES el dibujo: para eso lo tiene. Si no, un icono.
+     El de la hoja manda; si no lo hay, se mira si es una de las de casa. */
+  var suLogo = e.logo || LOGOS_DE_CASA[String(e.clave || '').toLowerCase()];
+  if (suLogo) {
     var hueco = document.createElement('span');
     hueco.className = 'fichaIcono fichaLogo';
     var img = document.createElement('img');
     img.alt = '';
+    /* SI LA IMAGEN NO LLEGA, el icono de siempre. Una ficha sin nada donde va el dibujo parece
+       una ficha rota; con el icono parece una empresa sin logo, que es la verdad. */
     img.onerror = function () {
       hueco.textContent = '';
       hueco.appendChild(dibujoSvg(numero === 0 ? 'torre' : 'casa'));
     };
-    img.src = e.logo;
+    img.src = e.logo ? e.logo : enLaRaiz(suLogo);
     hueco.appendChild(img);
     f.appendChild(hueco);
   } else {
