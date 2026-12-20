@@ -258,6 +258,19 @@ function monta() {
       '</div>' +
 
       '<div class="tarjeta" id="problema" hidden><p class="aviso" id="problemaTexto"></p></div>' +
+
+      /* EL ORBE, EN TODAS LAS PANTALLAS (Eric, 20-12-2026: *"el orbe tiene que salir siempre en
+         todas las pantallas"*). Es EL MISMO orbe de la portada, no otro: vive en un canvas y solo
+         puede estar en uno, asi que se MUDA aqui al abrir una pantalla y vuelve arriba al salir.
+         Dos orbes serian dos bucles de dibujo girando a la vez y el movil se calienta.
+         VA FUERA de #dentro y de #pantalla a proposito: las dos se esconden la una a la otra, y lo
+         que tiene que estar SIEMPRE no puede colgar de algo que se esconde.
+         No sale en el menu ni en la charla, y no es un olvido: en esos dos sitios el orbe ya esta,
+         grande y entero. Uno pequeño en la esquina seria el mismo orbe dos veces. */
+      '<div id="orbeFlotante" hidden>' +
+        '<canvas id="orbeChico" class="elOrbeChico" width="240" height="240" ' +
+                'aria-label="Hablar con Jarvis"></canvas>' +
+      '</div>' +
     '</div>';
   caraDe(PORTADA);
   return true;
@@ -400,8 +413,52 @@ function pinta(yo) {
      trabajar tiene que ver primero lo que PUEDE hacer; lo que falta importa, pero no el primer
      dia a las siete de la mañana. Las pendientes se siguen enseñando, porque esconderlas seria
      prometer menos de lo que va a haber, pero debajo y con su titulo. */
+  pintaLasFichas(yo);
+
+  $('quien').textContent = yo.correo || '';
+  $('quien2').textContent = yo.correo || '';
+  $('entrar').hidden = true;
+  $('dentro').hidden = false;
+
+  /* Y LO ULTIMO ES LO PRIMERO QUE SE VE: Jarvis montado y esperando, sin tener que pulsar nada.
+     Si el usuario entro por un enlace a una pantalla concreta (#agenda), manda el enlace: para
+     eso lo escribio. */
+  llenaJarvis($('inicioJarvis'));
+}
+
+/* LA HOLDING NO ES UNA EMPRESA MAS, Y EL MENU TIENE QUE NOTARLO (20-12-2026).
+   Eric: *"no tiene sentido que entremos en eyght world, y salgan las obras, facturas etc, que eso
+   es de las empresas, no de la holding, eyght tiene que salir lo de la torre, el panel de las 8
+   empresas, el circulo y el orbe"*. Y tiene razon: EYGHT World no monta cocinas ni factura, son
+   sus ocho plantas las que lo hacen. Un menu que ofrece "Obras" en la holding promete una pantalla
+   que, como mucho, saldria vacia.
+
+   LO QUE AQUI NO SE TOCA, Y ES IMPORTANTE: los PERMISOS. `yo.puertas` lo manda el servidor y sigue
+   diciendo lo mismo; esto solo decide QUE SE ENSEÑA en cada casa. Si algun dia hiciera falta que
+   el servidor tambien lo cortase, se hace alli: recortarlo aqui seria seguridad de mentira, que es
+   peor que ninguna, porque el menu lo puede cambiar cualquiera desde el navegador.
+
+   LA LISTA ES DE LO QUE SE QUEDA, NO DE LO QUE SE VA, y a proposito: una pantalla nueva no se cuela
+   sola en la holding por olvido. Agentes y Accesos se quedan porque NO son de ninguna empresa
+   -quien trabaja de noche y quien entra a que casa es del sistema entero-; eso lo decidi yo con el
+   criterio que dio Eric ("eso es de las empresas"), no me lo dijo el, y si no lo quiere se quita de
+   esta lista y ya esta. */
+var PUERTAS_DE_LA_HOLDING = ['torre', 'agentes', 'accesos'];
+
+/* La planta 0 es EYGHT World, la holding; de la 1 a la 8, las empresas. Se mira la planta y no la
+   clave porque la clave la escribe Eric en una hoja y un dia puede llamarse de otra forma. */
+function esLaHolding(e) {
+  return Number((e || {}).planta) === 0;
+}
+
+/* Las fichas de la casa en la que estas. Esto estaba DENTRO de `pinta()` hasta el 20-12-2026, y
+   por eso al entrar en una empresa desde la torre el menu seguia enseñando las mismas: `pinta()`
+   solo corre al entrar en la aplicacion, no al cambiar de casa. Ahora `menu()` tambien lo llama,
+   que es lo que hace que cambiar de planta cambie de verdad lo que ves. */
+function pintaLasFichas(yo) {
   var hechas = '', faltan = 0, hFaltan = '';
   var puertas = yo.puertas || [];
+  var holding = esLaHolding(ESTOY_EN || yo.empresa || {});
   for (var i = 0; i < puertas.length; i++) {
     var nombreP = puertas[i];
     var p = PUERTAS[nombreP];
@@ -409,6 +466,8 @@ function pinta(yo) {
     /* JARVIS NO VA EN LA REJILLA: ya esta arriba, abierto y esperando. Ponerlo tambien aqui seria
        una puerta al sitio donde ya estas. */
     if (nombreP === 'jarvis') continue;
+    /* En la holding, solo lo que es de la holding. En una empresa, todo lo que te deje tu rol. */
+    if (holding && PUERTAS_DE_LA_HOLDING.indexOf(nombreP) < 0) continue;
     if (p.existe) {
       /* La señal, de momento, solo la de las vacaciones que esperan respuesta: es la unica cosa de
          la app en la que alguien espera a que tu hagas algo. El dia que haya otra, se añade aqui
@@ -441,16 +500,6 @@ function pinta(yo) {
   for (var k = 0; k < dentro.length; k++) {
     dentro[k].onclick = function () { location.hash = '#' + this.getAttribute('data-vista'); };
   }
-
-  $('quien').textContent = yo.correo || '';
-  $('quien2').textContent = yo.correo || '';
-  $('entrar').hidden = true;
-  $('dentro').hidden = false;
-
-  /* Y LO ULTIMO ES LO PRIMERO QUE SE VE: Jarvis montado y esperando, sin tener que pulsar nada.
-     Si el usuario entro por un enlace a una pantalla concreta (#agenda), manda el enlace: para
-     eso lo escribio. */
-  llenaJarvis($('inicioJarvis'));
 }
 
 /* Una ficha del resto de la casa: dibujo, nombre y para que sirve, con el color de su sitio.
@@ -520,6 +569,14 @@ function menu() {
   $('pantalla').hidden = true;
   $('dentro').hidden = false;
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  /* LAS FICHAS, OTRA VEZ, PORQUE LA CASA PUEDE HABER CAMBIADO (20-12-2026). Hasta hoy esto no
+     estaba y el fallo no se veia: `pinta()` dibuja las fichas UNA VEZ, al entrar en la aplicacion,
+     asi que al bajar de la torre a una empresa seguias viendo el menu de la casa anterior. Con la
+     holding ya separada de las empresas se notaria a la primera. */
+  if (YO) pintaLasFichas(YO);
+  /* El rincon se apaga ANTES de volver a montar el orbe arriba: si se apagara despues, el orbe ya
+     se habria mudado y daria igual, pero el hueco del rincon parpadearia un momento. */
+  orbeChico(false);
   /* EL ORBE VUELVE A CASA. Vive en un canvas, y solo puede estar en uno: si se ha abierto la
      pantalla #jarvis, el orbe se mudo alli y el canvas de la portada se quedo muerto. Al volver
      se vuelve a montar, y la conversacion no se pierde porque CHARLA es de la aplicacion, no de
@@ -545,6 +602,27 @@ function abrePantalla(nombre) {
   esperando('pantallaCuerpo');
   window.scrollTo(0, 0);
   v.llena();
+  /* Y EL ORBE SE VIENE. Despues de `v.llena()` y no antes: hay pantallas que vacian el cuerpo al
+     recibir la respuesta del servidor, y el orbe vive fuera de ese cuerpo justamente por eso. */
+  orbeChico(nombre !== 'jarvis');
+}
+
+/* Mudar el orbe al rincon, o devolverlo. `si` es false en el menu y en la charla, donde el orbe ya
+   esta grande: mudarlo ahi lo dejaria pequeño y el canvas grande muerto.
+   NO REVIENTA SI NO HAY ORBE: `orbe.js` puede no haber cargado -esta en la lista de scripts, pero
+   una pagina a medio cargar o un movil con poca cobertura es cosa de todos los dias-, y entonces
+   esto no hace nada y la aplicacion sigue entera. Es la misma regla que en `llenaJarvis`. */
+function orbeChico(si) {
+  var caja = $('orbeFlotante');
+  if (!caja) return;
+  if (!si || !ORBE) { caja.hidden = true; return; }
+  var lienzo = $('orbeChico');
+  if (!lienzo) { caja.hidden = true; return; }
+  caja.hidden = false;
+  ORBE.mudate(lienzo);
+  /* Tocarlo lleva a la charla, que es donde se le habla y donde se lee lo que contesta. Se va por
+     el hash y no a mano: asi el boton de atras del movil devuelve a la pantalla de antes. */
+  lienzo.onclick = function () { location.hash = '#jarvis'; };
 }
 
 /* Mientras el servidor contesta hay que decir que se esta esperando. Una pantalla quieta y en

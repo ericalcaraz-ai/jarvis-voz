@@ -276,6 +276,33 @@ input:focus,select:focus{outline:none;border-color:var(--aviso)}
   transition: transform .12s ease;
 }
 .elOrbe:active { transform: scale(.97); }
+
+/* EL ORBE EN EL RINCON (20-12-2026). Eric: "el orbe tiene que salir siempre en todas las
+   pantallas". Es el MISMO orbe, mudado aqui mientras hay una pantalla abierta.
+   `fixed` y no `sticky`: tiene que quedarse quieto aunque la pantalla sea larga y se baje hasta
+   el final, que es justo cuando uno quiere preguntar algo.
+   SE APARTA DEL BORDE CON env(safe-area-*) porque en un movil con barra de gestos el rincon de
+   abajo a la derecha es donde el sistema pone su propia franja: sin esto, el dedo le daria a la
+   barra del telefono y no al orbe. */
+#orbeFlotante {
+  position: fixed;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 20;
+}
+.elOrbeChico {
+  width: 76px;
+  height: 76px;
+  display: block;
+  cursor: pointer;
+  border-radius: 50%;
+  -webkit-tap-highlight-color: transparent;
+  /* Un aro tenue y una sombra para despegarlo de lo que pase por debajo al bajar la pantalla: sin
+     ellos, sobre una tarjeta clara el orbe se confunde con el contenido. */
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
+  transition: transform .12s ease;
+}
+.elOrbeChico:active { transform: scale(.94); }
 .rotuloOrbe {
   margin: 10px 0 0;
   font-size: .82rem;
