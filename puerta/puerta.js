@@ -3813,14 +3813,39 @@ function miroSiEstoyVieja() {
      el la cuenta sale igual se abra por donde se abra. */
   var carpeta = dir.split('?')[0].replace(/\/puerta\/puerta\.js$/, '');
   if (carpeta === dir.split('?')[0]) return;          // no esta donde creo: mejor no tocar nada
-  if (/[?&]nuevo=/.test(location.search || '')) return;   // ya vengo de una recarga: no insisto
+
+  /* LA MARCA SE LEE Y SE BORRA EN EL ACTO, y esto ultimo no es limpieza: es lo que impide que el
+     agujero vuelva por la puerta de atras. Si `?nuevo=` se quedara pegada, la pestaña que Eric
+     deja abierta todo el dia -o un enlace que guarde o mande- la llevaria para siempre, y en la
+     siguiente publicacion la pagina leeria la marca, creeria que viene de una recarga, no
+     preguntaria y le serviria la portada vieja OTRA VEZ. El mismo fallo que esto viene a tapar,
+     pero ya en silencio y sin forma de notarlo. Lo levanto el topo y tenia razon.
+     Se borra con `replaceState` -no `pushState`- para no dejar un paso de mas en el boton de
+     atras; donde no exista, se sigue igual y lo unico que pasa es que la marca se queda. */
+  var vengoDeUnaRecarga = /[?&]nuevo=/.test(location.search || '');
+  if (vengoDeUnaRecarga) {
+    try {
+      if (history && history.replaceState) {
+        var limpia = (location.search || '').replace(/([?&])nuevo=[^&]*&?/, '$1').replace(/[?&]$/, '');
+        history.replaceState(null, '', location.pathname + limpia + (location.hash || ''));
+      }
+    } catch (e) {}
+    return;                                           // y no se insiste: una recarga y basta
+  }
+
   var pet = new XMLHttpRequest();
   pet.open('GET', carpeta + '/version.json?t=' + Date.now(), true);
   pet.onload = function () {
     var dice;
     try { dice = JSON.parse(pet.responseText); } catch (e) { return; }
     if (!dice || !dice.puerta || dice.puerta === mia) return;
-    location.replace(location.pathname + '?nuevo=' + dice.puerta);
+    /* SE VUELVE AL MISMO SITIO, no a la portada. Si la pagina vieja estaba abierta en una vista
+       (`#jarvis`, `#obras`...), mandarla a la portada seria sacar a alguien de donde estaba sin
+       avisarle. Por eso se conserva el `#`, y tambien lo que ya hubiera en la direccion: hoy no
+       hay nada mas, pero lo que se añada mañana se conservaria solo. */
+    var antes = (location.search || '').replace(/^\?/, '');
+    location.replace(location.pathname + '?' + (antes ? antes + '&' : '') +
+                     'nuevo=' + dice.puerta + (location.hash || ''));
   };
   pet.onerror = function () {};                       // sin internet no pasa nada
   try { pet.send(); } catch (e) {}
