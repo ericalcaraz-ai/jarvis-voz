@@ -3759,6 +3759,73 @@ function arranca() {
     { theme: 'filled_black', size: 'large', text: 'signin_with', locale: 'es', width: 260 });
 }
 
+/* ------------------------------------------------ ¿ESTOY VIEJA? (20-12-2026, noche)
+ *
+ * EL CASO REAL. Eric colgo una captura: *"sigue viendose asi"*. El servidor ya servia lo nuevo
+ * -comprobado- y su pantalla enseñaba la portada de tres horas antes, entera y sin un solo error.
+ * No era fallo suyo ni mio: el HTML no puede llevar huella (es la pagina), GitHub Pages lo sirve
+ * con caché, y esa portada vieja pide el `puerta.js` viejo, que tambien esta guardado. Todo
+ * encaja y no se nota. Desde fuera es indistinguible de que yo lo haya hecho mal.
+ *
+ * COMO SE SABE. `publicar_web.js` deja un `version.json` sin huella con la huella real de
+ * `puerta.js`. Aqui se compara con la que lleva pegada el archivo que ESTA corriendo, que se lee
+ * de su propia direccion: no hace falta escribirla dentro, y asi no hay pescadilla mordiendose
+ * la cola.
+ *
+ * LAS TRES CAUTELAS, porque una recarga automatica mal hecha es peor que la caché:
+ *   1. UNA SOLA VEZ, Y LA MARCA VA EN LA PROPIA DIRECCION. La recarga añade `?nuevo=<huella>`;
+ *      si al arrancar la direccion ya lo trae, es que esta es la segunda vuelta y NO se recarga
+ *      otra vez -el servidor podria estar a medio desplegar-. La pagina se queda como esta y se
+ *      vera bien a la siguiente. Un bucle de recargas deja la aplicacion inservible, que es mucho
+ *      peor que ver algo viejo un rato.
+ *      EL PRIMER INTENTO USABA `sessionStorage` Y LO PARO `prueba_accesos.js`: esa prueba vigila
+ *      que la puerta no guarde NADA en el aparato, porque ahi es donde se acaba guardando el
+ *      token sin querer. Tenia razon aunque lo mio fuera inocente, asi que se quito; la regla no
+ *      se afloja para que pase lo mio. Y ha salido mejor: la direccion no necesita permiso, no
+ *      falla en una ventana privada y se ve a simple vista en la barra.
+ *   2. SI ALGO FALLA, NO SE HACE NADA. Sin internet, con `version.json` que no llega o que no es
+ *      JSON, se sigue como siempre. Esto es una mejora, no un requisito para entrar.
+ *   3. NO SE TOCA SI NO HAY HUELLA que comparar (abierto desde el ordenador, sin publicar).
+ *
+ * LA RECARGA CAMBIA LA DIRECCION a proposito (`?nuevo=<huella>`): un `location.reload()` puede
+ * volver a servir el mismo HTML guardado y no habria servido de nada. */
+/* Se devuelve la direccion ENTERA del script, no solo la huella: de ella salen las dos cosas que
+   hacen falta, la huella y donde esta `version.json`. */
+function miScript() {
+  var yo = document.currentScript;
+  if (yo && /puerta\.js/.test(yo.src || '')) return yo.src;
+  var todos = document.getElementsByTagName('script');
+  for (var i = 0; i < todos.length; i++) {
+    if (/puerta\.js/.test(todos[i].src || '')) return todos[i].src;
+  }
+  return '';
+}
+
+function miroSiEstoyVieja() {
+  var dir = miScript();
+  var m = /[?&]v=([0-9a-f]+)/.exec(dir);
+  var mia = m ? m[1] : '';
+  if (!mia) return;                                   // sin huella no hay nada que comparar
+  /* LA DIRECCION SE SACA DEL SCRIPT Y NO DE LA PAGINA, y esto importa: las portadas viven en
+     `/eyght/`, `/ktorce/`..., pero `jarvis_voz.html` esta en la raiz. Un `../version.json`
+     relativo a la pagina apuntaria a sitios distintos segun desde donde se abriera, y desde la
+     raiz se saldria del proyecto. El script siempre esta en `/puerta/puerta.js`, asi que desde
+     el la cuenta sale igual se abra por donde se abra. */
+  var carpeta = dir.split('?')[0].replace(/\/puerta\/puerta\.js$/, '');
+  if (carpeta === dir.split('?')[0]) return;          // no esta donde creo: mejor no tocar nada
+  if (/[?&]nuevo=/.test(location.search || '')) return;   // ya vengo de una recarga: no insisto
+  var pet = new XMLHttpRequest();
+  pet.open('GET', carpeta + '/version.json?t=' + Date.now(), true);
+  pet.onload = function () {
+    var dice;
+    try { dice = JSON.parse(pet.responseText); } catch (e) { return; }
+    if (!dice || !dice.puerta || dice.puerta === mia) return;
+    location.replace(location.pathname + '?nuevo=' + dice.puerta);
+  };
+  pet.onerror = function () {};                       // sin internet no pasa nada
+  try { pet.send(); } catch (e) {}
+}
+
 /* El boton de Google se carga aparte y puede tardar o no llegar. Se espera a que cargue la pagina
    y se arranca; si Google no esta, se dice y no se queda la pantalla en blanco. */
-window.addEventListener('load', function () { setTimeout(arranca, 0); });
+window.addEventListener('load', function () { setTimeout(arranca, 0); miroSiEstoyVieja(); });
