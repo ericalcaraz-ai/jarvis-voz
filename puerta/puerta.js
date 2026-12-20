@@ -236,6 +236,10 @@ function monta() {
           '</div>' +
         '</div>' +
         '<div id="inicioJarvis"></div>' +
+        /* LA TORRE, DENTRO DE EYGHT (20-12-2026). Eric: *"si entro en eyght world, ahi dentro
+           tienen que estar las 8 empresas y el circulo"*. Solo se llena en la holding; en una
+           empresa se queda vacio, porque las ocho no son asunto suyo. */
+        '<div id="inicioTorre"></div>' +
         '<p class="rotuloResto" id="rotuloResto" hidden>Y lo demás de la casa</p>' +
         /* SIN class="rejilla" AQUI, y es importante: las rejillas van DENTRO. Si este div fuera
            el grid, cada hijo ocuparia una celda y el rotulo "Todavia no esta hecho" se pondria
@@ -414,6 +418,7 @@ function pinta(yo) {
      dia a las siete de la mañana. Las pendientes se siguen enseñando, porque esconderlas seria
      prometer menos de lo que va a haber, pero debajo y con su titulo. */
   pintaLasFichas(yo);
+  torreEnLaPortada(yo);
 
   $('quien').textContent = yo.correo || '';
   $('quien2').textContent = yo.correo || '';
@@ -455,6 +460,37 @@ function pinta(yo) {
      llave de la app. */
 var PUERTAS_DE_LA_HOLDING = ['torre', 'agentes', 'accesos'];
 
+/* LA TORRE DENTRO DE LA PORTADA DE EYGHT (20-12-2026).
+   Eric: *"pero no lo entiendes, que si entro en eyght world, ahi dentro tienen que estar las 8
+   empresas y el circulo, es dentro de eyght donde tienen que verse"*. Tenia razon y yo lo habia
+   dejado a medias: habia quitado de EYGHT lo que no era suyo, pero lo que SI es suyo seguia detras
+   de una ficha. EYGHT World ES la torre; una ficha "La torre" dentro de EYGHT es una puerta al
+   sitio donde ya estas, igual que lo seria una ficha de Jarvis en la portada.
+
+   SOLO EN LA HOLDING. En una empresa esto se vacia: las ocho plantas no son asunto suyo, y ahi la
+   ficha "La torre" si tiene sentido, porque es como se vuelve a elegir casa.
+
+   POR QUE SE RECUERDA CON QUE CASA SE PINTO: la torre dibuja la ciudad en un lienzo, y `menu()`
+   corre cada vez que se vuelve de una pantalla. Repintarla en cada vuelta seria volver a dibujar
+   la ciudad entera para enseñar exactamente lo mismo. */
+var TORRE_EN_LA_PORTADA = null;        // clave de la casa con la que esta pintada; null = no esta
+
+function torreEnLaPortada(yo) {
+  var sitio = $('inicioTorre');
+  if (!sitio) return;
+  var casa = ESTOY_EN || (yo && yo.empresa) || {};
+  /* Y SE MIRAN LAS PUERTAS: si el servidor no te da 'torre', aqui no se pinta. Sin esto, cualquiera
+     que entrase con la holding por delante veria las ocho empresas sin tener permiso para ellas. */
+  if (!esLaHolding(casa) || ((yo && yo.puertas) || []).indexOf('torre') < 0) {
+    sitio.textContent = '';
+    TORRE_EN_LA_PORTADA = null;
+    return;
+  }
+  if (TORRE_EN_LA_PORTADA === (casa.clave || '')) return;    // ya esta, y es la misma casa
+  llenaTorre(sitio);
+  TORRE_EN_LA_PORTADA = casa.clave || '';
+}
+
 /* La planta 0 es EYGHT World, la holding; de la 1 a la 8, las empresas. Se mira la planta y no la
    clave porque la clave la escribe Eric en una hoja y un dia puede llamarse de otra forma. */
 function esLaHolding(e) {
@@ -476,6 +512,9 @@ function pintaLasFichas(yo) {
     /* JARVIS NO VA EN LA REJILLA: ya esta arriba, abierto y esperando. Ponerlo tambien aqui seria
        una puerta al sitio donde ya estas. */
     if (nombreP === 'jarvis') continue;
+    /* NI LA TORRE EN LA HOLDING, por lo mismo: estando en EYGHT la torre ya esta arriba, entera.
+       En una empresa si sale, y ahi hace falta: es como se vuelve a elegir casa. */
+    if (holding && nombreP === 'torre') continue;
     /* En la holding, solo lo que es de la holding. En una empresa, todo lo que te deje tu rol. */
     if (holding && PUERTAS_DE_LA_HOLDING.indexOf(nombreP) < 0) continue;
     if (p.existe) {
@@ -584,6 +623,9 @@ function menu() {
      asi que al bajar de la torre a una empresa seguias viendo el menu de la casa anterior. Con la
      holding ya separada de las empresas se notaria a la primera. */
   if (YO) pintaLasFichas(YO);
+  /* Y LA TORRE, QUE EN EYGHT VA AQUI DENTRO. Despues de las fichas y antes del orbe no es
+     casualidad: asi el orden de la portada es orbe, torre, y lo demas de la casa. */
+  if (YO) torreEnLaPortada(YO);
   /* El rincon se apaga ANTES de volver a montar el orbe arriba: si se apagara despues, el orbe ya
      se habria mudado y daria igual, pero el hueco del rincon parpadearia un momento. */
   orbeChico(false);
@@ -610,6 +652,14 @@ function abrePantalla(nombre) {
   $('pantallaDe').textContent = v.de ? v.de + '.' : '';
   $('pantallaCuerpo').textContent = '';
   esperando('pantallaCuerpo');
+  /* LA TORRE NO PUEDE ESTAR EN DOS SITIOS A LA VEZ. Dibuja la ciudad en un lienzo con nombre, y si
+     la portada de EYGHT ya tiene la suya, abrir #torre -por un enlace guardado, por ejemplo- dejaba
+     dos lienzos llamados igual en la misma pagina: el dibujo se iria a uno de los dos y no hay
+     forma de saber a cual. Se vacia la de la portada; `menu()` la vuelve a montar al salir. */
+  if (nombre === 'torre') {
+    var arriba = $('inicioTorre');
+    if (arriba) { arriba.textContent = ''; TORRE_EN_LA_PORTADA = null; }
+  }
   window.scrollTo(0, 0);
   v.llena();
   /* Y EL ORBE SE VIENE. Despues de `v.llena()` y no antes: hay pantallas que vacian el cuerpo al
@@ -923,8 +973,13 @@ function pintaCitas(cuerpo, r) {
    KTORCE mientras el servidor no sepa filtrar por empresa. Eso es trabajo de servidor y va
    aparte. */
 
-function llenaTorre() {
-  var cuerpo = $('pantallaCuerpo');
+/* `donde` (20-12-2026): la torre tambien se pinta DENTRO de la portada de EYGHT, no solo como
+   pantalla aparte. Eric: *"si entro en eyght world, ahi dentro tienen que estar las 8 empresas y el
+   circulo, es dentro de eyght donde tienen que verse"*. Y es lo coherente: EYGHT World ES la torre,
+   asi que una ficha "La torre" dentro de EYGHT era una puerta al sitio donde ya estas. Sin `donde`
+   se comporta igual que siempre, que es como la abren las empresas para volver a elegir casa. */
+function llenaTorre(donde) {
+  var cuerpo = donde || $('pantallaCuerpo');
   cuerpo.textContent = '';
 
   if (!YO || !YO.empresas || !YO.empresas.length) {
