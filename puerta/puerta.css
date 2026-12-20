@@ -377,14 +377,16 @@ input:focus,select:focus{outline:none;border-color:var(--aviso)}
    no se vea, sigue ocupando sitio, asi que con `height: 44px` lo que se medía en pantalla eran
    42. Lo levanto el topo al ver que el comentario decia un numero y el registro otro. Un codigo
    que no dice la verdad sobre si mismo es el principio de una tarde perdida.
-   Y 44 ERA DEMASIADO. Eric, viendolo: *"no me gusta el logo de ktorce tan grande [...] para que
-   no queden tan cargados los recuadros"*. El de KTORCE es apaisado, asi que a 44 de alto medía
-   107 de ancho: dos tercios del cuadrado solo para el logo, con el nombre y el oficio debajo
-   peleando por el resto. A 32 mide 78 y deja respirar al recuadro. */
+   Y EL ALTO HA IDO Y VENIDO, con razon las dos veces. A 44 el de KTORCE medía 107 de ancho
+   -dos tercios del cuadrado solo para el logo- y Eric lo paro: *"no me gusta el logo de ktorce
+   tan grande"*. Bajo a 32. Luego el mismo escogio la otra salida que se le ofrecia: *"quizas
+   pondria el logo de ktorce sin las letras"*, y sin las letras ese logo deja de ser apaisado
+   (la K sola es 160x133), asi que a 40 mide 48 de ancho y ya no se come nada. El numero no
+   salio de una regla, salio de medir lo que habia dentro de la imagen. */
 .fichaEmpresa .fichaLogo {
   width: auto;
   max-width: 100%;
-  height: 32px;
+  height: 40px;
   background: none;
   border: 0;
   border-radius: 0;
