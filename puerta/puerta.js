@@ -2141,6 +2141,60 @@ function llenaVacaciones(que, donde) {
   });
 }
 
+/* EL INTERRUPTOR DE LOS AVISOS AL MOVIL (20-12-2026, `avisos.js`).
+ *
+ * ESTA AQUI Y NO EN LA PORTADA por una razon: es un permiso del navegador, y un permiso se pide
+ * en el sitio donde ya estas haciendo la cosa, no nada mas entrar. Aqui es donde el jefe mira las
+ * vacaciones que esperan respuesta, asi que aqui es donde tiene sentido "avisame sin entrar".
+ *
+ * NO SE PINTA SI NO HAY NADA QUE PINTAR: si el navegador no sabe de avisos (el iPhone sin la app
+ * en la pantalla de inicio, un ordenador viejo), no se enseña un boton que no va a funcionar.
+ * Tampoco si `avisos.js` no se ha cargado: la pantalla tiene que seguir yendo igual sin el.
+ */
+function cuadroDeAvisos() {
+  if (typeof avSePuede !== 'function' || !avSePuede()) return null;
+
+  var caja = document.createElement('div');
+  caja.className = 'tarjeta';
+  var que = document.createElement('p');
+  que.className = 'siguienteQue';
+  caja.appendChild(que);
+
+  var boton = document.createElement('button');
+  boton.className = 'boton';
+  caja.appendChild(boton);
+
+  function pinta(puestos) {
+    que.textContent = puestos
+      ? 'Este movil te avisa cuando alguien pide vacaciones.'
+      : 'Puedo avisarte en este movil cuando alguien pida vacaciones, sin que tengas que entrar.';
+    boton.textContent = puestos ? 'Quitar los avisos de aqui' : 'Avisarme en este movil';
+    boton.disabled = false;
+    boton.onclick = function () {
+      boton.disabled = true;
+      boton.textContent = 'Un momento...';
+      var acaba = function (ok, dilo) {
+        que.textContent = dilo || '';
+        /* Se vuelve a MIRAR como ha quedado en vez de darlo por hecho: el permiso lo da el
+           navegador, no nosotros, y puede acabar en un sitio distinto del que pedimos. */
+        if (typeof avYaEstan === 'function') avYaEstan(function (ahora) {
+          boton.textContent = ahora ? 'Quitar los avisos de aqui' : 'Avisarme en este movil';
+          boton.disabled = false;
+        });
+      };
+      if (puestos) { avQuitalos(acaba); } else { avPonlos(acaba); }
+    };
+  }
+
+  /* Arranca apagado y se enciende cuando el navegador contesta: preguntar si ya hay suscripcion
+     es asincrono, y un boton que parpadea de "poner" a "quitar" se lee fatal. */
+  boton.textContent = 'Avisos...';
+  boton.disabled = true;
+  que.textContent = 'Mirando si este movil ya te avisa...';
+  if (typeof avYaEstan === 'function') avYaEstan(pinta); else pinta(false);
+  return caja;
+}
+
 function pintaVacaciones(cuerpo, r, deTodos) {
   cuerpo.textContent = '';
   var lista = r.vacaciones || [];
@@ -2150,6 +2204,13 @@ function pintaVacaciones(cuerpo, r, deTodos) {
      el "no hay nada apuntado", porque con cero vacaciones pedidas la respuesta sigue siendo un
      numero que interesa: los tienes todos. */
   if (!deTodos && r.cuenta) cuerpo.appendChild(cuentaDeVacaciones(r.cuenta));
+
+  /* El interruptor de los avisos, SOLO en la pantalla del jefe y antes del "no hay nada": si no
+     hay nada apuntado es justamente cuando interesa que te avisen del primero que llegue. */
+  if (deTodos) {
+    var avisos = cuadroDeAvisos();
+    if (avisos) cuerpo.appendChild(avisos);
+  }
 
   if (!lista.length) {
     cuerpo.appendChild(nadaQue(deTodos
