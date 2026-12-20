@@ -292,7 +292,7 @@ input:focus,select:focus{outline:none;border-color:var(--aviso)}
 @media (min-width: 720px) {
   /* SE SALE DEL CENTRO, Y A PROPOSITO. Toda la pagina va dentro de `.centro`, que corta en 560 px:
      partidos en dos, al circulo le quedaban 266 px y los nombres de las ocho no se leian. Asi que
-     esta fila -y solo esta- se ensancha hasta 920. El `100vw - 46px` es el freno: sin el, en una
+     esta fila se ensancha hasta 880. El `100vw - 46px` es el freno: sin el, en una
      ventana de 800 px la fila se saldria por los lados y la pagina haria scroll horizontal, que es
      lo que nunca puede pasar. Los 46 dejan sitio tambien a la barra de scroll. */
   #inicioArriba.conCiudad,
