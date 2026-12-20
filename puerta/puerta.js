@@ -484,11 +484,31 @@ function torreEnLaPortada(yo) {
   if (!esLaHolding(casa) || ((yo && yo.puertas) || []).indexOf('torre') < 0) {
     sitio.textContent = '';
     TORRE_EN_LA_PORTADA = null;
+    apretaElOrbe(false);                 // sin ciudad debajo, el orbe vuelve a su tamaño
     return;
   }
+  /* El orbe se apreta SIEMPRE que haya torre, tambien cuando no hay que repintarla: si solo se
+     hiciera al pintar, bastaria volver al menu una vez para que el orbe se quedase grande encima
+     de la ciudad. */
+  apretaElOrbe(true);
   if (TORRE_EN_LA_PORTADA === (casa.clave || '')) return;    // ya esta, y es la misma casa
   llenaTorre(sitio);
   TORRE_EN_LA_PORTADA = casa.clave || '';
+}
+
+/* EL ORBE SE APRIETA CUANDO COMPARTE PANTALLA (20-12-2026). Eric: *"no es necesario que el orbe
+   para hablar ocupen absolutamente toda la pantalla, puede verse en la misma pantalla junto con la
+   ciudad"*. En la portada de una empresa el orbe es lo unico que hay arriba y se queda grande; en
+   EYGHT, con la ciudad debajo, se encoge para que las dos cosas entren de una vez.
+
+   SE HACE CON UNA CLASE Y NO TOCANDO ESTILOS A MANO: el tamaño es cosa del CSS, y repartirlo entre
+   el CSS y el codigo es como se acaba con dos sitios que dicen cosas distintas. Aqui solo se dice
+   "esta pantalla va apretada"; cuanto, lo decide `puerta.css`.
+   `className` entero y no `classList`: es la forma en que se escribe en todo este archivo. */
+function apretaElOrbe(si) {
+  var donde = $('inicioJarvis');
+  if (!donde) return;
+  donde.className = si ? 'conTorre' : '';
 }
 
 /* La planta 0 es EYGHT World, la holding; de la 1 a la 8, las empresas. Se mira la planta y no la
@@ -1013,15 +1033,23 @@ function llenaTorre(donde) {
   if (porPlanta[0]) {
     cuerpo.appendChild(rotuloDeLaTorre('La holding'));
     var pb = document.createElement('div');
-    pb.className = 'rejilla';
+    /* TAMBIEN A FILA ENTERA (20-12-2026). Con las ocho de una en una, la holding sola a media
+       anchura quedaba descuadrada, como si le faltase algo al lado. Visto en pantalla, no sobre
+       el papel. */
+    pb.className = 'rejilla rejillaUna';
     pb.appendChild(fichaDeEmpresa(porPlanta[0], 0, ahora));
     cuerpo.appendChild(pb);
   }
 
-  /* Y las ocho plantas, en la misma rejilla de fichas que el menu. */
+  /* Y las ocho plantas, UNA POR FILA (20-12-2026). Eric: *"debajo las empresas 1 por 1"*. Antes
+     iban de dos en dos, como las fichas del menu, y una empresa no es una pantalla: lo unico que
+     la distingue es su nombre, y en media columna se lee peor. En fila entera cada una se lee de
+     un vistazo, que es lo que se hace aqui: buscar la tuya y entrar.
+     `rejillaUna` SE SUMA a `rejilla`, no la sustituye: asi hereda el hueco entre fichas y todo lo
+     demas, y lo unico que cambia es el numero de columnas. */
   cuerpo.appendChild(rotuloDeLaTorre('Las ocho plantas'));
   var rejilla = document.createElement('div');
-  rejilla.className = 'rejilla';
+  rejilla.className = 'rejilla rejillaUna';
   for (var p = 1; p <= 8; p++) rejilla.appendChild(fichaDeEmpresa(porPlanta[p], p, ahora));
   cuerpo.appendChild(rejilla);
 }

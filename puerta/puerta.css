@@ -277,6 +277,33 @@ input:focus,select:focus{outline:none;border-color:var(--aviso)}
 }
 .elOrbe:active { transform: scale(.97); }
 
+/* EL ORBE APRETADO, cuando comparte pantalla con la ciudad (20-12-2026).
+   Eric: "no es necesario que el orbe para hablar ocupen absolutamente toda la pantalla, puede
+   verse en la misma pantalla junto con la ciudad y debajo las empresas 1 por 1".
+
+   LAS CUENTAS, porque "mas pequeño" sin numeros no es una decision: en un movil de 812 px de alto,
+   el orbe grande (62vw = 232 px) mas su rotulo mas el cajon de hablarle se comian la pantalla
+   entera y la ciudad no asomaba. Con el orbe a 150 px y el cajon de dos lineas, lo de arriba cabe
+   en unos 430 px y quedan casi 400 para que la ciudad se vea SIN bajar. Se encoge lo justo: mas
+   pequeño dejaria de invitar a tocarlo, que es para lo que esta.
+
+   SOLO EN LA PORTADA DE EYGHT. En una empresa el orbe es lo unico que hay arriba y se queda
+   grande; esto solo entra cuando `#inicioJarvis` lleva la clase `conTorre`. */
+#inicioJarvis.conTorre .elOrbe { width: min(40vw, 150px); }
+#inicioJarvis.conTorre .sitioOrbe { padding-block: 4px 8px; }
+#inicioJarvis.conTorre .rotuloOrbe { margin-top: 6px; font-size: .74rem; }
+#inicioJarvis.conTorre .hablarle { padding: 10px; }
+/* Dos lineas de alto: lo justo para escribir una pregunta y verla entera. Sigue estirandose a
+   mano, que para eso el cajon lleva `resize: vertical`. */
+#inicioJarvis.conTorre .dime { min-height: 2.6em; }
+#inicioJarvis.conTorre .boton { padding: 9px 14px; }
+
+/* LAS EMPRESAS, UNA POR FILA. Eric: "debajo las empresas 1 por 1". Se suma a `.rejilla` y lo unico
+   que cambia es el numero de columnas, asi que el hueco entre fichas y lo demas sigue igual.
+   Y vale para todos los anchos: en una pantalla grande tambien se leen mejor en fila. */
+.rejilla.rejillaUna { grid-template-columns: 1fr; }
+@media (min-width: 560px) { .rejilla.rejillaUna { grid-template-columns: 1fr; } }
+
 /* EL ORBE EN EL RINCON (20-12-2026). Eric: "el orbe tiene que salir siempre en todas las
    pantallas". Es el MISMO orbe, mudado aqui mientras hay una pantalla abierta.
    `fixed` y no `sticky`: tiene que quedarse quieto aunque la pantalla sea larga y se baje hasta
