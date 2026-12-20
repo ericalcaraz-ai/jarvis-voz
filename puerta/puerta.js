@@ -1333,10 +1333,33 @@ function fichaDeEmpresa(e, numero, claveAhora) {
     f.appendChild(iconoDeFicha(numero === 0 ? 'torre' : 'casa'));
   }
 
-  f.appendChild(trozoDeFicha('fichaQue', e.nombre || e.clave));
+  /* EL NOMBRE CORTO EN EL CUADRADO (20-12-2026, noche). Eric: *"quitas lo de key contract y dejas
+     solo ktorce, igual en futurey, Lanette etc, para que no queden tan cargados los recuadros"*.
+     En un cuadrado de 179 px, "KTORCE Key Contract" ocupa dos renglones y, con el logo encima y
+     el oficio debajo, el recuadro se llena de letra. La primera palabra es como se llama cada
+     una cuando se habla de ellas.
+     LA HOLDING NO, y no es una excepcion caprichosa: va a lo ancho, le sobra sitio y es la unica
+     fila de su rotulo, asi que ahi el nombre entero no carga nada.
+     El nombre completo no se pierde: se queda en el `title`, que es lo que sale al dejar el raton
+     encima. */
+  var entero = e.nombre || e.clave || '';
+  f.title = entero;
+  f.appendChild(trozoDeFicha('fichaQue', numero === 0 ? entero : nombreCorto(entero)));
   f.appendChild(trozoDeFicha('fichaDe',
     aqui ? 'Estás aquí' : (e.hace || (numero === 0 ? 'La holding' : ''))));
   return f;
+}
+
+/* La primera palabra, que es como se llama a cada empresa de viva voz: "KTORCE Key Contract" es
+   KTORCE, "Futurey Líder Homes" es Futurey y "Lanette Horta" es Lanette.
+   CON UN FRENO: si la primera palabra es un articulo o algo igual de corto ("La Lanette" daria
+   "La", que no dice nada), se coge tambien la siguiente. Por debajo de tres letras no hay nombre
+   de empresa que valga. */
+function nombreCorto(nombre) {
+  var trozos = String(nombre || '').trim().split(/\s+/);
+  if (!trozos[0]) return nombre;
+  if (trozos[0].length < 3 && trozos[1]) return trozos[0] + ' ' + trozos[1];
+  return trozos[0];
 }
 
 function trozoDeFicha(clase, texto) {
