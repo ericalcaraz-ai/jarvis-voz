@@ -277,32 +277,93 @@ input:focus,select:focus{outline:none;border-color:var(--aviso)}
 }
 .elOrbe:active { transform: scale(.97); }
 
-/* EL ORBE APRETADO, cuando comparte pantalla con la ciudad (20-12-2026).
-   Eric: "no es necesario que el orbe para hablar ocupen absolutamente toda la pantalla, puede
-   verse en la misma pantalla junto con la ciudad y debajo las empresas 1 por 1".
+/* EL ORBE Y LA CIUDAD, UNO AL LADO DEL OTRO (20-12-2026, por la tarde).
+   Eric: "el orbe no lo has puesto a un lado, lo has hecho pequeño, yo quiero que se vea todo en
+   la primera imagen de la página".
 
-   LAS CUENTAS, porque "mas pequeño" sin numeros no es una decision: en un movil de 812 px de alto,
-   el orbe grande (62vw = 232 px) mas su rotulo mas el cajon de hablarle se comian la pantalla
-   entera y la ciudad no asomaba. Con el orbe a 150 px y el cajon de dos lineas, lo de arriba cabe
-   en unos 430 px y quedan casi 400 para que la ciudad se vea SIN bajar. Se encoge lo justo: mas
-   pequeño dejaria de invitar a tocarlo, que es para lo que esta.
+   DOS COLUMNAS A PARTIR DE 720 px, Y EL NUMERO NO ES AL AZAR: el circulo se dibuja en 1000x700,
+   asi que en una columna de 340 px mide 340x238. Por debajo de ese ancho la columna se queda en
+   nada y el dibujo deja de leerse; por encima, las dos cosas caben de sobra. En la ventana de
+   Eric (772 px) entra justo, que es donde se vio el problema.
+   La izquierda a 1.05 y la derecha a 1: el orbe lleva debajo el cajon de hablarle y le hace falta
+   algo mas de sitio que al dibujo.
+   `align-items: center` para que el circulo quede a la altura del orbe y no colgando de arriba. */
+#inicioArriba { display: grid; gap: 14px; }
+@media (min-width: 720px) {
+  /* SE SALE DEL CENTRO, Y A PROPOSITO. Toda la pagina va dentro de `.centro`, que corta en 560 px:
+     partidos en dos, al circulo le quedaban 266 px y los nombres de las ocho no se leian. Asi que
+     esta fila -y solo esta- se ensancha hasta 920. El `100vw - 46px` es el freno: sin el, en una
+     ventana de 800 px la fila se saldria por los lados y la pagina haria scroll horizontal, que es
+     lo que nunca puede pasar. Los 46 dejan sitio tambien a la barra de scroll. */
+  #inicioArriba.conCiudad,
+  #inicioArriba.conCiudad ~ #inicioTorre {
+    width: min(880px, 100vw - 46px);
+    position: relative;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  /* LAS FICHAS SE ENSANCHAN CON EL, y no es un capricho: si arriba llega a 880 y las fichas se
+     quedan en 560, queda un escalon por el lado derecho que se ve descuidado. El hermano (`~`) es
+     justo lo que hace falta aqui: `inicioTorre` no esta dentro de `inicioArriba`, va detras, y asi
+     se entera de que hay ciudad sin tener que marcarlo tambien desde el codigo. */
+  #inicioArriba.conCiudad { grid-template-columns: 1.05fr 1fr; align-items: center; }
+  /* Puestos al lado, el orbe tiene su columna entera: aqui NO se encoge. Se queda a su tamaño,
+     que es lo que Eric pedia; encogerlo era el apaño de cuando iban uno encima del otro. */
+  #inicioArriba.conCiudad .elOrbe { width: min(26vw, 230px); }
+  #inicioArriba.conCiudad #inicioCiudad { margin: 0; }
+  #inicioArriba.conCiudad .ciudad { margin: 0; }
+}
 
-   SOLO EN LA PORTADA DE EYGHT. En una empresa el orbe es lo unico que hay arriba y se queda
-   grande; esto solo entra cuando `#inicioJarvis` lleva la clase `conTorre`. */
-#inicioJarvis.conTorre .elOrbe { width: min(40vw, 150px); }
-#inicioJarvis.conTorre .sitioOrbe { padding-block: 4px 8px; }
-#inicioJarvis.conTorre .rotuloOrbe { margin-top: 6px; font-size: .74rem; }
-#inicioJarvis.conTorre .hablarle { padding: 10px; }
-/* Dos lineas de alto: lo justo para escribir una pregunta y verla entera. Sigue estirandose a
-   mano, que para eso el cajon lleva `resize: vertical`. */
-#inicioJarvis.conTorre .dime { min-height: 2.6em; }
-#inicioJarvis.conTorre .boton { padding: 9px 14px; }
+/* DONDE NO CABEN DOS COLUMNAS (un movil de pie) siguen uno encima del otro, y ahi el orbe SI se
+   encoge: en 375 px no hay sitio para ponerlos al lado sin que el circulo quede del tamaño de un
+   sello. Las cuentas, medidas en la pagina: con el orbe a 150 px lo de arriba ocupa 468 px y
+   quedan 344 para la ciudad, que es justo lo que mide el circulo a ese ancho. Se encoge lo justo:
+   mas pequeño dejaria de invitar a tocarlo, que es para lo que esta.
+   SOLO EN LA PORTADA DE EYGHT: en una empresa el orbe es lo unico que hay arriba y se queda
+   grande, y esto solo entra cuando `#inicioJarvis` lleva la clase `conTorre`. */
+@media (max-width: 719.98px) {
+  #inicioJarvis.conTorre .elOrbe { width: min(40vw, 150px); }
+  #inicioJarvis.conTorre .sitioOrbe { padding-block: 4px 8px; }
+  #inicioJarvis.conTorre .rotuloOrbe { margin-top: 6px; font-size: .74rem; }
+  #inicioJarvis.conTorre .hablarle { padding: 10px; }
+  /* Dos lineas de alto: lo justo para escribir una pregunta y verla entera. Sigue estirandose a
+     mano, que para eso el cajon lleva `resize: vertical`. */
+  #inicioJarvis.conTorre .dime { min-height: 2.6em; }
+  #inicioJarvis.conTorre .boton { padding: 9px 14px; }
+}
 
 /* LAS EMPRESAS, UNA POR FILA. Eric: "debajo las empresas 1 por 1". Se suma a `.rejilla` y lo unico
    que cambia es el numero de columnas, asi que el hueco entre fichas y lo demas sigue igual.
    Y vale para todos los anchos: en una pantalla grande tambien se leen mejor en fila. */
 .rejilla.rejillaUna { grid-template-columns: 1fr; }
 @media (min-width: 560px) { .rejilla.rejillaUna { grid-template-columns: 1fr; } }
+
+/* PERO UNA FILA NO ES UN CAJON (20-12-2026, por la tarde). Eric, viendolo: "porque se ven tan mal
+   las empresas ahora en eyght??". Tenia razon y el porque estaba en `.ficha`: esta pensada para ir
+   en rejilla de dos o tres, asi que es una columna de 104 px de alto con el contenido centrado.
+   Estirada a fila entera, eso es un cajon enorme con el nombre flotando en medio y vacio a los
+   lados. Puesta en fila se le da forma de fila: el icono a la izquierda, el nombre a su lado, y
+   alta como un renglon. Lo que se hace aqui es buscar la tuya y entrar, y asi se ve de un vistazo.
+   `:not(:disabled)` fuera: las plantas libres son filas tambien, o la lista se descuadra. */
+.rejillaUna .fichaEmpresa {
+  flex-direction: row;
+  align-items: center;
+  text-align: left;
+  min-height: 0;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: 14px;
+}
+/* El nombre y el apoyo, juntos y apilados al lado del icono. `min-width: 0` para que un nombre
+   largo se parta dentro de la fila en vez de estirarla. */
+.rejillaUna .fichaEmpresa .fichaQue { flex: 1 1 auto; min-width: 0; }
+.rejillaUna .fichaEmpresa .fichaDe { margin: 0; flex: 0 0 auto; text-align: right; }
+.rejillaUna .fichaEmpresa .fichaIcono { flex: 0 0 auto; }
+/* En estrecho el apoyo ("Estas aqui", "Libre...") se va debajo del nombre, que al lado no cabe. */
+@media (max-width: 479.98px) {
+  .rejillaUna .fichaEmpresa { flex-wrap: wrap; }
+  .rejillaUna .fichaEmpresa .fichaDe { flex-basis: 100%; text-align: left; margin-left: 46px; }
+}
 
 /* EL ORBE EN EL RINCON (20-12-2026). Eric: "el orbe tiene que salir siempre en todas las
    pantallas". Es el MISMO orbe, mudado aqui mientras hay una pantalla abierta.

@@ -235,10 +235,22 @@ function monta() {
             '<p class="cabeceraCasa" id="casa"></p>' +
           '</div>' +
         '</div>' +
-        '<div id="inicioJarvis"></div>' +
+        /* EL ORBE Y LA CIUDAD, UNO AL LADO DEL OTRO (20-12-2026, por la tarde). Eric: *"el orbe
+           no lo has puesto a un lado, lo has hecho pequeño, yo quiero que se vea todo en la
+           primera imagen de la página"*. Por la mañana encogi el orbe, que era lo unico que se
+           podia hacer con los dos bloques apilados; esto es lo que pedia de verdad.
+           POR QUE HACE FALTA ESTE DIV: para que dos cosas se pongan en fila tienen que ser
+           hermanas dentro del mismo padre. El orbe y la ciudad no lo eran -la ciudad vivia
+           dentro de la torre, junto a los rotulos y las fichas-, y mientras siguiera ahi no
+           habia CSS que las pusiera al lado sin arrastrar tambien a las ocho fichas. */
+        '<div id="inicioArriba">' +
+          '<div id="inicioJarvis"></div>' +
+          '<div id="inicioCiudad"></div>' +
+        '</div>' +
         /* LA TORRE, DENTRO DE EYGHT (20-12-2026). Eric: *"si entro en eyght world, ahi dentro
            tienen que estar las 8 empresas y el circulo"*. Solo se llena en la holding; en una
-           empresa se queda vacio, porque las ocho no son asunto suyo. */
+           empresa se queda vacio, porque las ocho no son asunto suyo. Desde la tarde del 20-12
+           aqui quedan los rotulos y las fichas: el circulo se fue arriba, al lado del orbe. */
         '<div id="inicioTorre"></div>' +
         '<p class="rotuloResto" id="rotuloResto" hidden>Y lo demás de la casa</p>' +
         /* SIN class="rejilla" AQUI, y es importante: las rejillas van DENTRO. Si este div fuera
@@ -477,36 +489,45 @@ var TORRE_EN_LA_PORTADA = null;        // clave de la casa con la que esta pinta
 
 function torreEnLaPortada(yo) {
   var sitio = $('inicioTorre');
+  var sitioCiudad = $('inicioCiudad');
   if (!sitio) return;
   var casa = ESTOY_EN || (yo && yo.empresa) || {};
   /* Y SE MIRAN LAS PUERTAS: si el servidor no te da 'torre', aqui no se pinta. Sin esto, cualquiera
      que entrase con la holding por delante veria las ocho empresas sin tener permiso para ellas. */
   if (!esLaHolding(casa) || ((yo && yo.puertas) || []).indexOf('torre') < 0) {
     sitio.textContent = '';
+    if (sitioCiudad) sitioCiudad.textContent = '';
     TORRE_EN_LA_PORTADA = null;
-    apretaElOrbe(false);                 // sin ciudad debajo, el orbe vuelve a su tamaño
+    apretaElOrbe(false);                 // sin ciudad al lado, el orbe se queda solo arriba
     return;
   }
-  /* El orbe se apreta SIEMPRE que haya torre, tambien cuando no hay que repintarla: si solo se
-     hiciera al pintar, bastaria volver al menu una vez para que el orbe se quedase grande encima
-     de la ciudad. */
+  /* Se marca SIEMPRE que haya torre, tambien cuando no hay que repintarla: si solo se hiciera al
+     pintar, bastaria volver al menu una vez para que el orbe se quedase solo y a lo ancho. */
   apretaElOrbe(true);
   if (TORRE_EN_LA_PORTADA === (casa.clave || '')) return;    // ya esta, y es la misma casa
-  llenaTorre(sitio);
+  llenaTorre(sitio, sitioCiudad);
   TORRE_EN_LA_PORTADA = casa.clave || '';
 }
 
-/* EL ORBE SE APRIETA CUANDO COMPARTE PANTALLA (20-12-2026). Eric: *"no es necesario que el orbe
-   para hablar ocupen absolutamente toda la pantalla, puede verse en la misma pantalla junto con la
-   ciudad"*. En la portada de una empresa el orbe es lo unico que hay arriba y se queda grande; en
-   EYGHT, con la ciudad debajo, se encoge para que las dos cosas entren de una vez.
+/* EL ORBE COMPARTE LA PRIMERA PANTALLA CON LA CIUDAD (20-12-2026). Eric, por la tarde: *"el orbe
+   no lo has puesto a un lado, lo has hecho pequeño, yo quiero que se vea todo en la primera imagen
+   de la página"*. En la portada de una empresa el orbe es lo unico que hay arriba y manda el solo;
+   en EYGHT se pone a la izquierda y el circulo a la derecha, y los dos entran de una vez.
+
+   DONDE NO CABEN DOS COLUMNAS (un movil de pie) siguen uno encima del otro, y ahi el orbe si se
+   encoge: en 375 px no hay sitio para ponerlos al lado sin que el circulo quede del tamaño de un
+   sello. Lo uno o lo otro lo decide el ancho, no esta funcion.
 
    SE HACE CON UNA CLASE Y NO TOCANDO ESTILOS A MANO: el tamaño es cosa del CSS, y repartirlo entre
    el CSS y el codigo es como se acaba con dos sitios que dicen cosas distintas. Aqui solo se dice
-   "esta pantalla va apretada"; cuanto, lo decide `puerta.css`.
+   "esta pantalla lleva ciudad"; que pase con eso, lo decide `puerta.css`.
    `className` entero y no `classList`: es la forma en que se escribe en todo este archivo. */
 function apretaElOrbe(si) {
   var donde = $('inicioJarvis');
+  /* Y el padre, que es quien reparte las dos columnas: el hijo no puede decidir cuantas hay.
+     Las dos marcas dicen lo mismo y se ponen juntas, para que no pueda quedar una sin la otra. */
+  var arriba = $('inicioArriba');
+  if (arriba) arriba.className = si ? 'conCiudad' : '';
   if (!donde) return;
   donde.className = si ? 'conTorre' : '';
 }
@@ -680,7 +701,9 @@ function abrePantalla(nombre) {
      forma de saber a cual. Se vacia la de la portada; `menu()` la vuelve a montar al salir. */
   if (nombre === 'torre') {
     var arriba = $('inicioTorre');
+    var arribaCiudad = $('inicioCiudad');     // y aqui es donde esta ahora el lienzo
     if (arriba) { arriba.textContent = ''; TORRE_EN_LA_PORTADA = null; }
+    if (arribaCiudad) arribaCiudad.textContent = '';
   }
   window.scrollTo(0, 0);
   v.llena();
@@ -1000,9 +1023,13 @@ function pintaCitas(cuerpo, r) {
    circulo, es dentro de eyght donde tienen que verse"*. Y es lo coherente: EYGHT World ES la torre,
    asi que una ficha "La torre" dentro de EYGHT era una puerta al sitio donde ya estas. Sin `donde`
    se comporta igual que siempre, que es como la abren las empresas para volver a elegir casa. */
-function llenaTorre(donde) {
+/* `dondeCiudad` es opcional y solo lo usa la portada de EYGHT: alli el circulo va arriba, al lado
+   del orbe, y aqui abajo quedan los rotulos y las fichas. Sin ese segundo sitio -la pantalla La
+   torre entera- todo va seguido en `cuerpo`, como siempre. */
+function llenaTorre(donde, dondeCiudad) {
   var cuerpo = donde || $('pantallaCuerpo');
   cuerpo.textContent = '';
+  if (dondeCiudad) dondeCiudad.textContent = '';
 
   if (!YO || !YO.empresas || !YO.empresas.length) {
     var mal = document.createElement('p');
@@ -1020,14 +1047,16 @@ function llenaTorre(donde) {
 
   var ahora = (ESTOY_EN || YO.empresa || {}).clave || '';
 
+  /* EL CIRCULO, ARRIBA DEL TODO (17-12-2026). Va antes que las fichas porque es el mapa: se ve
+     de un vistazo donde esta cada una. Si no cargara, debajo estan las fichas de siempre.
+     La frase va PEGADA al circulo, no al principio del cuerpo: explica el dibujo, asi que
+     cuando el dibujo se muda arriba se muda con el. */
+  var sitioCiudad = dondeCiudad || cuerpo;
   var intro = document.createElement('p');
   intro.className = 'bajo';
   intro.textContent = 'Toca una empresa para entrar en ella. Lo que veas en el menú será suyo.';
-  cuerpo.appendChild(intro);
-
-  /* EL CIRCULO, ARRIBA DEL TODO (17-12-2026). Va antes que las fichas porque es el mapa: se ve
-     de un vistazo donde esta cada una. Si no cargara, debajo estan las fichas de siempre. */
-  pintaLaCiudad(cuerpo, porPlanta);
+  sitioCiudad.appendChild(intro);
+  pintaLaCiudad(sitioCiudad, porPlanta);
 
   /* LA HOLDING PRIMERO, sola y con su rotulo: es la casa de todas, no una de las ocho. */
   if (porPlanta[0]) {
