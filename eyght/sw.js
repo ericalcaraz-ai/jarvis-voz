@@ -11,7 +11,10 @@
  * POR QUE LA FRASE ES SIEMPRE LA MISMA. El empujon viene VACIO. Meter texto dentro obliga a
  * cifrarlo (ECDH + HKDF + AES-128-GCM), que es mucho mas codigo y una cosa mas que puede romperse
  * en silencio. Asi que aqui va una frase fija y el detalle esta a un toque, dentro de la app.
- * El dia que se quiera que diga "Ferran pide 5 dias", el trabajo es ese cifrado, no este archivo.
+ * El dia que se quiera que diga quien pide y cuantos dias, el trabajo es ese cifrado, no este
+ * archivo. Y OJO: aqui NO se escribe el nombre de nadie, ni de ejemplo. Este archivo se sirve en
+ * internet y lo lee cualquiera; el 20-12-2026 habia un nombre real en este mismo renglon y lo cazo
+ * `prueba_puerta_publicada.js` despues de colgarlo. Un ejemplo no es inofensivo si es un nombre.
  *
  * `event.waitUntil` NO SOBRA: sin el, el navegador puede dormir el worker antes de que la
  * notificacion llegue a pintarse, y el aviso se pierde sin error ninguno.
