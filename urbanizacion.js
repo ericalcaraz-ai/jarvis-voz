@@ -799,11 +799,13 @@
       color:'#B9CE8D', sede:true },
     { id:'ktorce',  planta:1, nombre:'KTORCE',              lema:'Key Contract · mobiliario de hostelería',
       color:'#8FA862', dentro:true },
-    /* FUTUREY SE QUEDA SIN LEMA, Y ESO ES LO CORRECTO (20-12-2026, noche). Ponia "Compraventa
-     * de mobiliario" y Eric lo paro: *"futurey no es mobiliario, cuidado"*. No lo dijo el, lo
-     * puse yo rellenando un hueco, que es exactamente lo que la regla prohibe. No se sustituye
-     * por otra suposicion: el renglon no se pinta hasta que Eric diga a que se dedica. */
-    { id:'futurey', planta:2, nombre:'Futurey Líder Homes', lema:'',
+    /* EL OFICIO DE FUTUREY LO DIJO ERIC (20-12-2026, noche): *"compra y venta de inmuebles"*.
+     * Antes ponia "Compraventa de mobiliario", que me invente yo rellenando el hueco, y lo paro
+     * el: *"futurey no es mobiliario, cuidado"*. Estuvo vacio hasta que contesto, que es como
+     * tenia que estar: un lema vacio no molesta a nadie y uno falso se lee como verdad.
+     * NO ES LO MISMO QUE LA PLANTA 4: "Patrimonial / Inmuebles e inversiones del grupo" es un
+     * ROL provisional, un sitio guardado sin empresa todavia. Futurey existe y esto es suyo. */
+    { id:'futurey', planta:2, nombre:'Futurey Líder Homes', lema:'Compra y venta de inmuebles',
       color:'#6E97B4', ocupada:true },
     { id:'lanette', planta:3, nombre:'Lanette Horta',       lema:'Heladería',
       color:'#D89A64', ocupada:true },
