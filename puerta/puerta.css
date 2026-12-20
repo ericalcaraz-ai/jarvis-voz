@@ -372,13 +372,17 @@ input:focus,select:focus{outline:none;border-color:var(--aviso)}
       y el ancho sale solo: el circulo ocupa 44x44 y el apaisado 107x44. Los dos se reconocen,
       y los dos quedan centrados.
    El icono dibujado de las plantas libres se queda como estaba, con su recuadro: ese si lo
-   necesita. */
+   necesita.
+   EL BORDE SE QUITA ENTERO, no se vuelve transparente: `.fichaIcono` lleva uno de 1 px y, aunque
+   no se vea, sigue ocupando sitio, asi que con `height: 44px` lo que se medía en pantalla eran
+   42. Lo levanto el topo al ver que el comentario decia un numero y el registro otro. Un codigo
+   que no dice la verdad sobre si mismo es el principio de una tarde perdida. */
 .fichaEmpresa .fichaLogo {
   width: auto;
   max-width: 100%;
   height: 44px;
   background: none;
-  border-color: transparent;
+  border: 0;
   border-radius: 0;
 }
 .fichaEmpresa .fichaLogo img { width: auto; max-width: 100%; height: 100%; }
