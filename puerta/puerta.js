@@ -3502,16 +3502,18 @@ function preguntaQuienSoy(token) {
        perder o prestar. */
     /* Si venia pidiendo una pantalla (#agenda, un favorito, una recarga), se abre esa y no el
        menu: el sitio al que ibas no se pierde por haber tenido que entrar. */
-    /* LA TORRE ES LA PRIMERA PANTALLA SI HAY DONDE ELEGIR (14-12-2026, lo pidio Eric). Solo
-       cuando hay MAS DE UNA empresa, que en la practica es el jefe: a un empleado, que tiene una
-       sola, preguntarle en cual entra seria una pantalla de mas para una respuesta obligada.
-       Y solo si no venia pidiendo otra pantalla: un enlace guardado sigue mandando. */
-    if (!location.hash && yo.empresas && yo.empresas.length > 1) {
-      /* Se cambia el hash y ya esta: el router escucha `hashchange` (abajo del todo) y abre la
-         pantalla solo. Llamar ademas a alHash() la abriria dos veces. */
-      location.hash = '#torre';
-      return;
-    }
+    /* AQUI SE SALTABA A LA TORRE, Y YA NO (20-12-2026). Lo pidio Eric el 14-12 -"la torre primero
+       si hay donde elegir"- y el 20-12 pidio lo contrario, que es lo que manda:
+         *"quiero que la pagina principal de la app cuando entra sea el orbe con el que hablo, no
+          el panel de las 8 empresas... porque a traves de hablar con el me ira abriendo las
+          pantallas que le diga, lo pendiente, etc"*.
+       No es un capricho de colocacion: cambia para que sirve la primera pantalla. Antes era "elige
+       empresa"; ahora es "habla y pide lo que quieras", y la torre es uno de los sitios a los que
+       se puede pedir ir. Por eso no se queda arriba: se queda como una ficha mas, que ya lo era.
+       EL SALTO NO SE SUSTITUYE POR OTRO: se quita y punto, y entonces `alHash()` abre la portada
+       de dentro, que desde el 13-12 ya monta el orbe arriba (llenaJarvis en #inicioJarvis) y las
+       fichas debajo. El codigo de la torre no se toca: sigue entero en #torre.
+       Un enlace guardado (#agenda, #torre) sigue mandando, como antes: para eso se escribio. */
     alHash();
   });
 }
