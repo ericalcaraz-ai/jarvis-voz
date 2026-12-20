@@ -799,7 +799,11 @@
       color:'#B9CE8D', sede:true },
     { id:'ktorce',  planta:1, nombre:'KTORCE',              lema:'Key Contract · mobiliario de hostelería',
       color:'#8FA862', dentro:true },
-    { id:'futurey', planta:2, nombre:'Futurey Líder Homes', lema:'Compraventa de mobiliario',
+    /* FUTUREY SE QUEDA SIN LEMA, Y ESO ES LO CORRECTO (20-12-2026, noche). Ponia "Compraventa
+     * de mobiliario" y Eric lo paro: *"futurey no es mobiliario, cuidado"*. No lo dijo el, lo
+     * puse yo rellenando un hueco, que es exactamente lo que la regla prohibe. No se sustituye
+     * por otra suposicion: el renglon no se pinta hasta que Eric diga a que se dedica. */
+    { id:'futurey', planta:2, nombre:'Futurey Líder Homes', lema:'',
       color:'#6E97B4', ocupada:true },
     { id:'lanette', planta:3, nombre:'Lanette Horta',       lema:'Heladería',
       color:'#D89A64', ocupada:true },
@@ -2073,7 +2077,12 @@
              '<h3>' + esc(E.nombre) + '</h3>',
              '<span class="sem" style="color:' + st.color + '"><i style="background:' + st.color +
              ';box-shadow:0 0 8px ' + st.color + '"></i>' + esc(st.texto) + '</span>',
-             '<p style="margin:0;font-size:13.5px">' + esc(E.lema) + '</p>'];
+             /* SIN LEMA NO SE PINTA EL RENGLON (20-12-2026, noche). Antes salia siempre, asi
+                que una empresa sin lema dejaba un hueco en blanco que pedia que alguien
+                escribiera algo ahi. Y asi es como se cuela un dato inventado: Futurey llevaba
+                "Compraventa de mobiliario", que no es a lo que se dedica, y lo tuvo que ver
+                Eric. Mas vale el renglon que no esta que el renglon que miente. */
+             (E.lema ? '<p style="margin:0;font-size:13.5px">' + esc(E.lema) + '</p>' : '')];
     if (E.dentro) h.push('<p class="nota">Pulsa la planta otra vez para entrar.</p>');
     else h.push('<p class="nota">Todavía no tiene agentes en la hoja de Agentes, así que por ' +
                 'dentro no habría nada que enseñar. Cuando los tenga, se entra igual que en KTORCE.</p>');
