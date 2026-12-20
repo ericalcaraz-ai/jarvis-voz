@@ -25,7 +25,7 @@
      SVG que poner. -->
 <link rel="icon" sizes="192x192" href="../icono-ktorce-192.png?v=d2486a0d">
 <link rel="apple-touch-icon" sizes="180x180" href="../icono-ktorce-180.png?v=f727e7eb">
-<link rel="stylesheet" href="../puerta/puerta.css?v=ee85c76a">
+<link rel="stylesheet" href="../puerta/puerta.css?v=09671ebc">
 <!--
   LA PORTADA DE KTORCE  ·  la que se instalan los empleados de KTORCE   (7-12-2026)
 
@@ -84,18 +84,28 @@ window.PUERTA_DE = {
      Los dos archivos se quedan: cada sitio quiere lo contrario. */
   logo:   '../sello-ktorce.png',          /* si no carga, sale la K y no un hueco */
 
-  /* EL LOGO ENTERO, el que paso Eric el 10-12-2026: el MISMO dibujo que ya habia en
-     web/logos/ktorce_logo_transparente.png, pero a 2172x724 en vez de 920x398. Al haberlo, la
-     portada lo enseña y se calla el sello y el titulo, porque el nombre ya va escrito dentro del
-     dibujo. Sale de web/logos/ktorce_logo_transparente_grande.png reducido a 800 px de ancho:
+  /* EL LOGO ENTERO. La portada lo enseña y se calla el sello y el titulo, porque el nombre ya va
+     escrito dentro del dibujo. Si no carga, vuelven el sello y el titulo solos.
+
+     SALE DEL DE 920x398, NO DEL GRANDE (19-12-2026). Hasta hoy salia de
+     ktorce_logo_transparente_grande.png, y aqui ponia que ese era "el MISMO dibujo" a mas
+     resolucion. NO LO ES: lleva otra tipografia bastante mas gruesa. Eric lo vio en la portada
+     -*"veo la palabra ktorce y key contract con un grosor muy grande"*- y se cambio al fino, que
+     es el del logo oficial. Medido: el grande pinta el 47,3% de la franja del texto y el fino el
+     29,5%. De paso el fino deja menos de la mitad de cerco rojizo al reducir (2.251 pixeles
+     contra 5.012).
+
+     Lo unico que se pierde: el fino mide 920 px de ancho y aqui se usa a 800, asi que va justo de
+     resolucion. Si algun dia se ve blando en una pantalla grande, la solucion NO es volver al
+     grande (es otra letra): es pedirle a Eric el logo bueno a mas tamaño.
+
          node Automatización/retoca_imagen.js escala \
-              web/logos/ktorce_logo_transparente_grande.png web/marca-ktorce.png ancho=800
-     Si no carga, vuelven el sello y el titulo solos. */
+              web/logos/ktorce_logo_transparente.png web/marca-ktorce.png ancho=800 */
   marca:  '../marca-ktorce.png'
 };
 </script>
 <script src="../puerta/config.js?v=4e097737"></script>
-<script src="../puerta/puerta.js?v=82776a18"></script>
+<script src="../puerta/puerta.js?v=9120c88b"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </body>
 </html>

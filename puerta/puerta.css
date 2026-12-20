@@ -375,6 +375,18 @@ input:focus,select:focus{outline:none;border-color:var(--aviso)}
   stroke-linecap:round;stroke-linejoin:round}
 .fichaQue{font:600 15px/1.25 "Palatino Linotype",Palatino,Georgia,serif;letter-spacing:.3px}
 .fichaDe{color:var(--gris);font-size:11.5px;line-height:1.35;margin:-3px 0 0}
+/* LA SEÑAL: cuantas cosas esperan detras de esa puerta                        (19-12-2026)
+   Eric eligio "correo y señal". El correo avisa fuera de la app; esto avisa dentro, en la portada,
+   para no tener que entrar en la pantalla a ver si hay algo.
+   VA EN SALMON Y NO EN EL AMBAR DE LA CASA a proposito: la ficha de las vacaciones ya es ambar
+   (--cObras), asi que un circulo del mismo color se leeria como parte del dibujo en vez de como un
+   aviso. Y no es rojo de alarma: nadie se ha muerto porque haya una peticion esperando.
+   DENTRO DE LA FICHA, no en su borde: `.ficha` lleva `overflow:hidden`, asi que lo que asome por
+   fuera se corta. */
+.fichaSenal{position:absolute;top:11px;right:11px;min-width:22px;height:22px;padding:0 6px;
+  display:flex;align-items:center;justify-content:center;border-radius:11px;
+  background:var(--cTareas);color:#20251B;
+  font:700 12px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.2px}
 /* las que todavia no estan: se ven, pero apagadas y sin prometer nada */
 .ficha[disabled]{cursor:default;opacity:.42;border-style:dashed}
 .ficha[disabled]:hover{box-shadow:none;border-color:color-mix(in srgb,var(--tono) 32%,var(--linea))}

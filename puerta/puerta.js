@@ -410,7 +410,11 @@ function pinta(yo) {
        una puerta al sitio donde ya estas. */
     if (nombreP === 'jarvis') continue;
     if (p.existe) {
-      hechas += fichaDePuerta(p, false);
+      /* La señal, de momento, solo la de las vacaciones que esperan respuesta: es la unica cosa de
+         la app en la que alguien espera a que tu hagas algo. El dia que haya otra, se añade aqui
+         al lado y no hay que tocar la ficha. */
+      hechas += fichaDePuerta(p, false,
+                              nombreP === 'vacaciones_todas' ? yo.vacaciones_esperando : 0);
     } else {
       faltan++;
       hFaltan += fichaDePuerta(p, true);
@@ -452,15 +456,28 @@ function pinta(yo) {
 /* Una ficha del resto de la casa: dibujo, nombre y para que sirve, con el color de su sitio.
    `apagada` son las que todavia no estan hechas: se enseñan igual, porque esconderlas seria
    prometer menos de lo que va a haber, pero no se pueden pulsar. */
-function fichaDePuerta(p, apagada) {
+/* EL TERCER ARGUMENTO ES LA SEÑAL (19-12-2026): cuantas cosas esperan detras de esa puerta.
+   Eric eligio "correo y señal": el correo avisa fuera y esto avisa dentro, para no tener que abrir
+   la pantalla a ver si hay algo.
+   SE PINTA SOLO SI HAY ALGO. Un cero en un circulo es ruido: la ausencia de señal ya dice que no
+   hay nada, y ademas un "0" rojo se lee como un error. */
+function fichaDePuerta(p, apagada, senal) {
   var tono = p.tono ? 'var(--' + p.tono + ')' : 'var(--aviso)';
   var dibujo = ICONOS[p.icono] || '';
+  var n = Math.floor(Number(senal));
+  var hayS = isFinite(n) && n > 0;
   return '<button class="ficha" type="button" style="--tono:' + tono + '"' +
          (apagada ? ' disabled' :
             (p.vista ? ' data-vista="' + p.vista + '"' : ' data-donde="' + p.donde + '"')) +
          '>' +
            (dibujo ? '<span class="fichaIcono"><svg viewBox="0 0 24 24" aria-hidden="true">' +
                      dibujo + '</svg></span>' : '') +
+           /* El numero va con su texto al lado para quien no ve la pantalla: un "3" suelto en un
+              lector de pantalla no dice de que son tres. Por eso el `aria-label` lleva la frase
+              entera y el circulo se marca como decorativo. */
+           (hayS ? '<span class="fichaSenal" aria-label="' +
+                   (n === 1 ? '1 cosa esperando' : n + ' cosas esperando') + '" role="img">' +
+                   '<span aria-hidden="true">' + (n > 99 ? '99+' : n) + '</span></span>' : '') +
            '<span class="fichaQue">' + p.que + '</span>' +
            /* La letra pequeña puede faltar (16-12-2026): si la puerta no trae `de`, no se pinta
               el hueco. Antes se pintaba siempre y una puerta sin texto habria dejado un renglon
