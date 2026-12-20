@@ -623,8 +623,10 @@ function menu() {
      asi que al bajar de la torre a una empresa seguias viendo el menu de la casa anterior. Con la
      holding ya separada de las empresas se notaria a la primera. */
   if (YO) pintaLasFichas(YO);
-  /* Y LA TORRE, QUE EN EYGHT VA AQUI DENTRO. Despues de las fichas y antes del orbe no es
-     casualidad: asi el orden de la portada es orbe, torre, y lo demas de la casa. */
+  /* Y LA TORRE, QUE EN EYGHT VA AQUI DENTRO.
+     EL ORDEN DE ESTAS LLAMADAS NO PINTA NADA, y conviene no confundirse: lo que se ve primero en
+     pantalla lo fija el HTML de `monta()` -ahi estan `inicioJarvis`, `inicioTorre` y `puertas`, en
+     ese orden-, no el orden en que se llenan. Cada una llena su hueco, y pueden ir como quieran. */
   if (YO) torreEnLaPortada(YO);
   /* El rincon se apaga ANTES de volver a montar el orbe arriba: si se apagara despues, el orbe ya
      se habria mudado y daria igual, pero el hueco del rincon parpadearia un momento. */
