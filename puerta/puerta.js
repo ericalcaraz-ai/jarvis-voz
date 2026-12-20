@@ -439,10 +439,20 @@ function pinta(yo) {
    peor que ninguna, porque el menu lo puede cambiar cualquiera desde el navegador.
 
    LA LISTA ES DE LO QUE SE QUEDA, NO DE LO QUE SE VA, y a proposito: una pantalla nueva no se cuela
-   sola en la holding por olvido. Agentes y Accesos se quedan porque NO son de ninguna empresa
-   -quien trabaja de noche y quien entra a que casa es del sistema entero-; eso lo decidi yo con el
-   criterio que dio Eric ("eso es de las empresas"), no me lo dijo el, y si no lo quiere se quita de
-   esta lista y ya esta. */
+   sola en la holding por olvido.
+
+   AGENTES Y ACCESOS SE QUEDAN AQUI, Y LO DECIDIO ERIC el 20-12-2026: *"Dejalas en eyght"*. Los
+   puse yo primero con su criterio, se lo pregunte, y contesto que si. NO SE LE VUELVE A PREGUNTAR;
+   esta cerrado en DECISIONES.md. Los dos porques, que es lo que hace falta recordar:
+
+   - LOS AGENTES NO SON PERSONAS: son los robots de Jarvis, los automatismos que corren solos de
+     noche. Hoy son del sistema entero y `agentes_ver` los devuelve todos juntos, asi que son de la
+     holding. El dia que cada empresa tenga los suyos esto se parte en dos -en cada empresa los
+     suyos, en EYGHT el cuadro de las ocho-, y ese dia el cambio es del servidor, no de aqui.
+   - ACCESOS VIVE ARRIBA POR SEGURIDAD, no por comodidad: reparte entrada A LAS OCHO. Si viviera
+     dentro de una empresa, quien administrase esa empresa tendria la llave de las otras siete.
+     No confundirlo con Personal, que si es de cada empresa: personal es la gente, accesos es la
+     llave de la app. */
 var PUERTAS_DE_LA_HOLDING = ['torre', 'agentes', 'accesos'];
 
 /* La planta 0 es EYGHT World, la holding; de la 1 a la 8, las empresas. Se mira la planta y no la
