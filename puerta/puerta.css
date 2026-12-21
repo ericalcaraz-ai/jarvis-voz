@@ -66,7 +66,14 @@ h2{font:600 23px/1.25 "Palatino Linotype",Palatino,Georgia,serif;margin:0 0 3px;
  * alto va solo (height:auto), que es lo unico que garantiza que no se aplaste en ningun movil. */
 .marca{display:block;width:100%;max-width:320px;height:auto;margin:0 0 18px}
 /* cuando la empresa tiene logo de verdad, el sello es el logo y no una letra */
-.sello img{width:100%;height:100%;object-fit:contain;padding:6px}
+/* EL AIRE SUBE DE 6 A 9 (21-12-2026), por lo mismo que en las fichas y en la cabecera: Eric dijo
+   "ocupa demasiado en todos los recuadros, LOS GRANDES Y LOS PEQUEÑOS", y este es el grande -el
+   sello de la portada, 54x54-. Con 6 px de aire el logo ocupaba 42 de 54; con los sellos viejos
+   eso eran unos 30 px de dibujo, porque la imagen traía su propio margen, y desde que la hoja usa
+   los recortados al borde pasaron a ser 42 de dibujo: un 40% más sin tocar nada. Con 9 quedan 36,
+   que es la misma bajada que en las fichas (40 -> 34). Lo levantó el supervisor al ver que sólo
+   había tocado los pequeños. */
+.sello img{width:100%;height:100%;object-fit:contain;padding:9px}
 .tarjeta{background:var(--papel);border:1px solid var(--linea);border-radius:16px;
   padding:18px;margin-bottom:14px}
 /* Una tarea del parte ya dada por hecha. Se apaga pero NO se tacha ni se esconde: hay que poder

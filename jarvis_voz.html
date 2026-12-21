@@ -282,7 +282,13 @@
     <div id="pcifras" class="pcifras"></div>
     <div id="pobras"></div>
     <div id="pagentes"></div>
-    <p class="nota" id="pnota">Leyendo tus hojas…</p>
+    <!-- VACÍO A PROPÓSITO (21-12-2026). Aquí ponía "Leyendo tus hojas…" escrito a mano, y desde
+         que en el móvil el panel se abre sin pedir datos ese texto se quedaba puesto para
+         siempre: decía que estaba leyendo cuando no leía nada. Lo cazó el supervisor. Ahora el
+         texto lo pone siempre quien sabe lo que está pasando -`pidePanel` al empezar a leer, o
+         `abrePanel` cuando abre sin pedir-, y nunca el HTML por su cuenta. Un cartel fijo que
+         describe algo que a veces no ocurre es un cartel que miente la mitad de las veces. -->
+    <p class="nota" id="pnota"></p>
   </aside>
 </div>
 
@@ -947,7 +953,10 @@
    * Los datos de siempre (agentes, obras, facturas) pedidos por la MISMA puerta que la voz. No
    * se guarda ni se duplica nada: se piden, se pintan y ya. Se refrescan al abrirlo y cada cinco
    * minutos mientras esté a la vista. */
-  var panelAbierto = false, panelReloj = null;
+  /* `panelConDatos`: si lo que se ve en el panel son cifras de verdad o sólo las casas. Desde el
+     21-12 el móvil lo abre sin pedir datos, así que "abierto" y "con datos" dejaron de ser lo
+     mismo y hay que distinguirlos para no decir que se está leyendo cuando no se lee. */
+  var panelAbierto = false, panelConDatos = false, panelReloj = null;
 
   /* DE DÓNDE SALEN LOS DATOS, Y POR QUÉ POR DOS CAMINOS (2-12-2026).
    * El camino bueno es el POST con {accion:'panel'}, que está escrito en voz_servidor.js. Pero
@@ -1167,9 +1176,27 @@
     if (panelReloj) { clearInterval(panelReloj); panelReloj = null; }
     /* Sin refresco automático: mientras el parte lo dé el cerebro, cada vuelta gasta API.
        Se vuelve a pedir cerrando y abriendo el panel. */
-    if (si) { arrancaUrbanizacion(); if (!sinPedir) pidePanel(); }
+    if (si) {
+      arrancaUrbanizacion();
+      if (sinPedir) {
+        panelConDatos = false;
+        /* Se dice lo que pasa de verdad Y cómo pedirlas, en una línea. Sin esto el panel se abre
+           con los huecos de las cifras vacíos y nadie sabe si es que fallan o que no se han
+           pedido. */
+        $('pnota').textContent = 'Las cifras no las he pedido todavía, para no gastar en cada ' +
+          'entrada. Dale a Panel y te las traigo.';
+      } else { pidePanel(); panelConDatos = true; }
+    }
   }
-  $('panelBtn').onclick = function () { abrePanel(!panelAbierto); };
+  /* EL BOTÓN PANEL TIENE TRES CAMINOS, NO DOS (21-12-2026). Con el panel ya abierto pero sin
+     cifras, cerrarlo era lo último que hacía falta: lo que se quiere es pedirlas. Antes había
+     que tocar dos veces -cerrar y volver a abrir- y eso no se le decía a nadie. Lo levantó el
+     supervisor y tenía razón: un botón que para llegar a lo útil pide que lo toques dos veces
+     está mal hecho. */
+  $('panelBtn').onclick = function () {
+    if (panelAbierto && !panelConDatos) { pidePanel(); panelConDatos = true; return; }
+    abrePanel(!panelAbierto);
+  };
 
   /* ------------------------------------------------------------------ arrancar */
   pintaLuz(); pintaCola(); pintaConv(); estado('listo');
