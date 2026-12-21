@@ -511,7 +511,16 @@ input:focus,select:focus{outline:none;border-color:var(--aviso)}
 /* ------------------------------------------------------- las fichas del resto de la casa */
 .rotuloResto{color:var(--gris);font-size:12px;letter-spacing:.8px;text-transform:uppercase;
   margin:24px 0 11px}
-.rejilla{display:grid;grid-template-columns:repeat(2,1fr);gap:11px}
+/* TODOS LOS RECUADROS, DEL MISMO TAMAÑO (21-12-2026). Eric: *"los recuadros de dentro de ktorce,
+   pedidos, etc, tienen que ser igual de grandes"*.
+   Por que no lo eran: en una rejilla, las fichas de UNA MISMA FILA ya salen iguales -el grid las
+   estira-, pero cada fila se mide por su propio contenido. Y la letra pequeña de debajo no mide
+   igual en todas: "Las ocho plantas y el estado de cada empresa" ocupa tres lineas donde "Lo que
+   hay en marcha y lo que falta" ocupa dos. Asi que las filas salian de alturas distintas y el
+   conjunto parecia desordenado, aunque ninguna ficha estuviera mal.
+   `grid-auto-rows: 1fr` hace que TODAS las filas midan lo mismo: lo que mida la mas alta. El
+   `min-height` de `.ficha` se queda como suelo, para cuando los textos son cortos. */
+.rejilla{display:grid;grid-template-columns:repeat(2,1fr);gap:11px;grid-auto-rows:1fr}
 @media (min-width:560px){ .rejilla{grid-template-columns:repeat(3,1fr)} }
 
 /* Cada ficha toma su color de --tono, que lo pone el boton. Un solo estilo, ocho caras. */
