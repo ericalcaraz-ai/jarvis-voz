@@ -1119,7 +1119,7 @@ function llenaTorre(donde, dondeCiudad) {
    copia vieja del dibujo y pareceria que el cambio no sirvio. Esa linea de abajo se busca TAL
    CUAL, asi que si se cambia hay que cambiarla tambien alli (el publicador se planta si no la
    encuentra, para que esto no se rompa en silencio). */
-window.HUELLA_CIUDAD = '22d57f4d';
+window.HUELLA_CIUDAD = '386c2f63';
 
 var CIUDAD = null;               /* window.URBANIZACION, cuando haya cargado */
 var ciudadPedida = false;        /* para no pedir el archivo dos veces */
