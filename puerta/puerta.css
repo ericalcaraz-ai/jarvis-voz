@@ -382,11 +382,20 @@ input:focus,select:focus{outline:none;border-color:var(--aviso)}
    tan grande"*. Bajo a 32. Luego el mismo escogio la otra salida que se le ofrecia: *"quizas
    pondria el logo de ktorce sin las letras"*, y sin las letras ese logo deja de ser apaisado
    (la K sola es 160x133), asi que a 40 mide 48 de ancho y ya no se come nada. El numero no
-   salio de una regla, salio de medir lo que habia dentro de la imagen. */
+   salio de una regla, salio de medir lo que habia dentro de la imagen.
+   Y BAJA OTRA VEZ, A 34 (21-12-2026). Eric, viendolo colgado: *"el logo K4 quiero que sea un
+   pelin mas pequeño, se ve enorme, ocupa demasiado en todos los recuadros, los grandes y los
+   pequeños, no es una locura, pero disminuyelo un poco"*. Esto no contradice lo de arriba: el
+   40 se eligio midiendo el logo CON aire alrededor (`sello-ktorce.png`, donde el dibujo ocupaba
+   el 72% del alto, asi que de 40 solo 29 eran K). La noche del 20-12 se cambio la hoja a
+   `logo-ktorce.png`, que es la K recortada al borde: el mismo 40 paso a ser 40 de K de verdad,
+   un 38% mas grande sin que nadie tocara este numero. A 34 la K mide 34 y queda entre los dos.
+   LA LECCION, que es la de siempre aqui: un tamaño en CSS no dice lo que se ve; lo que se ve
+   depende tambien de cuanto aire trae la imagen dentro. */
 .fichaEmpresa .fichaLogo {
   width: auto;
   max-width: 100%;
-  height: 40px;
+  height: 34px;
   background: none;
   border: 0;
   border-radius: 0;
@@ -450,7 +459,11 @@ input:focus,select:focus{outline:none;border-color:var(--aviso)}
    empresa y sin el cuadro se perderia. Si no hay logo tampoco entra, porque lo que se pinta es una
    letra y una letra sin fondo no parece un sello. */
 .cabecera .sello.conLogo{background:transparent}
-.cabecera .sello.conLogo img{padding:0}
+/* CON UN POCO DE AIRE (21-12-2026). Estaba a `padding:0`, o sea el logo llenando los 42 px de
+   borde a borde. Con los sellos viejos eso daba igual -traian su propio margen dentro-, pero
+   desde que la hoja usa los recortados al borde el logo toca los cuatro lados y por eso Eric lo
+   ve "enorme" tambien aqui, no solo en las fichas. 3 px por lado dejan 36 utiles. */
+.cabecera .sello.conLogo img{padding:3px}
 .cabeceraQuien{min-width:0}
 .cabeceraHola{font:600 19px/1.2 "Palatino Linotype",Palatino,Georgia,serif;margin:0;
   letter-spacing:.3px;overflow-wrap:anywhere}

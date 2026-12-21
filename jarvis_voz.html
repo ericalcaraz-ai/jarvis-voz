@@ -59,15 +59,26 @@
   }
   .pant{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:14px}
   .cab{display:flex;align-items:center;justify-content:space-between;gap:10px}
-  .cab b{font-size:20px;letter-spacing:.14em}
+  /* EL ROTULO, A UNA ESQUINA Y PEQUEÑO (21-12-2026). Eric: *"sigo viendo ey jarvis en toda la
+     pantalla al entrar, prueba a ponerlo en una esquina y que se vea nada mas entrar en la app
+     jarvis orbe y el panel de casas"*. Estaba a 20 px y con su propia franja arriba; ahora es una
+     etiqueta discreta en la esquina, como la luz de conexion de enfrente. El nombre de la app no
+     necesita presentarse cada vez: ya sabe donde ha entrado. */
+  .cab b{font-size:12px;letter-spacing:.2em;color:var(--gris);font-weight:600}
   .luz{display:inline-flex;align-items:center;gap:7px;font-size:11px;letter-spacing:.16em;
     text-transform:uppercase;color:var(--gris)}
   .luz i{width:9px;height:9px;border-radius:50%;background:var(--gris)}
   .luz.on i{background:var(--verde);box-shadow:0 0 10px var(--verde)}
   .luz.mal i{background:var(--rojo);box-shadow:0 0 10px var(--rojo)}
 
-  .centro{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
-  canvas{width:min(78vw,300px);height:min(78vw,300px);display:block}
+  /* `flex:1` ERA LO QUE LLENABA LA PANTALLA (21-12-2026). El bloque del orbe se estiraba para
+     ocupar todo el alto que sobrara, asi que en el movil el orbe quedaba centrado en medio de
+     la pantalla y el panel caia fuera, debajo del scroll. Eric lo contaba como "lo veo en toda
+     la pantalla al entrar". Ahora ocupa lo que mide y lo de abajo sube. */
+  .centro{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+  /* Y el orbe, un poco mas pequeño en el movil, que es donde hay que elegir: a 300 px no caben
+     el orbe y las casas en la misma pantalla, y Eric ha pedido ver los dos nada mas entrar. */
+  canvas{width:min(52vw,210px);height:min(52vw,210px);display:block}
   .rot{margin:0;font-size:12px;letter-spacing:.26em;text-transform:uppercase;color:var(--verde)}
   .oido{margin:0;text-align:center;font-size:17px;color:var(--gris);font-style:italic;min-height:24px}
   .resp{margin:0;text-align:center;font-size:clamp(19px,5vw,24px);line-height:1.35;min-height:30px}
@@ -120,6 +131,19 @@
 .ficha .sem i{width:8px;height:8px;border-radius:50%}
 .ficha .vacio,.ficha .nota{margin:0;color:#8C9682;font-size:12.5px}
 
+/* EN EL MÓVIL, LAS CASAS VAN PEGADAS AL ORBE (21-12-2026). Con sólo abrir el panel no bastaba:
+   quedaba al final de la columna, detrás del rótulo, los botones y el pie, así que al entrar se
+   veía el borde del panel y las casas empezaban justo por debajo de la pantalla. Medido en el
+   navegador a 375x812, no supuesto. Esto sube el panel a continuación del orbe y manda los
+   controles de voz debajo; siguen a un dedo de scroll. Son `order` negativos porque lo que no
+   lleva `order` vale 0: así los tres de arriba se adelantan sin tener que numerar el resto.
+   En pantalla ancha no aplica: allí el panel va AL LADO, en su propia columna del grid. */
+@media (max-width:899px){
+  .cab{order:-3}
+  .centro{order:-2}
+  .panel{order:-1;margin-top:12px}
+}
+
 /* EL PANEL. En el móvil va debajo, que es donde estorba menos conduciendo; en pantalla ancha va
    AL LADO del orbe, para ver las dos cosas a la vez, que es lo que pidió Eric para el ordenador. */
 .panel{border:1px solid var(--linea);border-radius:14px;background:var(--panel);
@@ -149,6 +173,9 @@
     gap:28px;align-items:start;justify-content:center}
   .pant>*{grid-column:1}
   .pant>.cab{grid-column:1 / -1}
+  /* En el ordenador el orbe vuelve a su tamaño: alli el panel va AL LADO, no debajo, asi que
+     caben los dos sin que ninguno encoja. El recorte a 210 es cosa del movil. */
+  canvas{width:300px;height:300px}
   .panel{margin-top:0;grid-column:2;grid-row:2 / span 20;align-self:start;position:sticky;
     top:max(16px,env(safe-area-inset-top,0px));max-height:calc(100vh - 90px);overflow-y:auto}
 }
@@ -1127,22 +1154,32 @@
     return true;                                     // era sólo mirar: no se le pregunta nada
   }
 
-  function abrePanel(si) {
+  /* `sinPedir` ES PARA EL ARRANQUE EN EL MÓVIL (21-12-2026). Dibujar las casas es gratis -el
+     dibujo va dentro de la página-, pero `pidePanel()` le pregunta el parte al cerebro, y eso
+     gasta API cada vez. En el ordenador se abre la app una vez y se deja; en el móvil Eric entra
+     muchas veces al día, así que abrirlo con datos en cada entrada sería pagar un parte por
+     mirada. Las casas salen igual, y las cifras se piden tocando el botón del panel (cerrar y
+     abrir), que es como ya estaba documentado aquí. */
+  function abrePanel(si, sinPedir) {
     panelAbierto = si;
     $('panel').hidden = !si;
     $('panelBtn').className = 'btn2' + (si ? ' on' : '');
     if (panelReloj) { clearInterval(panelReloj); panelReloj = null; }
     /* Sin refresco automático: mientras el parte lo dé el cerebro, cada vuelta gasta API.
        Se vuelve a pedir cerrando y abriendo el panel. */
-    if (si) { arrancaUrbanizacion(); pidePanel(); }
+    if (si) { arrancaUrbanizacion(); if (!sinPedir) pidePanel(); }
   }
   $('panelBtn').onclick = function () { abrePanel(!panelAbierto); };
 
   /* ------------------------------------------------------------------ arrancar */
   pintaLuz(); pintaCola(); pintaConv(); estado('listo');
-  /* En el ordenador se abre solo, que es donde Eric quiere ver las dos cosas a la vez. En el
-     móvil no: ahí manda la voz y el panel se abre si lo pide. */
-  if (window.matchMedia && window.matchMedia('(min-width:900px)').matches) abrePanel(true);
+  /* EL PANEL SE ABRE SOLO TAMBIÉN EN EL MÓVIL (21-12-2026). Antes sólo en el ordenador, con el
+     razonamiento de que en el móvil "manda la voz". Eric lo ha pedido al revés viéndolo colgado:
+     *"que se vea nada más entrar en la app jarvis orbe y el panel de casas"*. Las casas son por
+     dónde entra a todo lo demás, así que esconderlas detrás de un botón es una puerta de más.
+     Va junto con el orbe más pequeño en móvil: si no, el panel cae fuera de la pantalla y abrirlo
+     no se nota. En el ordenador se abre con datos, como siempre; en el móvil, sólo las casas. */
+  abrePanel(true, !(window.matchMedia && window.matchMedia('(min-width:900px)').matches));
   if (!hayCfg()) {
     $('config').hidden = false;
     $('resp').textContent = 'Pega tu palabra de paso aquí abajo y dale a guardar. Sólo una vez.';
