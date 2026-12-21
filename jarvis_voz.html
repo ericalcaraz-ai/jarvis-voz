@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Jarvis · Voz</title>
+<title>EYWA · Voz</title>
 <!-- Para que se pueda añadir a la pantalla de inicio y se abra COMO UNA APP: sin barra de
      direcciones, a pantalla completa y con su icono. En el coche, cada toque de menos cuenta. -->
 <link rel="manifest" href="manifest.json">
@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Jarvis">
+<meta name="apple-mobile-web-app-title" content="EYWA">
 <link rel="icon" href="icono-orbe.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" sizes="180x180" href="icono-180.png">
 <!--
@@ -184,7 +184,7 @@
 <body>
 <div class="pant">
   <div class="cab">
-    <b>JARVIS</b>
+    <b>EYWA</b>
     <span class="luz" id="luz"><i></i><span id="luzTxt">Sin conectar</span></span>
   </div>
 
@@ -220,7 +220,7 @@
   </div>
 
   <form id="config" hidden>
-    <p class="nota" style="text-align:left">La dirección de tu Jarvis en Google y tu palabra de
+    <p class="nota" style="text-align:left">La dirección de tu EYWA en Google y tu palabra de
     paso. Se guardan en este móvil y no salen de aquí.</p>
     <input id="url" type="url" placeholder="https://script.google.com/…/exec" autocomplete="off">
     <div style="height:8px"></div>
@@ -499,7 +499,7 @@
     sel.onchange = function () {
       CFG.voz = sel.value;
       buscaVoz();
-      decir('Soy Jarvis. ¿Te vale esta voz?');
+      decir('Soy EYWA. ¿Te vale esta voz?');
     };
   }
 
@@ -738,7 +738,7 @@
     if (!SR) { decir('Este navegador no deja usar el micrófono. Prueba con Chrome.'); return; }
     if (!hayCfg()) {
       $('config').hidden = false;
-      decir('Primero dime la dirección de tu Jarvis y la palabra de paso, en ajustes.');
+      decir('Primero dime la dirección de tu EYWA y la palabra de paso, en ajustes.');
       return;
     }
     conversando = forzarEncendido ? true : !conversando;
@@ -769,7 +769,7 @@
        natural, y el cerebro ya sabe que entonces toca mirarla. */
     if (!txt && !ADJUNTOS.length) return;
     if (!hayCfg()) {
-      $('resp').textContent = 'Primero dime la dirección de tu Jarvis y la palabra de paso, ' +
+      $('resp').textContent = 'Primero dime la dirección de tu EYWA y la palabra de paso, ' +
         'en ajustes.';
       return;
     }

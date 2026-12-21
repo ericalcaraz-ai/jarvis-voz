@@ -123,7 +123,7 @@ var PUERTAS = {
      que le interesan a el, su nomina, etc... o para dejar escritas dudas o preguntas para mejorar
      la app"*-, pero eso se le pregunta antes de escribirlo.
      La tarjeta sabe quedarse sin letra pequeña: `ficha()` no pinta el hueco si no hay texto. */
-  jarvis:            { que: 'Hablar con Jarvis',        vista: 'jarvis', existe: true },
+  jarvis:            { que: 'Hablar con EYWA',          vista: 'jarvis', existe: true },
   torre:             { que: 'La torre',                 de: 'Las ocho plantas y el estado de cada empresa', vista: 'torre', existe: true, tono: 'cGente', icono: 'torre' },
   agentes:           { que: 'Los agentes',              de: 'Quien trabaja de noche y si alguno se ha caido', vista: 'agentes', existe: true, tono: 'cJarvis', icono: 'robot' },
   /* TU MESA (13-12-2026). Traida del panel, donde se llamaba "La mesa de Eric". Aqui se llama
@@ -285,7 +285,7 @@ function monta() {
          grande y entero. Uno pequeño en la esquina seria el mismo orbe dos veces. */
       '<div id="orbeFlotante" hidden>' +
         '<canvas id="orbeChico" class="elOrbeChico" width="240" height="240" ' +
-                'aria-label="Hablar con Jarvis"></canvas>' +
+                'aria-label="Hablar con EYWA"></canvas>' +
       '</div>' +
     '</div>';
   caraDe(PORTADA);
@@ -652,7 +652,7 @@ var VISTAS = {
                    llena: function (c) { llenaParte(c); } },
   personal:      { que: 'La gente, hoy', de: 'Quien esta dentro y como va el dia',
                    llena: function (c) { llenaPersonal(c); } },
-  jarvis:   { que: 'Hablar con Jarvis', de: 'El mismo de siempre, aqui dentro', llena: llenaJarvis }
+  jarvis:   { que: 'Hablar con EYWA', de: 'El mismo de siempre, aqui dentro', llena: llenaJarvis }
 };
 
 function menu() {
@@ -3718,7 +3718,9 @@ function pintaCharla(hilo) {
 
     var quien = document.createElement('p');
     quien.className = 'obraEstado';
-    quien.textContent = d.quien === 'eric' ? 'Tu' : 'Jarvis';
+    /* El NOMBRE que se lee; `d.quien` sigue siendo 'jarvis' a proposito: es la clave con la que
+       van marcadas las charlas ya guardadas, y cambiarla dejaria sin nombre todo lo de antes. */
+    quien.textContent = d.quien === 'eric' ? 'Tu' : 'EYWA';
     caja.appendChild(quien);
 
     var texto = document.createElement('p');
