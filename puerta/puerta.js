@@ -472,6 +472,63 @@ function pinta(yo) {
      llave de la app. */
 var PUERTAS_DE_LA_HOLDING = ['torre', 'agentes', 'accesos'];
 
+/* LO QUE NO ES DE TODAS LAS EMPRESAS (23-12-2026).
+ *
+ * Hasta hoy, Eric entraba en Futurey o en Lanette y veia EXACTAMENTE el mismo menu que en KTORCE:
+ * las puertas las da el servidor por el ROL (jefe, encargado, empleado), no por la empresa, asi
+ * que lo unico que cambiaba al cambiar de planta eran el color, el sello y los datos de dentro.
+ * Lo eligio el: *"esconder lo que no usan"*, y lo de Futurey lo dijo con sus palabras, *"mas que
+ * obras, proyectos, y pedidos no"*.
+ *
+ * ESTO ES LA PANTALLA, NO EL PERMISO, y conviene no confundirlo nunca. Quien manda sigue siendo
+ * `ID_PUERTAS` en el servidor (identidad.js): si una puerta no esta en la lista de tu rol, no
+ * existe para ti y el servidor no te sirve sus datos. Lo de aqui solo decide QUE SE ENSEÑA en la
+ * casa en la que estas. No es un agujero: son sus propias empresas y es el jefe. Si algun dia hace
+ * falta que de verdad no pueda pedirlos, eso se escribe arriba, en el servidor, y no aqui.
+ *
+ * SE MIRA LA PLANTA Y NO LA CLAVE, por lo mismo que `esLaHolding`: la clave la escribe Eric en la
+ * pestaña Empresas y un dia puede llamarse de otra forma; la planta es el sitio y no se mueve.
+ *
+ * LAS PLANTAS QUE NO ESTAN AQUI LO ENSEÑAN TODO, a proposito. Las plantas 4 a 8 son sitios
+ * guardados con nombre provisional y sin empresa todavia (Patrimonial, Inversion, Tapiceria,
+ * Carpinteria, 8infinit8): esconderles cosas seria decidir por Eric lo que hace una empresa que
+ * aun no existe. Cuando exista, se añade su fila.
+ *
+ * `quita`: puertas que no se pintan en esa planta. `llama`: la misma puerta con otro rotulo.
+ * OJO CON LOS NOMBRES: `quita` usa el nombre de la PUERTA (lo que manda el servidor) y `llama`
+ * vale para los dos sitios -la ficha del menu y la cabecera de la pantalla-, que para `obras` se
+ * llaman igual. Si algun dia hay que renombrar una puerta cuya vista tiene otro nombre
+ * (`vacaciones_todas` abre la vista `vacaciones`), hay que poner las DOS entradas. */
+var MENU_POR_PLANTA = {
+  /* FUTUREY LIDER HOMES (planta 2) · compra y venta de inmuebles.
+     No se construye ninguna pantalla nueva: la de Obras ya sirve, cambia lo que cuenta una fila
+     -un inmueble en marcha en vez de una obra de mobiliario-, y por eso esto es un rotulo y no un
+     archivo. Pedidos fuera: no compra tableros a Jualmi. (Presupuestos, que es lo otro que pidio,
+     NO existe todavia como pantalla: eso es trabajo aparte y esta dicho en el registro.) */
+  2: {
+    quita: ['pedidos'],
+    llama: { obras: { que: 'Proyectos', de: 'Los inmuebles en marcha y lo que falta' } }
+  },
+  /* LANETTE HORTA (planta 3) · heladeria.
+     Obras fuera. Pedidos SE QUEDA, y no es un descuido: una heladeria pide a proveedores -leche,
+     fruta, envases, cucuruchos-, solo que no de melamina. */
+  3: { quita: ['obras'] }
+};
+
+/* El rotulo de una puerta o de una pantalla en la casa en la que estas. Devuelve el mismo objeto
+   cuando no hay nada que cambiar -que es lo normal-, y una copia cuando lo hay: tocar el original
+   dejaria el rotulo nuevo pegado para siempre, tambien al volver a KTORCE. */
+function comoSeLlamaAqui(nombre, base) {
+  var fila = MENU_POR_PLANTA[Number((ESTOY_EN || (YO && YO.empresa) || {}).planta)];
+  var otro = fila && fila.llama && fila.llama[nombre];
+  if (!otro) return base;
+  var copia = {};
+  for (var k in base) if (base.hasOwnProperty(k)) copia[k] = base[k];
+  if (otro.que) copia.que = otro.que;
+  if (otro.de) copia.de = otro.de;
+  return copia;
+}
+
 /* LA TORRE DENTRO DE LA PORTADA DE EYGHT (20-12-2026).
    Eric: *"pero no lo entiendes, que si entro en eyght world, ahi dentro tienen que estar las 8
    empresas y el circulo, es dentro de eyght donde tienen que verse"*. Tenia razon y yo lo habia
@@ -546,6 +603,7 @@ function pintaLasFichas(yo) {
   var hechas = '', faltan = 0, hFaltan = '';
   var puertas = yo.puertas || [];
   var holding = esLaHolding(ESTOY_EN || yo.empresa || {});
+  var deEstaPlanta = MENU_POR_PLANTA[Number((ESTOY_EN || yo.empresa || {}).planta)] || {};
   for (var i = 0; i < puertas.length; i++) {
     var nombreP = puertas[i];
     var p = PUERTAS[nombreP];
@@ -558,6 +616,10 @@ function pintaLasFichas(yo) {
     if (holding && nombreP === 'torre') continue;
     /* En la holding, solo lo que es de la holding. En una empresa, todo lo que te deje tu rol. */
     if (holding && PUERTAS_DE_LA_HOLDING.indexOf(nombreP) < 0) continue;
+    /* Y LO QUE NO ES DE ESTA EMPRESA, FUERA (23-12-2026). Va DESPUES de lo de la holding porque
+       `MENU_POR_PLANTA` habla de las plantas 1 a 8; en EYGHT no hay fila y no quita nada. */
+    if (deEstaPlanta.quita && deEstaPlanta.quita.indexOf(nombreP) >= 0) continue;
+    p = comoSeLlamaAqui(nombreP, p);
     if (p.existe) {
       /* La señal, de momento, solo la de las vacaciones que esperan respuesta: es la unica cosa de
          la app en la que alguien espera a que tu hagas algo. El dia que haya otra, se añade aqui
@@ -682,6 +744,19 @@ function menu() {
 function abrePantalla(nombre) {
   var v = VISTAS[nombre];
   if (!v) { menu(); return; }
+  /* Y UNA PANTALLA ESCONDIDA AQUI NO SE ABRE POR EL HASH (23-12-2026). No es seguridad -eso esta
+     en el servidor-: es que el boton atras del movil guarda el `#obras` de cuando estabas en
+     KTORCE, y volver a el desde Lanette enseñaria una pantalla "Obras" vacia que no deberia estar.
+     Vuelve al menu, igual que con una vista que no existe. Funciona para `obras` y `pedidos`
+     porque la puerta y la vista se llaman igual; si algun dia se esconde una que no, hay que
+     mirar tambien su otro nombre. */
+  var plantaAhora = MENU_POR_PLANTA[Number((ESTOY_EN || (YO && YO.empresa) || {}).planta)];
+  if (plantaAhora && plantaAhora.quita && plantaAhora.quita.indexOf(nombre) >= 0) { menu(); return; }
+
+  /* CON EL ROTULO DE ESTA CASA (23-12-2026). Sin esto, en Futurey la ficha diria "Proyectos" y la
+     cabecera de dentro seguiria diciendo "Obras": el rotulo de la ficha sale de `PUERTAS` y el de
+     la pantalla de `VISTAS`, que son dos listas. Pasan las dos por la misma funcion a proposito. */
+  v = comoSeLlamaAqui(nombre, v);
   /* Cada pantalla se abre como la primera vez. Si no, uno se va a mirar la semana pasada de los
      fichajes, vuelve al rato y la app le enseña otra vez la semana pasada como si fuera esta:
      el numero de horas seria de otros dias y no lo diria nada. */
