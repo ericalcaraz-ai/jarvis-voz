@@ -448,7 +448,38 @@ function pinta(yo) {
   /* Y LO ULTIMO ES LO PRIMERO QUE SE VE: Jarvis montado y esperando, sin tener que pulsar nada.
      Si el usuario entro por un enlace a una pantalla concreta (#agenda), manda el enlace: para
      eso lo escribio. */
-  llenaJarvis($('inicioJarvis'));
+  colocaElOrbe();
+}
+
+/* DONDE VA EL ORBE: AL RINCON SI HAY CIUDAD, GRANDE SI NO (23-12-2026).
+ *
+ * Eric: *"pero sigo sin ver el orbe y la ciudad en el mismo plano, sin tener que bajar hacia
+ * abajo, pon el orbe en una esquina en pequeño y la ciudad debajo"*. Hasta hoy, en el movil, el
+ * orbe grande con su cajon de escribir ocupaba la primera pantalla entera y la ciudad empezaba
+ * por debajo del pliegue; al lado solo cabian en una ventana ancha. Encogerlo ya se probo el
+ * 20-12 y no era eso.
+ * Ahora, en EYGHT World el orbe se muda al rincon -el MISMO sitio y el mismo tamaño que ya usa en
+ * las pantallas de dentro, no un invento nuevo- y la ciudad se queda arriba, sola y entera.
+ * Tocarlo lleva a la charla, igual que en las demas pantallas.
+ * EN UNA EMPRESA NO CAMBIA NADA: alli no hay ciudad, el orbe es lo unico que hay arriba y sigue
+ * grande con su cajon, que es como Eric lo pidio el 13-12.
+ *
+ * ESTA EN UNA FUNCION APARTE PORQUE HAY DOS CAMINOS, y me costo una pasada verlo: `pinta()` dibuja
+ * la portada al ENTRAR en la aplicacion y `menu()` al volver a ella. Puse la decision solo en
+ * `menu()`, y al arrancar la pagina salia la ciudad arriba y NINGUN orbe: ni el grande -escondido
+ * por `apretaElOrbe`- ni el del rincon, que nadie encendia. Una decision, un sitio.
+ *
+ * `TORRE_EN_LA_PORTADA` es lo que dice si hay ciudad: `torreEnLaPortada` la deja en null cuando no
+ * la hay -ni holding, ni permiso- y con la clave de la casa cuando si, asi que hay que llamar a
+ * esto DESPUES de ella. */
+function colocaElOrbe() {
+  var hayCiudad = TORRE_EN_LA_PORTADA !== null;
+  orbeChico(hayCiudad);
+  /* EL ORBE VUELVE A CASA. Vive en un canvas, y solo puede estar en uno: si se ha abierto la
+     pantalla #jarvis, el orbe se mudo alli y el canvas de la portada se quedo muerto. Al volver se
+     vuelve a montar, y la conversacion no se pierde porque CHARLA es de la aplicacion, no de la
+     pantalla. Solo si ya se ha entrado: antes de entrar no hay a quien hablarle. */
+  if (YO && !hayCiudad) llenaJarvis($('inicioJarvis'));
 }
 
 /* LA HOLDING NO ES UNA EMPRESA MAS, Y EL MENU TIENE QUE NOTARLO (20-12-2026).
@@ -515,13 +546,31 @@ var MENU_POR_PLANTA = {
      NO existe todavia como pantalla: eso es trabajo aparte y esta dicho en el registro.) */
   2: {
     quita: ['pedidos'],
+    deja: ['agentes'],
     llama: { obras: { que: 'Proyectos', de: 'Los inmuebles en marcha y lo que falta' } }
   },
   /* LANETTE HORTA (planta 3) · heladeria.
      Obras fuera. Pedidos SE QUEDA, y no es un descuido: una heladeria pide a proveedores -leche,
      fruta, envases, cucuruchos-, solo que no de melamina. */
-  3: { quita: ['obras'] }
+  3: { quita: ['obras'], deja: ['agentes'] }
 };
+
+/* `deja`: LO DE LA HOLDING QUE SI SALE AQUI (23-12-2026).
+ *
+ * Eric quiere OCHO cuadros por empresa, pares, para que el menu cierre: *"cierra el circulo de 8
+ * cosas, siempre cosas pares"*. Quitando Accesos y Los agentes -que son de EYGHT- KTORCE queda en
+ * ocho clavados, y las plantas 4 a 8 tambien. Futurey y Lanette se quedaban en SIETE, porque a una
+ * le falta Pedidos y a la otra Obras.
+ * El dijo como cerrarlo: *"no quites los agentes en Lanette, o añade otro que veas"*. De las ideas
+ * que dio, "suministros" es lo que ya hace Pedidos y "contabilidad" lo que ya hace Facturas:
+ * serian dos nombres para la misma pantalla. Y una ficha nueva sin nada detras es un cuadro que al
+ * tocarlo no hace nada, que es peor que siete.
+ * Asi que Los agentes, que existe y funciona, en esas dos. EN KTORCE NO, y no es un capricho: alli
+ * el menu ya lo llenan las ocho cosas de su trabajo. Esta tabla es justo para esto -lo que enseña
+ * cada casa, decidido una por una-, asi que la razon no tiene que valer para todas.
+ *
+ * ACCESOS NO ENTRA AQUI NUNCA. Eso no es contar cuadros: reparte la entrada a las ocho empresas, y
+ * dentro de una significa que quien administre esa tiene la llave de las otras siete. */
 
 /* El rotulo de una puerta o de una pantalla en la casa en la que estas. Devuelve el mismo objeto
    cuando no hay nada que cambiar -que es lo normal-, y una copia cuando lo hay: tocar el original
@@ -544,8 +593,10 @@ function comoSeLlamaAqui(nombre, base) {
    de una ficha. EYGHT World ES la torre; una ficha "La torre" dentro de EYGHT es una puerta al
    sitio donde ya estas, igual que lo seria una ficha de Jarvis en la portada.
 
-   SOLO EN LA HOLDING. En una empresa esto se vacia: las ocho plantas no son asunto suyo, y ahi la
-   ficha "La torre" si tiene sentido, porque es como se vuelve a elegir casa.
+   SOLO EN LA HOLDING. En una empresa esto se vacia: las ocho plantas no son asunto suyo. Hasta el
+   23-12-2026 aqui ponia que alli la ficha "La torre" si tenia sentido, "porque es como se vuelve
+   a elegir casa". YA NO: Eric la quito de todas partes (*"esa eliminala"*) y volver a elegir casa
+   lo hace el boton "Volver al inicio" de la cabecera. No se vuelve a poner la ficha.
 
    POR QUE SE RECUERDA CON QUE CASA SE PINTO: la torre dibuja la ciudad en un lienzo, y `menu()`
    corre cada vez que se vuelve de una pantalla. Repintarla en cada vuelta seria volver a dibujar
@@ -589,12 +640,16 @@ function torreEnLaPortada(yo) {
    `className` entero y no `classList`: es la forma en que se escribe en todo este archivo. */
 function apretaElOrbe(si) {
   var donde = $('inicioJarvis');
-  /* Y el padre, que es quien reparte las dos columnas: el hijo no puede decidir cuantas hay.
+  /* Y el padre, que es quien reparte el sitio: el hijo no puede decidir cuanto hay.
      Las dos marcas dicen lo mismo y se ponen juntas, para que no pueda quedar una sin la otra. */
   var arriba = $('inicioArriba');
   if (arriba) arriba.className = si ? 'conCiudad' : '';
   if (!donde) return;
   donde.className = si ? 'conTorre' : '';
+  /* Y CON CIUDAD, EL HUECO DEL ORBE GRANDE NO OCUPA (23-12-2026). El orbe se ha ido al rincon
+     -lo hace `menu()`-, y si este div se quedara puesto dejaria arriba un canvas muerto y el
+     cajon de escribir empujando la ciudad hacia abajo, que es justo lo que Eric no quiere ver. */
+  donde.hidden = !!si;
 }
 
 /* La planta 0 es EYGHT World, la holding; de la 1 a la 8, las empresas. Se mira la planta y no la
@@ -646,8 +701,19 @@ function pintaLasFichas(yo) {
        las ocho empresas, y `torreEnLaPortada` la mira antes de pintar nada. Quitarsela a Eric
        dejaria EYGHT World vacio. */
     if (nombreP === 'torre') continue;
-    /* En la holding, solo lo que es de la holding. En una empresa, todo lo que te deje tu rol. */
+    /* En la holding, solo lo que es de la holding. */
     if (holding && PUERTAS_DE_LA_HOLDING.indexOf(nombreP) < 0) continue;
+    /* Y LO DE LA HOLDING, SOLO EN LA HOLDING (23-12-2026). Esto faltaba, y era la mitad que no
+       estaba escrita: `PUERTAS_DE_LA_HOLDING` quitaba lo de las empresas estando en EYGHT, pero
+       no quitaba lo de EYGHT estando en una empresa, asi que "Accesos" y "Los agentes" salian
+       dentro de KTORCE, de Futurey y de Lanette.
+       NO ES SOLO CONTAR CUADROS. Lo dice el comentario de esa lista, tres pantallas mas arriba:
+       Accesos reparte la entrada A LAS OCHO, y dentro de una empresa significa que quien
+       administre esa empresa tiene la llave de las otras siete. Los agentes son del sistema
+       entero. Eric ya lo habia dicho el 20-12-2026: *"Dejalas en eyght"*.
+       Esto es lo que deja el menu de KTORCE en OCHO cuadros, que es lo que pidio. */
+    if (!holding && PUERTAS_DE_LA_HOLDING.indexOf(nombreP) >= 0 &&
+        (deEstaPlanta.deja || []).indexOf(nombreP) < 0) continue;
     /* Y LO QUE NO ES DE ESTA EMPRESA, FUERA (23-12-2026). Va DESPUES de lo de la holding porque
        `MENU_POR_PLANTA` habla de las plantas 1 a 8; en EYGHT no hay fila y no quita nada. */
     if (deEstaPlanta.quita && deEstaPlanta.quita.indexOf(nombreP) >= 0) continue;
@@ -763,14 +829,8 @@ function menu() {
      pantalla lo fija el HTML de `monta()` -ahi estan `inicioJarvis`, `inicioTorre` y `puertas`, en
      ese orden-, no el orden en que se llenan. Cada una llena su hueco, y pueden ir como quieran. */
   if (YO) torreEnLaPortada(YO);
-  /* El rincon se apaga ANTES de volver a montar el orbe arriba: si se apagara despues, el orbe ya
-     se habria mudado y daria igual, pero el hueco del rincon parpadearia un momento. */
-  orbeChico(false);
-  /* EL ORBE VUELVE A CASA. Vive en un canvas, y solo puede estar en uno: si se ha abierto la
-     pantalla #jarvis, el orbe se mudo alli y el canvas de la portada se quedo muerto. Al volver
-     se vuelve a montar, y la conversacion no se pierde porque CHARLA es de la aplicacion, no de
-     la pantalla. Solo si ya se ha entrado: antes de entrar no hay a quien hablarle. */
-  if (YO) llenaJarvis($('inicioJarvis'));
+
+  colocaElOrbe();
 }
 
 function abrePantalla(nombre) {
@@ -827,9 +887,16 @@ function abrePantalla(nombre) {
 function orbeChico(si) {
   var caja = $('orbeFlotante');
   if (!caja) return;
-  if (!si || !ORBE) { caja.hidden = true; return; }
+  if (!si) { caja.hidden = true; return; }
   var lienzo = $('orbeChico');
   if (!lienzo) { caja.hidden = true; return; }
+  /* SE MONTA AQUI SI TODAVIA NO EXISTE (23-12-2026). Hasta hoy el orbe nacia siempre en
+     `llenaJarvis`, porque el rincon solo se usaba estando ya dentro de una pantalla. Desde que la
+     portada de EYGHT manda el orbe al rincon, esta puede ser la PRIMERA vez que se pinta: sin
+     esto, `!ORBE` escondia la caja y la portada se quedaba sin orbe ninguno.
+     Si `orbe.js` no ha cargado no se finge nada: se esconde, igual que antes. */
+  if (!ORBE && typeof montaOrbe === 'function') ORBE = montaOrbe(lienzo);
+  if (!ORBE) { caja.hidden = true; return; }
   caja.hidden = false;
   ORBE.mudate(lienzo);
   /* Tocarlo lleva a la charla, que es donde se le habla y donde se lee lo que contesta. Se va por
@@ -1128,8 +1195,11 @@ function pintaCitas(cuerpo, r) {
 /* `donde` (20-12-2026): la torre tambien se pinta DENTRO de la portada de EYGHT, no solo como
    pantalla aparte. Eric: *"si entro en eyght world, ahi dentro tienen que estar las 8 empresas y el
    circulo, es dentro de eyght donde tienen que verse"*. Y es lo coherente: EYGHT World ES la torre,
-   asi que una ficha "La torre" dentro de EYGHT era una puerta al sitio donde ya estas. Sin `donde`
-   se comporta igual que siempre, que es como la abren las empresas para volver a elegir casa. */
+   asi que una ficha "La torre" dentro de EYGHT era una puerta al sitio donde ya estas.
+   DESDE EL 23-12-2026 NO HAY FICHA EN NINGUNA CASA: Eric la quito tambien de las empresas, y se
+   vuelve al inicio con el boton de la cabecera. Esta funcion sigue valiendo para los dos sitios
+   -con `donde`, la portada de EYGHT; sin `donde`, la pantalla #torre entera, a la que hoy solo se
+   llega por el hash-, y por eso no se simplifica. */
 /* `dondeCiudad` es opcional y solo lo usa la portada de EYGHT: alli el circulo va arriba, al lado
    del orbe, y aqui abajo quedan los rotulos y las fichas. Sin ese segundo sitio -la pantalla La
    torre entera- todo va seguido en `cuerpo`, como siempre. */
@@ -1385,6 +1455,22 @@ function rotuloDeLaTorre(texto) {
  * La clave se compara en minusculas porque la hoja la escribe una persona. */
 var LOGOS_DE_CASA = { eyght: 'logo-eyght.png', ktorce: 'logo-ktorce.png' };
 
+/* LOS LOGOS QUE NO SE LEEN SOBRE EL FONDO OSCURO (23-12-2026).
+ *
+ * Eric: *"ahora con el logo nuevo, y el fondo negro (oscuro), no se aprecia el logo"*. Y tenia
+ * razon: el 8 de EYGHT es un globo terraqueo en verde y azul OSCUROS, asi que sobre el negro de la
+ * ficha casi desaparece. La K de KTORCE es dorada y se lee sola; por eso esto es una lista y no
+ * algo que valga para todos.
+ *
+ * LO QUE SE LE PONE DETRAS NO ES UN CUADRO. Le enseñe cuatro opciones y eligio: *"la d pero sin
+ * tanto color, solo un difuminado que permita apreciar los colores del 8"*. Un cuadro claro
+ * detras -la opcion D- se leia perfecto pero tapaba el dibujo con una pastilla blanca; lo que hay
+ * ahora es un halo que se desvanece, que despega el 8 del fondo y deja ver sus verdes y su azul.
+ * El tamaño y la intensidad, en `puerta.css` (`.fichaLogoHalo`).
+ *
+ * SI MAÑANA OTRA EMPRESA PONE UN LOGO OSCURO, se añade aqui su clave y ya esta. */
+var LOGOS_QUE_PIDEN_LUZ = { eyght: true };
+
 /* Y SU DIRECCION, CONTADA DESDE EL PROPIO SCRIPT, no desde la pagina. Un `../logo-eyght.png`
    acierta desde `/eyght/` y desde `/ktorce/`, pero `jarvis_voz.html` esta en la raiz y desde
    ahi ese `../` se sale del proyecto. El script siempre esta en `/puerta/puerta.js`, asi que
@@ -1425,6 +1511,9 @@ function fichaDeEmpresa(e, numero, claveAhora) {
   if (suLogo) {
     var hueco = document.createElement('span');
     hueco.className = 'fichaIcono fichaLogo';
+    /* Y SI ES UN LOGO DE LOS OSCUROS, el halo detras. Se mira la clave de la empresa y no el
+       numero de planta: lo que pide luz es el dibujo, no el sitio que ocupa en la torre. */
+    if (LOGOS_QUE_PIDEN_LUZ[String(e.clave || '').toLowerCase()]) hueco.className += ' fichaLogoHalo';
     var img = document.createElement('img');
     img.alt = '';
     /* SI LA IMAGEN NO LLEGA, el icono de siempre. Una ficha sin nada donde va el dibujo parece

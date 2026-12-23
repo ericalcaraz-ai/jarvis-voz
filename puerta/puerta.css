@@ -313,31 +313,23 @@ input:focus,select:focus{outline:none;border-color:var(--aviso)}
      quedan en 560, queda un escalon por el lado derecho que se ve descuidado. El hermano (`~`) es
      justo lo que hace falta aqui: `inicioTorre` no esta dentro de `inicioArriba`, va detras, y asi
      se entera de que hay ciudad sin tener que marcarlo tambien desde el codigo. */
-  #inicioArriba.conCiudad { grid-template-columns: 1.05fr 1fr; align-items: center; }
-  /* Puestos al lado, el orbe tiene su columna entera: aqui NO se encoge. Se queda a su tamaño,
-     que es lo que Eric pedia; encogerlo era el apaño de cuando iban uno encima del otro. */
-  #inicioArriba.conCiudad .elOrbe { width: min(26vw, 230px); }
+  /* UNA SOLA COLUMNA, Y LA CIUDAD ENTERA (23-12-2026). Aqui habia dos columnas -el orbe a la
+     izquierda y el circulo a la derecha-, y era el apaño de la tarde del 20-12 para que cupieran
+     los dos de una vez. Solo cabian en una ventana ancha; en el movil seguian uno encima del otro
+     y Eric tenia que bajar: *"sigo sin ver el orbe y la ciudad en el mismo plano"*. Ahora el orbe
+     se va al rincon y este sitio es de la ciudad, con los 880 px de ancho que ya tenia para que
+     los nombres de las ocho se lean. */
+  #inicioArriba.conCiudad { grid-template-columns: 1fr; }
   #inicioArriba.conCiudad #inicioCiudad { margin: 0; }
   #inicioArriba.conCiudad .ciudad { margin: 0; }
 }
 
-/* DONDE NO CABEN DOS COLUMNAS (un movil de pie) siguen uno encima del otro, y ahi el orbe SI se
-   encoge: en 375 px no hay sitio para ponerlos al lado sin que el circulo quede del tamaño de un
-   sello. Las cuentas, medidas en la pagina: con el orbe a 150 px lo de arriba ocupa 468 px y
-   quedan 344 para la ciudad, que es justo lo que mide el circulo a ese ancho. Se encoge lo justo:
-   mas pequeño dejaria de invitar a tocarlo, que es para lo que esta.
-   SOLO EN LA PORTADA DE EYGHT: en una empresa el orbe es lo unico que hay arriba y se queda
-   grande, y esto solo entra cuando `#inicioJarvis` lleva la clase `conTorre`. */
-@media (max-width: 719.98px) {
-  #inicioJarvis.conTorre .elOrbe { width: min(40vw, 150px); }
-  #inicioJarvis.conTorre .sitioOrbe { padding-block: 4px 8px; }
-  #inicioJarvis.conTorre .rotuloOrbe { margin-top: 6px; font-size: .74rem; }
-  #inicioJarvis.conTorre .hablarle { padding: 10px; }
-  /* Dos lineas de alto: lo justo para escribir una pregunta y verla entera. Sigue estirandose a
-     mano, que para eso el cajon lleva `resize: vertical`. */
-  #inicioJarvis.conTorre .dime { min-height: 2.6em; }
-  #inicioJarvis.conTorre .boton { padding: 9px 14px; }
-}
+/* AQUI HABIA UN BLOQUE QUE ENCOGIA EL ORBE EN EL MOVIL (`#inicioJarvis.conTorre ...`), para que
+   el orbe grande y la ciudad cupieran uno encima del otro en 375 px. Se quito el 23-12-2026: con
+   ciudad, el orbe ya no esta arriba -se muda al rincon- y esas reglas no entraban nunca. Se borra
+   en vez de dejarlas: un CSS que dice lo que ya no pasa es el que hace perder media hora al
+   siguiente que venga a tocar esto. La clase `conTorre` sigue puesta por si hace falta colgar
+   algo de ella, pero hoy no la usa nadie para el tamaño. */
 
 /* UNA SOLA COLUMNA, y ya solo la usa la holding. Las ocho plantas la llevaron una tarde entera
    (ver abajo) y la perdieron la misma noche. Se suma a `.rejilla` y lo unico que cambia es el
@@ -408,6 +400,28 @@ input:focus,select:focus{outline:none;border-color:var(--aviso)}
   border-radius: 0;
 }
 .fichaEmpresa .fichaLogo img { width: auto; max-width: 100%; height: 100%; }
+
+/* EL HALO DETRAS DE UN LOGO OSCURO (23-12-2026). Quien lo lleva lo decide `LOGOS_QUE_PIDEN_LUZ`
+   en `puerta.js`; hoy solo EYGHT, porque su 8 es un globo en verde y azul oscuros y sobre el
+   negro de la ficha casi no se veia.
+   NO ES UN CUADRO, y esa fue la correccion de Eric: *"la d pero sin tanto color, solo un
+   difuminado que permita apreciar los colores del 8"*. Un fondo claro solido se leia de maravilla
+   pero convertia el logo en una pastilla blanca. Este se desvanece antes de llegar al borde
+   (`rgba(...,0)` al 74%), asi que no se ve donde acaba: se ve el 8, despegado del fondo.
+   46 px y no 34 como los demas: el halo tiene que sobrar por los lados del dibujo, o no difumina
+   nada. El 8 sigue midiendo lo mismo, que es lo que llena el hueco menos el padding. */
+.fichaEmpresa .fichaLogo.fichaLogoHalo {
+  width: 46px;
+  height: 46px;
+  padding: 4px;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%,
+                rgba(231, 239, 226, .55) 0%,
+                rgba(231, 239, 226, .22) 52%,
+                rgba(231, 239, 226, 0) 74%);
+}
+.fichaEmpresa .fichaLogo.fichaLogoHalo img { height: 100%; width: auto; max-width: 100%; }
 
 /* EL ORBE EN EL RINCON (20-12-2026). Eric: "el orbe tiene que salir siempre en todas las
    pantallas". Es el MISMO orbe, mudado aqui mientras hay una pantalla abierta.
