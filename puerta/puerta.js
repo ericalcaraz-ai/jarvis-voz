@@ -1453,34 +1453,38 @@ function rotuloDeLaTorre(texto) {
  * para enseñarlos seria dejar las fichas sin cara por un tramite.
  *
  * La clave se compara en minusculas porque la hoja la escribe una persona. */
-/* EYGHT LLEVA LA BOLA DEL MUNDO, NO EL 8 (23-12-2026). El 8 es la marca, pero en un cuadro de
- * 46 px sobre fondo oscuro es un dibujo de trazo fino en verde y azul oscuros: se perdia. Eric,
- * despues de probar tres arreglos del fondo: *"el tema es que se tiene que ver... en todo caso me
- * gustaria mas la bola del mundo"*. La bola es un disco macizo de color, asi que se ve sin tener
- * que forzar nada detras, y el recuadro queda difuminado igual que el de Futurey o Lanette.
- * Sale del generador de siempre -`node Automatización/hacer_icono.js eyght fondo=no
- * salida=...web/logo-eyght.svg`-, asi que es el MISMO orbe de la pagina, no un dibujo parecido.
- * El 8 sigue en el repositorio (`logo-eyght.png`) por si se quiere volver. */
-var LOGOS_DE_CASA = { eyght: 'logo-eyght.svg', ktorce: 'logo-ktorce.png' };
+/* EL 8 CON LAS DOS BOLAS DENTRO (23-12-2026). Eric mando el dibujo sin decir nada, y no hacia
+ * falta: era la respuesta a toda la discusion de ese dia. El 8 viejo era un trazo fino en verde y
+ * azul oscuros y se perdia sobre el fondo; este es el MISMO 8, pero de madera clara y con las dos
+ * bolas del mundo encajadas en los huecos. La madera tiene masa, asi que se lee sobre oscuro sin
+ * recuadro, sin halo y sin nada detras: suelto, como la K de KTORCE. Tres intentos de tapar el
+ * fondo y un cambio de dibujo para acabar donde habia que acabar, que es cambiando el dibujo.
+ * El original (1086x1448, 1,6 MB) esta en `web/logos/`; el de la ficha sale de el con
+ *   node Automatizacion/retoca_imagen.js escala web/logos/eyght_8_con_bolas_2026-12-23.png
+ *        web/logo-eyght-8.png ancho=120 ajusta=1
+ * y pesa 43 KB. `ajusta=1` le quita el aire de alrededor, que aqui era casi un tercio del alto. */
+var LOGOS_DE_CASA = { eyght: 'logo-eyght-8.png', ktorce: 'logo-ktorce.png' };
 
-/* LOS LOGOS QUE VAN DENTRO DEL RECUADRO (23-12-2026).
+/* LOS LOGOS DE PIE, QUE NECESITAN MAS ALTO (23-12-2026).
  *
- * Un logo normal va SUELTO en la ficha: es la marca y manda ella, asi esta KTORCE. Pero el de
- * EYGHT es una bola, un disco, y suelto sobre el fondo oscuro se quedaba flotando sin forma. En
- * el recuadro -el mismo cuadradito difuminado que llevan Futurey, Lanette y las demas- se apoya
- * y se lee.
+ * Todos los logos van SUELTOS en la ficha: son la marca y manda ella. Pero no todos tienen la
+ * misma forma. La K de KTORCE es ancha y a 34 px de alto ya pesa lo suyo; el 8 de EYGHT es de
+ * pie, mide 120 de ancho por 198 de alto, asi que al mismo alto ocupa casi la mitad y se queda
+ * canijo al lado de la K. Con 44 px los dos pesan igual en la fila. Se vio poniendolos uno al
+ * lado del otro, que es la unica forma de verlo.
  *
- * TRES INTENTOS DE OTRA COSA, Y LOS TRES LOS TUVO QUE CORREGIR ERIC. El problema era el 8:
+ * CUATRO INTENTOS HICIERON FALTA, Y NINGUNO ERA ESTO. El 8 viejo era un trazo fino en verde y
+ * azul oscuros y se perdia sobre el fondo, asi que fui tapando el fondo cada vez mas:
  *   1) un cuadro claro solido detras -*"sin tanto color"*-;
  *   2) un halo redondo difuminado -*"en redondo no, como las otras empresas"*-;
  *   3) el recuadro de las demas pero cargado al 58% -*"a 8wall le has puesto un verde fuertisimo
- *      el recuadrito, no lo has difuminado, como hacen los otros"*-.
- * Las tres eran lo mismo: tapar el fondo cada vez mas para que se viera un dibujo que no se ve.
- * La salida estaba en su propia frase: *"en todo caso me gustaria mas la bola del mundo"*. Con la
- * bola, el recuadro vuelve al difuminado normal y no hay nada que forzar.
+ *      el recuadrito, no lo has difuminado, como hacen los otros"*-;
+ *   4) cambiar el 8 por la bola del mundo, que al menos tiene masa.
+ * Lo que fallaba no era el fondo: era el dibujo. Eric mando el 8 de madera con las dos bolas
+ * dentro y se acabo el problema, sin recuadro y sin nada detras.
  *
- * SI MAÑANA OTRA EMPRESA TRAE UN LOGO QUE PIDA RECUADRO, se añade aqui su clave y ya esta. */
-var LOGOS_QUE_PIDEN_RECUADRO = { eyght: true };
+ * SI MAÑANA OTRA EMPRESA TRAE UN LOGO DE PIE, se añade aqui su clave y ya esta. */
+var LOGOS_DE_PIE = { eyght: true };
 
 /* UN COLOR POR PLANTA (23-12-2026). Eric: *"cada una de un color como antes"*. Hasta ahora todas
  * las fichas de empresa caian al mismo verde, asi que la torre entera era de un color y no habia
@@ -1546,13 +1550,11 @@ function fichaDeEmpresa(e, numero, claveAhora) {
   var suLogo = e.logo || LOGOS_DE_CASA[String(e.clave || '').toLowerCase()];
   if (suLogo) {
     var hueco = document.createElement('span');
-    /* CON RECUADRO O SUELTO. `fichaLogo` es lo que QUITA el recuadro, asi que el que lo necesita
-       simplemente no la lleva y se queda con el `fichaIcono` de todas las demas, difuminado y
-       todo. Se mira la clave de la empresa y no el numero de planta: lo que pide recuadro es el
-       dibujo, no el sitio que ocupa en la torre. */
-    hueco.className = LOGOS_QUE_PIDEN_RECUADRO[String(e.clave || '').toLowerCase()]
-      ? 'fichaIcono fichaLogoEnCuadro'
-      : 'fichaIcono fichaLogo';
+    /* `fichaLogo` es lo que quita el recuadro y deja el logo suelto; `fichaLogoDePie` solo le
+       sube el alto. Se mira la clave de la empresa y no el numero de planta: la forma es del
+       dibujo, no del sitio que ocupa en la torre. */
+    hueco.className = 'fichaIcono fichaLogo';
+    if (LOGOS_DE_PIE[String(e.clave || '').toLowerCase()]) hueco.className += ' fichaLogoDePie';
     var img = document.createElement('img');
     img.alt = '';
     /* SI LA IMAGEN NO LLEGA, el icono de siempre. Una ficha sin nada donde va el dibujo parece

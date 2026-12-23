@@ -401,23 +401,13 @@ input:focus,select:focus{outline:none;border-color:var(--aviso)}
 }
 .fichaEmpresa .fichaLogo img { width: auto; max-width: 100%; height: 100%; }
 
-/* UN LOGO DENTRO DEL RECUADRO (23-12-2026). Quien lo lleva lo decide `LOGOS_QUE_PIDEN_RECUADRO`
-   en `puerta.js`; hoy solo EYGHT, porque su logo es una bola y suelta sobre el fondo oscuro se
-   queda flotando sin forma.
-
-   AQUI NO HAY COLOR NI FONDO: el recuadro entero, con su difuminado al 20% y su borde, lo pone
-   `.fichaIcono`, que es la misma regla de Futurey, Lanette y las ocho. Eric lo pidio asi tras
-   verme cargar el fondo tres veces: *"todos tienen el recuadrito, pero en un difuminado de color,
-   y a 8wall le has puesto un verde fuertisimo"*. Si algun dia se cambia el difuminado de las
-   fichas, este cambia con ellas, que es justo lo que se quiere.
-   Lo UNICO que se toca es el tamaño: 46 px en vez de 34, porque dentro no va un icono de linea de
-   19 px sino un dibujo que llena el hueco, y a 34 el recuadro se le quedaba pegado al borde. */
-.fichaEmpresa .fichaLogoEnCuadro {
-  width: 46px;
-  height: 46px;
-  padding: 5px;
-}
-.fichaEmpresa .fichaLogoEnCuadro img { height: 100%; width: auto; max-width: 100%; }
+/* UN LOGO DE PIE (23-12-2026). Quien lo lleva lo decide `LOGOS_DE_PIE` en `puerta.js`; hoy solo
+   EYGHT, cuyo 8 mide 120 de ancho por 198 de alto. `.fichaLogo` deja 34 px de alto, que a la K
+   ancha de KTORCE le sobran y a un dibujo de pie le faltan: a 34 ocupa la mitad y se queda canijo
+   al lado. Esto solo le sube el alto; el ancho sigue suelto y la imagen no se deforma. Aqui no
+   hay color ni fondo porque el logo va suelto, sin recuadro: el 8 es de madera clara y se lee
+   sobre el fondo oscuro sin nada detras. */
+.fichaEmpresa .fichaLogo.fichaLogoDePie { height: 44px; }
 
 /* EL ORBE EN EL RINCON (20-12-2026). Eric: "el orbe tiene que salir siempre en todas las
    pantallas". Es el MISMO orbe, mudado aqui mientras hay una pantalla abierta.
