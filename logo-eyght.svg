@@ -2,7 +2,13 @@
   <!-- EL LOGO DE EYGHT WORLD: la bola del mundo con las letras.
        Generado por Automatización/hacer_icono.js con los continentes de Natural Earth y el trazo
        del símbolo de EYGHT, los mismos datos que usa la página. NO SE EDITA A MANO: se vuelve a
-       generar con  node Automatización/hacer_icono.js eyght. -->
+       generar con
+         node Automatización/hacer_icono.js eyght fondo=no salida=web/logo-eyght.svg
+       ESA ORDEN ES LA DE VERDAD, no una de ejemplo (23-12-2026): aquí ponía siempre
+       "hacer_icono.js eyght", y desde que web/logo-eyght.svg sale con fondo=no y una salida=,
+       esa orden corta generaba OTRO archivo -con cuadro y en otra carpeta- y dejaba éste sin
+       tocar. Quien la copiara se encontraría la ficha de EYGHT igual que estaba. Lo levantó el
+       supervisor. -->
   <defs>
     <clipPath id="disco"><circle cx="256" cy="256" r="190.5"/></clipPath>
     <radialGradient id="mar" cx="35%" cy="32%">

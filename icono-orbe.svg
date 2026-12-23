@@ -2,20 +2,26 @@
   <!-- EL ICONO DE JARVIS: la misma bola, con los aros del panel.
        Generado por Automatización/hacer_icono.js con los continentes de Natural Earth y el trazo
        del símbolo de EYGHT, los mismos datos que usa la página. NO SE EDITA A MANO: se vuelve a
-       generar. -->
+       generar con
+         node Automatización/hacer_icono.js
+       ESA ORDEN ES LA DE VERDAD, no una de ejemplo (23-12-2026): aquí ponía siempre
+       "hacer_icono.js eyght", y desde que web/logo-eyght.svg sale con fondo=no y una salida=,
+       esa orden corta generaba OTRO archivo -con cuadro y en otra carpeta- y dejaba éste sin
+       tocar. Quien la copiara se encontraría la ficha de EYGHT igual que estaba. Lo levantó el
+       supervisor. -->
   <defs>
     <clipPath id="disco"><circle cx="256" cy="256" r="94.2"/></clipPath>
     <radialGradient id="mar" cx="35%" cy="32%">
       <stop offset="0%" stop-color="#E8EDE0" stop-opacity="0.26"/>
       <stop offset="100%" stop-color="#E8EDE0" stop-opacity="0.07"/>
     </radialGradient>
-    <radialGradient id="halo" cx="50%" cy="50%">
+    <radialGradient id="neon" cx="50%" cy="50%">
       <stop offset="40%" stop-color="#8FA862" stop-opacity="0.16"/>
       <stop offset="100%" stop-color="#8FA862" stop-opacity="0"/>
     </radialGradient>
   </defs>
   <rect width="512" height="512" rx="112" fill="#070A06"/>
-  <circle cx="256" cy="256" r="266.2" fill="url(#halo)"/>
+  <circle cx="256" cy="256" r="266.2" fill="url(#neon)"/>
   <circle cx="256" cy="256" r="204.8" fill="none" stroke="#8FA862" stroke-width="7" opacity="0.9"/>
   <circle cx="256" cy="256" r="197.0" fill="none" stroke="#8FA862" stroke-width="3" opacity="0.4"/>
   <path d="M 443.4 256.0 A 187.4 187.4 0 0 1 346.3 420.2" fill="none" stroke="#8FA862" stroke-width="12" opacity="0.75"/>
