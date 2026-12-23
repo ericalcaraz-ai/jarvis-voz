@@ -234,6 +234,14 @@ function monta() {
             '<p class="cabeceraHola" id="hola"></p>' +
             '<p class="cabeceraCasa" id="casa"></p>' +
           '</div>' +
+          /* VOLVER AL INICIO (23-12-2026). Al quitar la ficha de La torre, desde una empresa NO
+             QUEDABA NINGUNA FORMA de volver a EYGHT World: el boton "Volver" de las pantallas
+             lleva al menu de la casa en la que estas, no al inicio, y la cabecera no se podia
+             pulsar. Sin esto, entrar en Lanette dejaba encerrado hasta recargar la pagina.
+             SOLO SALE EN UNA EMPRESA: en EYGHT ya estas en el inicio.
+             Y SE VE, que es la leccion del 18-12-2026 con el boton de volver: cara de boton, no
+             texto gris. Si el que lo usa no lo ve, no existe. */
+          '<button class="aCasa" id="aCasa" type="button" hidden>Volver al inicio</button>' +
         '</div>' +
         /* EL ORBE Y LA CIUDAD, UNO AL LADO DEL OTRO (20-12-2026, por la tarde). Eric: *"el orbe
            no lo has puesto a un lado, lo has hecho pequeño, yo quiero que se vea todo en la
@@ -595,6 +603,15 @@ function esLaHolding(e) {
   return Number((e || {}).planta) === 0;
 }
 
+/* La casa de todas, de entre las tuyas, o null si no la tienes. La usa el boton "Volver al
+   inicio": un empleado de Lanette no tiene EYGHT en su lista y entonces el boton no sale, que es
+   lo correcto -no tiene inicio al que volver, su casa es la suya-. */
+function laHolding() {
+  var todas = (YO && YO.empresas) || [];
+  for (var i = 0; i < todas.length; i++) if (esLaHolding(todas[i])) return todas[i];
+  return null;
+}
+
 /* Las fichas de la casa en la que estas. Esto estaba DENTRO de `pinta()` hasta el 20-12-2026, y
    por eso al entrar en una empresa desde la torre el menu seguia enseñando las mismas: `pinta()`
    solo corre al entrar en la aplicacion, no al cambiar de casa. Ahora `menu()` tambien lo llama,
@@ -604,6 +621,13 @@ function pintaLasFichas(yo) {
   var puertas = yo.puertas || [];
   var holding = esLaHolding(ESTOY_EN || yo.empresa || {});
   var deEstaPlanta = MENU_POR_PLANTA[Number((ESTOY_EN || yo.empresa || {}).planta)] || {};
+
+  /* EL BOTON DE VOLVER AL INICIO, QUE AHORA ES LA UNICA SALIDA (23-12-2026). Va aqui y no en
+     `entraEnLaEmpresa` porque esto corre SIEMPRE que se pinta el menu -tambien al entrar en la
+     aplicacion y al volver de una pantalla-, y asi no hay un camino por el que la cabecera quede
+     con el boton puesto estando ya en EYGHT. En la holding se esconde: ya estas en el inicio. */
+  var aCasa = $('aCasa');
+  if (aCasa) aCasa.hidden = holding || !laHolding();
   for (var i = 0; i < puertas.length; i++) {
     var nombreP = puertas[i];
     var p = PUERTAS[nombreP];
@@ -611,9 +635,17 @@ function pintaLasFichas(yo) {
     /* JARVIS NO VA EN LA REJILLA: ya esta arriba, abierto y esperando. Ponerlo tambien aqui seria
        una puerta al sitio donde ya estas. */
     if (nombreP === 'jarvis') continue;
-    /* NI LA TORRE EN LA HOLDING, por lo mismo: estando en EYGHT la torre ya esta arriba, entera.
-       En una empresa si sale, y ahi hace falta: es como se vuelve a elegir casa. */
-    if (holding && nombreP === 'torre') continue;
+    /* LA TORRE NO ES UNA FICHA EN NINGUN SITIO (23-12-2026). Eric: *"porque pones la torre? esa
+       eliminala, la torre es que la que se ve en la pagina principal, con volver al inicio ya
+       vale"*.
+       En EYGHT nunca lo fue -la torre ES la portada, y una ficha seria una puerta al sitio donde
+       ya estas-; en una empresa si salia, como forma de volver a elegir casa. Eso lo hace ahora el
+       boton "Volver al inicio" de la cabecera, que dice lo que hace. Una ficha del tamaño de
+       "Facturas" para volver atras pesaba mas de lo que vale.
+       SE QUITA AQUI Y NO EN EL SERVIDOR: la puerta 'torre' sigue siendo lo que da permiso para ver
+       las ocho empresas, y `torreEnLaPortada` la mira antes de pintar nada. Quitarsela a Eric
+       dejaria EYGHT World vacio. */
+    if (nombreP === 'torre') continue;
     /* En la holding, solo lo que es de la holding. En una empresa, todo lo que te deje tu rol. */
     if (holding && PUERTAS_DE_LA_HOLDING.indexOf(nombreP) < 0) continue;
     /* Y LO QUE NO ES DE ESTA EMPRESA, FUERA (23-12-2026). Va DESPUES de lo de la holding porque
@@ -3868,6 +3900,13 @@ function arranca() {
   $('salir').onclick = salir;
   $('salir2').onclick = salir;
   $('volver').onclick = function () { location.hash = ''; };
+  /* VOLVER AL INICIO: a EYGHT World, que es donde esta la torre con las ocho. Se entra en la
+     holding igual que en cualquier otra casa, con `entraEnLaEmpresa`, para no tener dos caminos
+     distintos que dejen la cabecera y el sello diciendo cosas diferentes. */
+  $('aCasa').onclick = function () {
+    var casa = laHolding();
+    if (casa) entraEnLaEmpresa(casa);
+  };
   window.addEventListener('hashchange', alHash);
 
   if (!window.CONFIG || !CONFIG.ID_CLIENTE) {
