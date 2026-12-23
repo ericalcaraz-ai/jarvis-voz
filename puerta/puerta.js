@@ -1453,23 +1453,34 @@ function rotuloDeLaTorre(texto) {
  * para enseñarlos seria dejar las fichas sin cara por un tramite.
  *
  * La clave se compara en minusculas porque la hoja la escribe una persona. */
-var LOGOS_DE_CASA = { eyght: 'logo-eyght.png', ktorce: 'logo-ktorce.png' };
+/* EYGHT LLEVA LA BOLA DEL MUNDO, NO EL 8 (23-12-2026). El 8 es la marca, pero en un cuadro de
+ * 46 px sobre fondo oscuro es un dibujo de trazo fino en verde y azul oscuros: se perdia. Eric,
+ * despues de probar tres arreglos del fondo: *"el tema es que se tiene que ver... en todo caso me
+ * gustaria mas la bola del mundo"*. La bola es un disco macizo de color, asi que se ve sin tener
+ * que forzar nada detras, y el recuadro queda difuminado igual que el de Futurey o Lanette.
+ * Sale del generador de siempre -`node Automatización/hacer_icono.js eyght fondo=no
+ * salida=...web/logo-eyght.svg`-, asi que es el MISMO orbe de la pagina, no un dibujo parecido.
+ * El 8 sigue en el repositorio (`logo-eyght.png`) por si se quiere volver. */
+var LOGOS_DE_CASA = { eyght: 'logo-eyght.svg', ktorce: 'logo-ktorce.png' };
 
-/* LOS LOGOS QUE NO SE LEEN SOBRE EL FONDO OSCURO (23-12-2026).
+/* LOS LOGOS QUE VAN DENTRO DEL RECUADRO (23-12-2026).
  *
- * Eric: *"ahora con el logo nuevo, y el fondo negro (oscuro), no se aprecia el logo"*. Y tenia
- * razon: el 8 de EYGHT es un globo terraqueo en verde y azul OSCUROS, asi que sobre el negro de la
- * ficha casi desaparece. La K de KTORCE es dorada y se lee sola; por eso esto es una lista y no
- * algo que valga para todos.
+ * Un logo normal va SUELTO en la ficha: es la marca y manda ella, asi esta KTORCE. Pero el de
+ * EYGHT es una bola, un disco, y suelto sobre el fondo oscuro se quedaba flotando sin forma. En
+ * el recuadro -el mismo cuadradito difuminado que llevan Futurey, Lanette y las demas- se apoya
+ * y se lee.
  *
- * LO QUE SE LE PONE DETRAS NO ES UN CUADRO. Le enseñe cuatro opciones y eligio: *"la d pero sin
- * tanto color, solo un difuminado que permita apreciar los colores del 8"*. Un cuadro claro
- * detras -la opcion D- se leia perfecto pero tapaba el dibujo con una pastilla blanca; lo que hay
- * ahora es un halo que se desvanece, que despega el 8 del fondo y deja ver sus verdes y su azul.
- * El tamaño y la intensidad, en `puerta.css` (`.fichaLogoHalo`).
+ * TRES INTENTOS DE OTRA COSA, Y LOS TRES LOS TUVO QUE CORREGIR ERIC. El problema era el 8:
+ *   1) un cuadro claro solido detras -*"sin tanto color"*-;
+ *   2) un halo redondo difuminado -*"en redondo no, como las otras empresas"*-;
+ *   3) el recuadro de las demas pero cargado al 58% -*"a 8wall le has puesto un verde fuertisimo
+ *      el recuadrito, no lo has difuminado, como hacen los otros"*-.
+ * Las tres eran lo mismo: tapar el fondo cada vez mas para que se viera un dibujo que no se ve.
+ * La salida estaba en su propia frase: *"en todo caso me gustaria mas la bola del mundo"*. Con la
+ * bola, el recuadro vuelve al difuminado normal y no hay nada que forzar.
  *
- * SI MAÑANA OTRA EMPRESA PONE UN LOGO OSCURO, se añade aqui su clave y ya esta. */
-var LOGOS_QUE_PIDEN_LUZ = { eyght: true };
+ * SI MAÑANA OTRA EMPRESA TRAE UN LOGO QUE PIDA RECUADRO, se añade aqui su clave y ya esta. */
+var LOGOS_QUE_PIDEN_RECUADRO = { eyght: true };
 
 /* UN COLOR POR PLANTA (23-12-2026). Eric: *"cada una de un color como antes"*. Hasta ahora todas
  * las fichas de empresa caian al mismo verde, asi que la torre entera era de un color y no habia
@@ -1527,11 +1538,6 @@ function fichaDeEmpresa(e, numero, claveAhora) {
 
   var aqui = String(e.clave).toLowerCase() === String(claveAhora).toLowerCase();
   f.style.setProperty('--tono', e.color || colorDeLaPlanta(numero));
-  /* Y UN SEGUNDO TONO, SOLO PARA EL RECUADRO DEL LOGO, que SIEMPRE sale de la paleta aunque la
-     hoja traiga color. Si no, bastaria con que alguien escribiera un color oscuro en la columna
-     `color` de EYGHT para que el recuadro se oscureciera y el 8 volviera a no verse, que es
-     justo el fallo que este recuadro existe para arreglar. */
-  f.style.setProperty('--tonoLogo', colorDeLaPlanta(numero));
   if (aqui) f.className += ' fichaAqui';
   f.onclick = function () { entraEnLaEmpresa(e); };
 
@@ -1540,10 +1546,13 @@ function fichaDeEmpresa(e, numero, claveAhora) {
   var suLogo = e.logo || LOGOS_DE_CASA[String(e.clave || '').toLowerCase()];
   if (suLogo) {
     var hueco = document.createElement('span');
-    hueco.className = 'fichaIcono fichaLogo';
-    /* Y SI ES UN LOGO DE LOS OSCUROS, el halo detras. Se mira la clave de la empresa y no el
-       numero de planta: lo que pide luz es el dibujo, no el sitio que ocupa en la torre. */
-    if (LOGOS_QUE_PIDEN_LUZ[String(e.clave || '').toLowerCase()]) hueco.className += ' fichaLogoHalo';
+    /* CON RECUADRO O SUELTO. `fichaLogo` es lo que QUITA el recuadro, asi que el que lo necesita
+       simplemente no la lleva y se queda con el `fichaIcono` de todas las demas, difuminado y
+       todo. Se mira la clave de la empresa y no el numero de planta: lo que pide recuadro es el
+       dibujo, no el sitio que ocupa en la torre. */
+    hueco.className = LOGOS_QUE_PIDEN_RECUADRO[String(e.clave || '').toLowerCase()]
+      ? 'fichaIcono fichaLogoEnCuadro'
+      : 'fichaIcono fichaLogo';
     var img = document.createElement('img');
     img.alt = '';
     /* SI LA IMAGEN NO LLEGA, el icono de siempre. Una ficha sin nada donde va el dibujo parece
