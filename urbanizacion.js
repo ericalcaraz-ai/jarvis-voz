@@ -1920,7 +1920,31 @@
     /* LA BOLA: 5 m de radio sobre 1,65 de pedestal, o sea 11,65 m de cima, y el eje asoma hasta
      * 12,6. Medido con la proyección: la casa del fondo (p8, a 270 grados) ocupa en pantalla de
      * 236 a 279 y el tope para rozarla está en 15,2 m de altura, así que sigue sin tapar nada. */
-    globoEyght(C2.x, C2.y, 1.65, 5.4);
+    if (ochoEncendido()) ochoEyght(C2.x, C2.y, 1.65, 5.4);
+    else globoEyght(C2.x, C2.y, 1.65, 5.4);
+  }
+
+  /* EL 8 DEL MUNDO EN LA PLAZA · PRUEBA DEL 23-12-2026, APAGADA.
+   * Eric mando el dibujo nuevo y pidio "en la ciudad quiero ver como quedaria". Esto es lo que
+   * se le enseño, y se queda apagado hasta que el diga. Se enciende sin recargar la pagina,
+   * desde su consola: `URBANIZACION_OCHO = true`. Se mira en cada dibujo a proposito, para
+   * poder encenderlo y apagarlo delante de Eric y comparar.
+   * NO es lo mismo que la bola: la bola se DIBUJA en 3D (mar, continentes, reticula, sombra) y
+   * gira; esto es una fotografia plana de frente. A cambio es el logo de verdad, no una version
+   * dibujada del logo. Si algun dia se queda, hay que decidir que pasa al girar la camara. */
+  function ochoEncendido() {
+    return typeof URBANIZACION_OCHO !== 'undefined' && !!URBANIZACION_OCHO;
+  }
+  var OCHO = new Image(), ochoOk = false;
+  OCHO.onload = function () { ochoOk = true; };
+  OCHO.src = new URL('logo-eyght-8-mundo.png',
+                     (document.currentScript && document.currentScript.src) || location.href).href;
+
+  function ochoEyght(cx, cy, zApoyo, R) {
+    if (!ochoOk) return globoEyght(cx, cy, zApoyo, R);   // mientras carga, la bola de siempre
+    var zc = zApoyo + R, e = escala(cy), c2 = P(cx, cy, zc);
+    var al = 2 * R * e, an = al * (OCHO.width / OCHO.height);
+    g.drawImage(OCHO, c2.x - an / 2, c2.y - al / 2, an, al);
   }
 
   /* Los árboles van en [ángulo, radio]: así se colocan solos en los huecos entre casas. */
