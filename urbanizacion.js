@@ -1935,12 +1935,23 @@
   function ochoEncendido() {
     return typeof URBANIZACION_OCHO !== 'undefined' && !!URBANIZACION_OCHO;
   }
-  var OCHO = new Image(), ochoOk = false;
-  OCHO.onload = function () { ochoOk = true; };
-  OCHO.src = new URL('logo-eyght-8-mundo.png',
-                     (document.currentScript && document.currentScript.src) || location.href).href;
+  /* LA IMAGEN NO SE PIDE HASTA QUE SE ENCIENDE (lo levantó el supervisor, y tenía razón). Puesta
+   * arriba del todo, el navegador se bajaba los 218 KB al abrir la ciudad aunque la prueba
+   * estuviera apagada, que es siempre: una imagen empieza a cargar en cuanto se le pone el `src`,
+   * no cuando se dibuja. La dirección se calcula desde la del propio script y no desde la de la
+   * página, porque la ciudad sale en sitios a distinta profundidad (`/jarvis_voz.html` y
+   * `/eyght/`) y una ruta relativa a la página fallaría en uno de los dos. */
+  var RAIZ_DEL_SCRIPT = (document.currentScript && document.currentScript.src) || location.href;
+  var OCHO = null, ochoOk = false;
+  function pideElOcho() {
+    if (OCHO) return;
+    OCHO = new Image();
+    OCHO.onload = function () { ochoOk = true; };
+    OCHO.src = new URL('logo-eyght-8-mundo.png', RAIZ_DEL_SCRIPT).href;
+  }
 
   function ochoEyght(cx, cy, zApoyo, R) {
+    pideElOcho();
     if (!ochoOk) return globoEyght(cx, cy, zApoyo, R);   // mientras carga, la bola de siempre
     var zc = zApoyo + R, e = escala(cy), c2 = P(cx, cy, zc);
     var al = 2 * R * e, an = al * (OCHO.width / OCHO.height);
