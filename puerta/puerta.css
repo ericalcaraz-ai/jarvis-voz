@@ -401,25 +401,30 @@ input:focus,select:focus{outline:none;border-color:var(--aviso)}
 }
 .fichaEmpresa .fichaLogo img { width: auto; max-width: 100%; height: 100%; }
 
-/* EL HALO DETRAS DE UN LOGO OSCURO (23-12-2026). Quien lo lleva lo decide `LOGOS_QUE_PIDEN_LUZ`
-   en `puerta.js`; hoy solo EYGHT, porque su 8 es un globo en verde y azul oscuros y sobre el
-   negro de la ficha casi no se veia.
-   NO ES UN CUADRO, y esa fue la correccion de Eric: *"la d pero sin tanto color, solo un
-   difuminado que permita apreciar los colores del 8"*. Un fondo claro solido se leia de maravilla
-   pero convertia el logo en una pastilla blanca. Este se desvanece antes de llegar al borde
-   (`rgba(...,0)` al 74%), asi que no se ve donde acaba: se ve el 8, despegado del fondo.
-   46 px y no 34 como los demas: el halo tiene que sobrar por los lados del dibujo, o no difumina
-   nada. El 8 sigue midiendo lo mismo, que es lo que llena el hueco menos el padding. */
+/* EL RECUADRO DETRAS DE UN LOGO OSCURO (23-12-2026). Quien lo lleva lo decide
+   `LOGOS_QUE_PIDEN_LUZ` en `puerta.js`; hoy solo EYGHT, porque su 8 es un globo en verde y azul
+   oscuros y sobre el negro de la ficha casi no se veia.
+
+   TRES VUELTAS HICIERON FALTA, y las dos primeras las corrigio Eric:
+   1) un cuadro claro solido -se leia perfecto y convertia el logo en una pastilla blanca-;
+   2) un halo redondo difuminado -*"pero en redondo no, como las otras empresas, con ese recuadro
+      que queda limpio, y cada una de un color como antes"*-.
+   3) Esto: el MISMO recuadro que llevan Futurey, Lanette y las demas -`.fichaIcono`, esquinas de
+      11 px-, con el color de SU empresa (`--tono`), no uno blanco igual para todas. El color sale
+      de la columna `color` de la hoja de empresas; la que no lo tenga cae al verde de siempre.
+
+   LO UNICO QUE CAMBIA RESPECTO A `.fichaIcono` es cuanto color lleva el fondo: las otras fichas
+   guardan dentro un dibujo de LINEA, que se ve sobre cualquier cosa, y esta guarda una foto
+   oscura. Al 58% el recuadro es claro de verdad y el 8 destaca encima.
+   46 px y no 34: el recuadro tiene que sobrar por los lados del dibujo o no se ve que hay
+   recuadro. El 8 mide lo que queda quitando el padding. */
 .fichaEmpresa .fichaLogo.fichaLogoHalo {
   width: 46px;
   height: 46px;
-  padding: 4px;
-  border: 0;
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 50%,
-                rgba(231, 239, 226, .55) 0%,
-                rgba(231, 239, 226, .22) 52%,
-                rgba(231, 239, 226, 0) 74%);
+  padding: 5px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--tonoLogo, var(--tono)) 58%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tonoLogo, var(--tono)) 34%, transparent);
 }
 .fichaEmpresa .fichaLogo.fichaLogoHalo img { height: 100%; width: auto; max-width: 100%; }
 

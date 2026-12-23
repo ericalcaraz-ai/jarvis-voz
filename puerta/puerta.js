@@ -1471,6 +1471,31 @@ var LOGOS_DE_CASA = { eyght: 'logo-eyght.png', ktorce: 'logo-ktorce.png' };
  * SI MAÑANA OTRA EMPRESA PONE UN LOGO OSCURO, se añade aqui su clave y ya esta. */
 var LOGOS_QUE_PIDEN_LUZ = { eyght: true };
 
+/* UN COLOR POR PLANTA (23-12-2026). Eric: *"cada una de un color como antes"*. Hasta ahora todas
+ * las fichas de empresa caian al mismo verde, asi que la torre entera era de un color y no habia
+ * forma de distinguirlas de un vistazo. Las fichas de las PANTALLAS si lo hacen desde el 11-12
+ * -cada puerta con el suyo- y esto es lo mismo para las casas.
+ *
+ * SON LOS OCHO COLORES QUE YA USA LA CASA, los de `:root` en `puerta.css` (--cAgenda, --cObras,
+ * --cFacturas...), no ocho inventados: la paleta ya estaba elegida y pasa contraste sobre el
+ * fondo oscuro. Uno por planta, de la 0 a la 8.
+ *
+ * NO PISA EL COLOR DE LA HOJA: si la columna `color` de la empresa trae algo, manda ella, que es
+ * como ha sido siempre. Esto es solo lo que se usa cuando no hay nada escrito, que es hoy. */
+var COLOR_POR_PLANTA = ['#8FD98A',   // 0 · EYGHT World, la holding
+                        '#E8BE72',   // 1 · KTORCE
+                        '#7FC6F5',   // 2 · Futurey
+                        '#C7A3F0',   // 3 · Lanette
+                        '#F09A8C',   // 4
+                        '#54C9A8',   // 5
+                        '#F2C4DC',   // 6
+                        '#E0C98F',   // 7
+                        '#8FBF7F'];  // 8
+
+function colorDeLaPlanta(numero) {
+  return COLOR_POR_PLANTA[Number(numero) || 0] || '#8FD98A';
+}
+
 /* Y SU DIRECCION, CONTADA DESDE EL PROPIO SCRIPT, no desde la pagina. Un `../logo-eyght.png`
    acierta desde `/eyght/` y desde `/ktorce/`, pero `jarvis_voz.html` esta en la raiz y desde
    ahi ese `../` se sale del proyecto. El script siempre esta en `/puerta/puerta.js`, asi que
@@ -1501,7 +1526,12 @@ function fichaDeEmpresa(e, numero, claveAhora) {
   }
 
   var aqui = String(e.clave).toLowerCase() === String(claveAhora).toLowerCase();
-  f.style.setProperty('--tono', e.color || '#8FD98A');
+  f.style.setProperty('--tono', e.color || colorDeLaPlanta(numero));
+  /* Y UN SEGUNDO TONO, SOLO PARA EL RECUADRO DEL LOGO, que SIEMPRE sale de la paleta aunque la
+     hoja traiga color. Si no, bastaria con que alguien escribiera un color oscuro en la columna
+     `color` de EYGHT para que el recuadro se oscureciera y el 8 volviera a no verse, que es
+     justo el fallo que este recuadro existe para arreglar. */
+  f.style.setProperty('--tonoLogo', colorDeLaPlanta(numero));
   if (aqui) f.className += ' fichaAqui';
   f.onclick = function () { entraEnLaEmpresa(e); };
 
