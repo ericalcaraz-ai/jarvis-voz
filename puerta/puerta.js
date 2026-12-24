@@ -1459,10 +1459,18 @@ function rotuloDeLaTorre(texto) {
  * bolas del mundo encajadas en los huecos. La madera tiene masa, asi que se lee sobre oscuro sin
  * recuadro, sin halo y sin nada detras: suelto, como la K de KTORCE. Tres intentos de tapar el
  * fondo y un cambio de dibujo para acabar donde habia que acabar, que es cambiando el dibujo.
- * El original (1086x1448, 1,6 MB) esta en `web/logos/`; el de la ficha sale de el con
- *   node Automatizacion/retoca_imagen.js escala web/logos/eyght_8_con_bolas_2026-12-23.png
+ * El original (1086x1448, 1,6 MB) esta en `web/logos/`.
+ *
+ * Y EL 24-12-2026 ERIC LO CAMBIO POR EL DEL ICONO. Mando una foto de la app con este 8 rodeado:
+ * *"es que pongas el logo nuevo de 8, no el antiguo"*. El "nuevo" es el del mundo con la galaxia
+ * dentro, el mismo que lleva el icono del movil. El 23-12 se midio que sobre el verde oscuro de
+ * la ficha ese se empastaba y el de madera se leia, y por eso se habia dejado este; Eric lo ha
+ * visto puesto y quiere el otro igual, asi que manda el. El de madera se queda en `web/logos/`
+ * por si vuelve. Hoy el de la ficha sale de:
+ *   node Automatizacion/retoca_imagen.js escala
+ *        web/logos/eyght_8_mundo_galaxia_2026-12-23_sin_fondo.png
  *        web/logo-eyght-8.png ancho=120 ajusta=1
- * y pesa 43 KB. `ajusta=1` le quita el aire de alrededor, que aqui era casi un tercio del alto. */
+ * y pesa 59 KB (120x206). `ajusta=1` le quita el aire de alrededor. */
 var LOGOS_DE_CASA = { eyght: 'logo-eyght-8.png', ktorce: 'logo-ktorce.png' };
 
 /* LOS LOGOS DE PIE, QUE NECESITAN MAS ALTO (23-12-2026).

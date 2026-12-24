@@ -405,21 +405,29 @@ input:focus,select:focus{outline:none;border-color:var(--aviso)}
    EYGHT, cuyo 8 mide 120 de ancho por 198 de alto. `.fichaLogo` deja 34 px de alto, que a la K
    ancha de KTORCE le sobran y a un dibujo de pie le faltan: a 34 ocupa la mitad y se queda canijo
    al lado. Esto solo le sube el alto; el ancho sigue suelto y la imagen no se deforma. Aqui no
-   hay color ni fondo porque el logo va suelto, sin recuadro: el 8 es de madera clara y se lee
-   sobre el fondo oscuro sin nada detras. */
+   hay color ni fondo porque el logo va suelto, sin recuadro. Desde el 24-12-2026 el dibujo es el
+   8 del mundo con la galaxia, el mismo del icono del movil, porque lo pidio Eric; el de madera
+   clara, que se leia mejor sobre oscuro, se queda guardado por si vuelve. El alto no cambia:
+   el nuevo mide 120x206 y el de madera 120x198, casi lo mismo. */
 .fichaEmpresa .fichaLogo.fichaLogoDePie { height: 44px; }
 
 /* EL ORBE EN EL RINCON (20-12-2026). Eric: "el orbe tiene que salir siempre en todas las
    pantallas". Es el MISMO orbe, mudado aqui mientras hay una pantalla abierta.
    `fixed` y no `sticky`: tiene que quedarse quieto aunque la pantalla sea larga y se baje hasta
    el final, que es justo cuando uno quiere preguntar algo.
-   SE APARTA DEL BORDE CON env(safe-area-*) porque en un movil con barra de gestos el rincon de
-   abajo a la derecha es donde el sistema pone su propia franja: sin esto, el dedo le daria a la
-   barra del telefono y no al orbe. */
+   SE APARTA DEL BORDE CON env(safe-area-*) porque el rincon pegado al canto es donde el sistema
+   pone sus propias franjas: sin esto, el dedo le daria a la barra del telefono y no al orbe.
+
+   ARRIBA Y NO ABAJO (24-12-2026). Hasta hoy iba al rincon de ABAJO a la derecha, y ahi el orbe
+   caia justo encima de la ficha de la segunda empresa: se mezclaba con su logo y su rotulo y no
+   habia quien lo distinguiera. Eric mando una foto de la app con el orbe rodeado y una flecha
+   subiendo hasta la esquina de arriba: *"el orbe va arriba no abajo, o de alguna manera que no
+   lo tapen las letras de la pantalla, ahi no se ve"*. Arriba a la derecha el hueco esta libre:
+   el saludo y el nombre de la casa van a la izquierda y no llegan hasta ese canto. */
 #orbeFlotante {
   position: fixed;
   right: calc(16px + env(safe-area-inset-right, 0px));
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  top: calc(16px + env(safe-area-inset-top, 0px));
   z-index: 20;
 }
 .elOrbeChico {
