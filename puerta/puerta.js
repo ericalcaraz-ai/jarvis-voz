@@ -757,7 +757,16 @@ function pintaLasFichas(yo) {
          (faltan === 1 ? '1 pantalla' : faltan + ' pantallas') + '</p>' +
          '<div class="rejilla">' + hFaltan + '</div>';
   }
-  $('rotuloResto').hidden = !hechas;
+  /* "Y LO DEMÁS DE LA CASA", SÓLO EN LA HOLDING (25-12-2026). Ese rotulo nacio para separar las
+     ocho empresas de lo que va debajo -Accesos y Los agentes-, y en la portada de EYGHT dice la
+     verdad. Dentro de una empresa no: arriba no hay mas que el orbe, asi que encabezaba LO UNICO
+     que hay (Obras, Facturas, Pedidos...) y encima "la casa" suena a la holding. Se lo enseñe a
+     Eric en el repaso del 25-12 y dijo ***"Quítalo"***.
+     Se esconde, no se borra el nodo: el HTML de `monta()` lo deja puesto y `pintaLasFichas` corre
+     cada vez que se cambia de casa, asi que tiene que poder volver a salir al entrar en EYGHT.
+     El otro rotulo, el de "Todavía no está hecho", NO se toca: ese separa dos rejillas de verdad
+     y hace falta en todas partes. */
+  $('rotuloResto').hidden = !hechas || !holding;
   $('puertas').innerHTML = h || '<p class="bajo">Todavia no tienes nada aqui dentro.</p>';
 
   var fuera = $('puertas').querySelectorAll('button[data-donde]');
