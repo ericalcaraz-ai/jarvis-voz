@@ -408,8 +408,26 @@ input:focus,select:focus{outline:none;border-color:var(--aviso)}
    hay color ni fondo porque el logo va suelto, sin recuadro. Desde el 24-12-2026 el dibujo es el
    8 del mundo con la galaxia, el mismo del icono del movil, porque lo pidio Eric; el de madera
    clara, que se leia mejor sobre oscuro, se queda guardado por si vuelve. El alto no cambia:
-   el nuevo mide 120x206 y el de madera 120x198, casi lo mismo. */
-.fichaEmpresa .fichaLogo.fichaLogoDePie { height: 44px; }
+   el nuevo mide 120x206 y el de madera 120x198, casi lo mismo.
+
+   Y EL 25-12-2026 PASA A LLEVAR EL CUADRO VERDE CLARO, con dos cambios y una razon cada uno.
+   EL ALTO, de 44 a 60: a 44 el ocho se queda en unos 26 px de ancho y no se reconoce. Eric miro
+   una captura de esta misma ficha y pregunto ***"Y el 8 que yo te envie??"*** -- lo tenia delante
+   y no lo veia, que es la prueba de que 44 era poco.
+   EL FONDO `#E4EDDC`, el mismo del icono del movil, porque lo pregunto en la misma linea:
+   ***"Y el logo de verde claro??"***. **Esto deshace a proposito el "suelto, sin recuadro" del
+   23-12**, y conviene saber por que no es una contradiccion: aquella decision se tomo con el ocho
+   de MADERA CLARA, que sobre el verde oscuro de la ficha se leia solo. Los dos ochos que han
+   venido despues son dibujos oscuros, y medido contra el fondo de la ficha dan 1,64 (galaxia) y
+   2,16 (azul) de contraste: poco. El cuadro claro resuelve eso y ademas hace que la ficha y el
+   icono del movil sean la misma cosa. Si Eric lo quiere otra vez suelto, se quitan las tres
+   lineas del cuadro y se deja el alto. */
+.fichaEmpresa .fichaLogo.fichaLogoDePie {
+  height: 60px;
+  background: #E4EDDC;
+  border-radius: 14px;
+  padding: 5px 10px;
+}
 
 /* EL ORBE EN EL RINCON (20-12-2026). Eric: "el orbe tiene que salir siempre en todas las
    pantallas". Es el MISMO orbe, mudado aqui mientras hay una pantalla abierta.
