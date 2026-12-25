@@ -1395,8 +1395,26 @@ function sinCiudad(lienzo, porque) {
   caja.appendChild(p);
 }
 
+/* LA CIUDAD SIEMPRE EMPIEZA POR FUERA (25-12-2026).
+   Eric mando una foto de la app: la cabecera decia *"EYGHT World"* y el dibujo de arriba era la
+   PLANTA DE DENTRO de KTORCE -- Recepcion, Contabilidad, Archivo, Taller, Almacen--. Su pregunta:
+   ***"Dice que estoy en eyght, y eso deberia ser ktorce no?"***. Tenia razon: en la portada de la
+   holding lo que toca ver es el circulo con las ocho casas, nunca el interior de una.
+   POR QUE PASABA. `urbanizacion.js` guarda su vista en una variable suya (`VISTA`) que vive
+   mientras viva la pagina, y **`construir()` no la reinicia**. Ahi dentro se entra de dos maneras
+   que no pasan por nuestro codigo: tocando dos veces la casa de KTORCE -- la unica que tiene
+   interior-- y, sobre todo, POR VOZ: si en la charla suena "almacen", "taller", "despacho" o
+   cualquier estancia, el dibujo entra en KTORCE el solo para enseñarla. Hecho eso, la vista se
+   queda dentro para siempre, y al volver a la portada se pinta el interior debajo del rotulo de
+   la holding. Reproducido en la maqueta antes de tocar nada: entrar, irse a otra pantalla, volver,
+   y la vista seguia en 'dentro'.
+   SE ARREGLA AQUI Y NO EN `urbanizacion.js`, que se regenera desde `jarvis_presencia.html` y
+   perderia el parche (es la misma leccion del boton de Volver, 25-12). `salir()` es suyo y ya
+   esta publicado; solo hay que acordarse de llamarlo. La animacion de salida dura 380 ms y la
+   resuelve el reloj, que arranca tres lineas mas abajo. */
 function montaLaCiudad(lienzo, porPlanta) {
   try {
+    if (CIUDAD.vista && CIUDAD.salir && CIUDAD.vista() !== 'conjunto') CIUDAD.salir();
     lasEmpresasDeEric(porPlanta);
     CIUDAD.construir();
     tocarUnaCasa(lienzo, porPlanta);
