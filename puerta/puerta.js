@@ -1226,13 +1226,15 @@ function llenaTorre(donde, dondeCiudad) {
 
   /* EL CIRCULO, ARRIBA DEL TODO (17-12-2026). Va antes que las fichas porque es el mapa: se ve
      de un vistazo donde esta cada una. Si no cargara, debajo estan las fichas de siempre.
-     La frase va PEGADA al circulo, no al principio del cuerpo: explica el dibujo, asi que
-     cuando el dibujo se muda arriba se muda con el. */
+
+     Y YA NO LLEVA FRASE DEBAJO (25-12-2026). Hasta hoy, pegada al circulo, iba un parrafo que
+     decia *"Toca una empresa para entrar en ella. Lo que veas en el menu sera suyo"*. Se puso el
+     17-12 para explicar el dibujo, y se pego al circulo para que se mudara con el. Eric mando una
+     foto de la app con esa frase tachada a mano y el 25-12 dijo ***"Quitala"***. Tiene razon: el
+     circulo con las ocho empresas ya se entiende solo, y una linea que explica lo evidente roba
+     sitio arriba, que es justo donde menos hay en un movil. Si algun dia hiciera falta volver a
+     explicarlo, se pone aqui otra vez, no al principio del cuerpo: la explicacion es del dibujo. */
   var sitioCiudad = dondeCiudad || cuerpo;
-  var intro = document.createElement('p');
-  intro.className = 'bajo';
-  intro.textContent = 'Toca una empresa para entrar en ella. Lo que veas en el menú será suyo.';
-  sitioCiudad.appendChild(intro);
   pintaLaCiudad(sitioCiudad, porPlanta);
 
   /* LA HOLDING PRIMERO, sola y con su rotulo: es la casa de todas, no una de las ocho. */
