@@ -273,7 +273,27 @@ function monta() {
       /* Una pantalla de dentro. Vive aqui al lado del menu y se enseña una o la otra: asi abrir
          una pantalla no recarga la pagina ni vuelve a pedir el login. */
       '<div id="pantalla" hidden>' +
-        '<button class="volver" id="volver" type="button">Volver</button>' +
+        /* SE LLAMA `volverPantalla` Y NO `volver`, Y ESO ARREGLA UN FALLO GORDO (25-12-2026).
+           Con el nombre corto, este boton DESAPARECIA de todas las pantallas de dentro y no habia
+           forma de volver al menu mas que con el boton atras del movil. El culpable:
+           `urbanizacion.js`, el dibujo de la ciudad, que viene de su pagina suelta
+           `jarvis_presencia.html` y alli tiene SU PROPIO boton con el id `volver` ("Volver
+           fuera"). Al cargarse dentro de la aplicacion para pintar el circulo, su `marcoVista()`
+           hace `$('volver').hidden = !dentro`, y como en la aplicacion nunca esta "dentro" de una
+           casa, lo escondia. Pillaba este porque es el unico `volver` del documento.
+           Y no dio ni un error en la consola: urbanizacion.js resuelve los ids con
+           `document.getElementById(id) || NADIE`, un objeto que se traga todo. Ese guardarrail
+           evita que la ciudad reviente en paginas donde su marco no existe -y esta bien-, pero
+           justo aqui tapo el problema en vez de enseñarlo: los demas ids suyos (`tituloCasa`,
+           `donde`, `pista`, `ficha`, `casaPie`) no existen en la aplicacion y caen en NADIE sin
+           hacer daño; `volver` SI existia.
+           Se arregla aqui y no en urbanizacion.js a proposito: ese archivo sale de la pagina de
+           la ciudad y el dia que se vuelva a generar se llevaria por delante el parche. Con el
+           nombre cambiado, su `$('volver')` cae en NADIE como todos los demas.
+           Es el mismo boton del 18-12-2026, cuando Eric dijo *"no hay boton para volver atras,
+           pasa lo mismo en todas, obras, facturas, etc"*. Aquella vez estaba y no se veia por el
+           color; esta vez estaba y no se veia porque alguien lo escondia. */
+        '<button class="volver" id="volverPantalla" type="button">Volver</button>' +
         '<h2 id="pantallaQue"></h2>' +
         '<p class="bajo" id="pantallaDe"></p>' +
         '<div id="pantallaCuerpo"></div>' +
@@ -4039,7 +4059,7 @@ function arranca() {
   cogeLaInvitacion();
   $('salir').onclick = salir;
   $('salir2').onclick = salir;
-  $('volver').onclick = function () { location.hash = ''; };
+  $('volverPantalla').onclick = function () { location.hash = ''; };
   /* VOLVER AL INICIO: a EYGHT World, que es donde esta la torre con las ocho. Se entra en la
      holding igual que en cualquier otra casa, con `entraEnLaEmpresa`, para no tener dos caminos
      distintos que dejen la cabecera y el sello diciendo cosas diferentes. */
