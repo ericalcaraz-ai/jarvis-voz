@@ -557,6 +557,19 @@ input:focus,select:focus{outline:none;border-color:var(--aviso)}
   border:1px solid var(--linea);background:#0b1a24;cursor:pointer}
 .ciudad .bajo{margin:10px 0 0}
 
+/* SALIR DE LA CASA (26-12-2026). Desde hoy un toque en una casa con interior entra dentro, y de
+   dentro hay que poder salir. Va PEGADO al dibujo, no suelto debajo: el dibujo ocupa toda la
+   pantalla de ancho en el movil y un boton al pie se queda fuera de vista. `position:relative`
+   en la caja para que el boton se cuelgue de ella.
+   NO SE PARECE AL "Volver al inicio" de la cabecera a proposito: aquel saca de la empresa y este
+   solo sale al circulo. Dos botones que hacen cosas distintas no deben parecer el mismo. */
+.ciudad{position:relative}
+.salirDeLaCasa{position:absolute;top:10px;left:10px;z-index:2;
+  background:rgba(10,20,14,.82);color:#E7EFE4;border:1px solid rgba(231,239,228,.35);
+  border-radius:999px;padding:7px 13px;font-size:13px;font-weight:600;cursor:pointer;
+  backdrop-filter:blur(3px)}
+.salirDeLaCasa:hover{background:rgba(10,20,14,.95)}
+
 /* ------------------------------------------------------- las fichas del resto de la casa */
 .rotuloResto{color:var(--gris);font-size:12px;letter-spacing:.8px;text-transform:uppercase;
   margin:24px 0 11px}

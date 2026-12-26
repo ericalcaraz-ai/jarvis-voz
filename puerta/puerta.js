@@ -1335,6 +1335,7 @@ var ciudadViva = false;          /* si su reloj esta andando ahora mismo */
 var LIENZO_DE_LA_CIUDAD = null;  /* el mismo lienzo en todas las visitas */
 var ciudadEscucha = false;       /* para no enganchar el toque dos veces al mismo lienzo */
 var PLANTAS_AHORA = {};          /* las empresas de la ultima vez que se pinto la torre */
+var BOTON_SALIR_CASA = null;     /* el mismo boton en todas las visitas, como el lienzo */
 
 function pintaLaCiudad(cuerpo, porPlanta) {
   var caja = document.createElement('div');
@@ -1356,9 +1357,42 @@ function pintaLaCiudad(cuerpo, porPlanta) {
       'El circulo de EYGHT World: las ocho casas alrededor de la plaza');
   }
   caja.appendChild(LIENZO_DE_LA_CIUDAD);
+
+  /* EL BOTON DE SALIR DE LA CASA (26-12-2026). Desde hoy un toque en una casa con interior entra
+     DENTRO, y de dentro hay que poder salir. El dibujo trae su propio boton con el id `volver`,
+     pero ese es de su pagina suelta y aqui no existe: `urbanizacion.js` resuelve los ids con
+     `getElementById(id) || NADIE`, asi que su `marcoVista()` lo busca, no lo encuentra y sigue.
+     Por eso el boton lo pone la aplicacion, con su propio id, y llama a `CIUDAD.salir()`.
+     Nace escondido y lo enseña `miraSiEstamosDentro()`, que es quien sabe en que vista esta. */
+  if (!BOTON_SALIR_CASA) {
+    BOTON_SALIR_CASA = document.createElement('button');
+    BOTON_SALIR_CASA.type = 'button';
+    BOTON_SALIR_CASA.id = 'salirDeLaCasa';
+    BOTON_SALIR_CASA.className = 'salirDeLaCasa';
+    BOTON_SALIR_CASA.textContent = '← Salir de la casa';
+    BOTON_SALIR_CASA.hidden = true;
+    BOTON_SALIR_CASA.addEventListener('click', function () {
+      if (CIUDAD && CIUDAD.salir) CIUDAD.salir();
+      /* Se esconde a mano, sin esperar: la salida tarda 380 ms en terminar y hasta entonces
+         `vista()` sigue diciendo 'dentro'. Luego se repasa, por si la salida no llegó a arrancar
+         (el dibujo la ignora si hay otra transición en marcha). */
+      BOTON_SALIR_CASA.hidden = true;
+      setTimeout(miraSiEstamosDentro, 500);
+    });
+  }
+  caja.appendChild(BOTON_SALIR_CASA);
   cuerpo.appendChild(caja);
 
   arrancaLaCiudad(LIENZO_DE_LA_CIUDAD, porPlanta);
+}
+
+/* ENSEÑAR O ESCONDER EL BOTON DE SALIR, segun donde este el dibujo (26-12-2026).
+   Se llama despues de tocar y, mientras dura la transicion de entrada o salida -que son medio
+   segundo de camara- un par de veces mas, porque `CIUDAD.vista()` no cambia hasta que termina. */
+function miraSiEstamosDentro() {
+  if (!BOTON_SALIR_CASA) return;
+  var dentro = !!(CIUDAD && CIUDAD.vista && CIUDAD.vista() === 'dentro');
+  BOTON_SALIR_CASA.hidden = !dentro;
 }
 
 function arrancaLaCiudad(lienzo, porPlanta) {
@@ -1419,6 +1453,8 @@ function montaLaCiudad(lienzo, porPlanta) {
     CIUDAD.construir();
     tocarUnaCasa(lienzo, porPlanta);
     relojDeLaCiudad();
+    /* Se vuelve a La torre siempre por fuera, así que el botón de salir empieza escondido. */
+    miraSiEstamosDentro();
   } catch (e) {
     /* La leccion del 3-12: un catch vacio deja una cosa rota durante semanas sin que nadie se
        entere. Si el dibujo no puede, que se vea que no puede. */
@@ -1447,10 +1483,21 @@ function lasEmpresasDeEric(porPlanta) {
   }
 }
 
-/* UN TOQUE EN UNA CASA ENTRA EN ESA EMPRESA, que es lo mismo que hace su ficha de abajo.
-   El dibujo trae sus propios toques -el primero enseña la casa, el segundo entra a la planta de
-   dentro-, pero eso es del panel de Eric; aqui la pantalla cambia al primer toque y ya no da
-   tiempo a lo otro. */
+/* UN TOQUE EN UNA CASA ENTRA DENTRO DE LA CASA (26-12-2026). ANTES ENTRABA EN LA EMPRESA, y por
+   eso se cambia: Eric lo probó en el móvil y dijo *"cuando aprieto en la casa de ktorce, no sale
+   lo de dentro de la casa, me aparece el orbe en grande, no lo quiero así, quiero que en la
+   página principal se vea el orbe"*. Lo que pasaba: el toque llamaba a `entraEnLaEmpresa`, la
+   pantalla cambiaba a la portada de la empresa, allí ya no hay ciudad y el orbe se pone grande.
+   Nunca se llegaba al interior.
+
+   LO QUE HACE AHORA, y el orden importa:
+     - casa CON interior (hoy sólo KTORCE, las que traen `dentro`) -> se entra DENTRO de la casa,
+       en el mismo dibujo. La pantalla no cambia, así que el orbe se queda en su rincón.
+     - casa SIN interior -> a su portada, como siempre. No hay nada dentro que enseñar.
+     - ya estando dentro -> el toque es para las estancias, y de eso se encarga el propio dibujo.
+
+   A LA PORTADA DE LA EMPRESA SE SIGUE YENDO POR SU FICHA DE ABAJO, que es la que hay desde el
+   principio y no se toca. Un sitio para entrar en la casa y otro para entrar en la empresa. */
 function tocarUnaCasa(lienzo, porPlanta) {
   /* Como el lienzo es el mismo en todas las visitas, engancharlo cada vez seria apilar oyentes:
      a la tercera, un toque entraria tres veces en la empresa. Se engancha UNA, y para que no se
@@ -1464,9 +1511,20 @@ function tocarUnaCasa(lienzo, porPlanta) {
     /* El lienzo se enseña escalado por el CSS: hay que llevar el toque a sus coordenadas. */
     var x = (ev.clientX - r.left) * (lienzo.width / r.width);
     var y = (ev.clientY - r.top) * (lienzo.height / r.height);
+    /* DENTRO NO MANDAMOS NOSOTROS: ahí el toque es de las estancias y lo atiende el dibujo. */
+    if (CIUDAD.vista && CIUDAD.vista() === 'dentro') { miraSiEstamosDentro(); return; }
     var E = null;
     try { E = CIUDAD.empresaEn(x, y); } catch (e) { return; }
     if (!E || !E.clave) return;
+    /* La casa que tiene interior se abre, y la pantalla no cambia. */
+    if (E.dentro && CIUDAD.entrar) {
+      CIUDAD.entrar(E);
+      /* `vista()` no dice 'dentro' hasta que acaba la camara (520 ms + 340 de aparecer), así que
+         se mira un par de veces en vez de fiarse de la primera. */
+      setTimeout(miraSiEstamosDentro, 600);
+      setTimeout(miraSiEstamosDentro, 1000);
+      return;
+    }
     var mia = PLANTAS_AHORA[Number(E.planta)];
     if (mia) entraEnLaEmpresa(mia);
   });
