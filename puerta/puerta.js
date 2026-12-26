@@ -143,8 +143,11 @@ var PUERTAS = {
   personal:          { que: 'Personal',                 de: 'La gente, de un vistazo', vista: 'personal', existe: true, tono: 'cGente', icono: 'gente' },
   tareas:            { que: 'Tareas',                   de: 'Lo que hay que hacer', vista: 'tareas', existe: true, tono: 'cTareas', icono: 'lista' },
   agenda:            { que: 'Agenda',                   de: 'Visitas y montajes', vista: 'agenda', existe: true, tono: 'cAgenda', icono: 'calendario' },
-  fichajes_todos:    { que: 'Fichajes de todos',        de: 'Quien ha entrado y cuando', vista: 'fichajes', existe: true, tono: 'cAgenda', icono: 'reloj' },
-  vacaciones_todas:  { que: 'Vacaciones de todos',      de: 'Aprobar lo que esperan respuesta', vista: 'vacaciones', existe: true, tono: 'cObras', icono: 'sol' },
+  /* SE LLAMABAN "Fichajes de todos" y "Vacaciones de todos" hasta el 26-12-2026. Eric, viendo el
+     menu en el movil: *"Tb quita lo de de todos de fichaje y vacaciones"*. No se confunden con las
+     suyas: las suyas se llaman "Fichar" y "Mis vacaciones", y el "Mis" ya dice de quien son. */
+  fichajes_todos:    { que: 'Fichajes',                 de: 'Quien ha entrado y cuando', vista: 'fichajes', existe: true, tono: 'cAgenda', icono: 'reloj' },
+  vacaciones_todas:  { que: 'Vacaciones',               de: 'Aprobar lo que esperan respuesta', vista: 'vacaciones', existe: true, tono: 'cObras', icono: 'sol' },
   nominas_todas:     { que: 'Nominas',                  de: 'De todas las empresas', existe: false, tono: 'cFacturas', icono: 'papel' },
   accesos:           { que: 'Accesos',                  de: 'Quien entra, a que empresa y con que papel', vista: 'accesos', existe: true, tono: 'cGente', icono: 'llave' },
   mi_ficha:          { que: 'Fichar',                   de: 'Entrada y salida de hoy', vista: 'ficha', existe: true, tono: 'cAgenda', icono: 'reloj' },
@@ -493,13 +496,16 @@ function pinta(yo) {
  * la hay -ni holding, ni permiso- y con la clave de la casa cuando si, asi que hay que llamar a
  * esto DESPUES de ella. */
 function colocaElOrbe() {
-  var hayCiudad = TORRE_EN_LA_PORTADA !== null;
-  orbeChico(hayCiudad);
-  /* EL ORBE VUELVE A CASA. Vive en un canvas, y solo puede estar en uno: si se ha abierto la
-     pantalla #jarvis, el orbe se mudo alli y el canvas de la portada se quedo muerto. Al volver se
-     vuelve a montar, y la conversacion no se pierde porque CHARLA es de la aplicacion, no de la
-     pantalla. Solo si ya se ha entrado: antes de entrar no hay a quien hablarle. */
-  if (YO && !hayCiudad) llenaJarvis($('inicioJarvis'));
+  /* SIEMPRE AL RINCON, TAMBIEN EN UNA EMPRESA (26-12-2026). Hasta hoy esto era `orbeChico(hayCiudad)`:
+     en EYGHT World, con ciudad, el orbe se iba al rincon; en KTORCE, sin ciudad, se quedaba grande
+     arriba con su cajon de escribir. Eric entro en KTORCE por su ficha y dijo: *"me sale el orbe en
+     grande con lo de escribir etc, no quiero eso, el orbe en pequeño te va hablando si tienes el
+     micro activo y se va moviendo por dentro segun lo que le dices"*. Asi que el orbe grande se va
+     de TODAS las portadas y queda uno solo, el del rincon, igual en las 16 pantallas y en las dos
+     portadas. Tocarlo abre la charla, que es donde esta el cajon de escribir para quien lo quiera.
+     El cajon de la portada ya no se llena: `llenaJarvis` aqui sobraba en cuanto el div se esconde,
+     y llenarlo igualmente seria pedirle al servidor una pantalla que nadie va a ver. */
+  orbeChico(true);
 }
 
 /* LA HOLDING NO ES UNA EMPRESA MAS, Y EL MENU TIENE QUE NOTARLO (20-12-2026).
@@ -666,10 +672,14 @@ function apretaElOrbe(si) {
   if (arriba) arriba.className = si ? 'conCiudad' : '';
   if (!donde) return;
   donde.className = si ? 'conTorre' : '';
-  /* Y CON CIUDAD, EL HUECO DEL ORBE GRANDE NO OCUPA (23-12-2026). El orbe se ha ido al rincon
-     -lo hace `menu()`-, y si este div se quedara puesto dejaria arriba un canvas muerto y el
-     cajon de escribir empujando la ciudad hacia abajo, que es justo lo que Eric no quiere ver. */
-  donde.hidden = !!si;
+  /* EL HUECO DEL ORBE GRANDE NO OCUPA NUNCA (23-12-2026, y desde el 26-12 tambien sin ciudad).
+     El orbe se ha ido al rincon -lo hace `colocaElOrbe()`-, y si este div se quedara puesto
+     dejaria arriba un canvas muerto y el cajon de escribir empujando hacia abajo lo que de verdad
+     importa: la ciudad en EYGHT World, las fichas de las pantallas en una empresa. Era `!!si`
+     -solo con ciudad- hasta que Eric vio la portada de KTORCE en el movil y pidio el orbe pequeño
+     tambien alli. El parametro sigue sirviendo para el reparto en dos columnas, que si es cosa
+     de la ciudad; esconder el cajon ya no depende de el. */
+  donde.hidden = true;
 }
 
 /* La planta 0 es EYGHT World, la holding; de la 1 a la 8, las empresas. Se mira la planta y no la
@@ -830,10 +840,10 @@ var VISTAS = {
   agentes:  { que: 'Los agentes', de: 'Quien trabaja de noche y si alguno se ha caido', llena: llenaAgentes },
   mesa:     { que: 'Tu mesa', de: 'Documentos que esperan que decidas tu', llena: llenaMesa },
   ficha:    { que: 'Fichar',  de: 'Entrada y salida de hoy', llena: llenaFicha },
-  fichajes: { que: 'Fichajes de todos', de: 'Quien ha entrado y cuando', llena: llenaFichajes },
+  fichajes: { que: 'Fichajes', de: 'Quien ha entrado y cuando', llena: llenaFichajes },
   /* Las dos vacaciones comparten pintor y cambian solo a quien le piden los datos: si fueran dos
      pantallas distintas, al mes una enseñaria los dias de otra forma que la otra. */
-  vacaciones:    { que: 'Vacaciones de todos', de: 'Pedidas y aprobadas',
+  vacaciones:    { que: 'Vacaciones', de: 'Pedidas y aprobadas',
                    llena: function (c) { llenaVacaciones('vacaciones_todas', c); } },
   mis_vacaciones:{ que: 'Mis vacaciones', de: 'Los dias que has pedido',
                    llena: function (c) { llenaVacaciones('mis_vacaciones', c); } },
@@ -1378,10 +1388,11 @@ function pintaLaCiudad(cuerpo, porPlanta) {
     BOTON_SALIR_CASA.addEventListener('click', function () {
       if (CIUDAD && CIUDAD.salir) CIUDAD.salir();
       /* Se esconde a mano, sin esperar: la salida tarda 380 ms en terminar y hasta entonces
-         `vista()` sigue diciendo 'dentro'. Luego se repasa, por si la salida no llegó a arrancar
-         (el dibujo la ignora si hay otra transición en marcha). */
+         `vista()` sigue diciendo 'dentro'. Luego se repasa hasta que el dibujo esté fuera de
+         verdad, por si la salida no llegó a arrancar (el dibujo la ignora si hay otra transición
+         en marcha) o la cámara va despacio porque el navegador pinta despacio. */
       BOTON_SALIR_CASA.hidden = true;
-      setTimeout(miraSiEstamosDentro, 500);
+      esperaLaVista('conjunto');
     });
   }
   caja.appendChild(BOTON_SALIR_CASA);
@@ -1444,9 +1455,35 @@ function traeLosAgentes() {
   });
 }
 
-/* ENSEÑAR O ESCONDER EL BOTON DE SALIR, segun donde este el dibujo (26-12-2026).
-   Se llama despues de tocar y, mientras dura la transicion de entrada o salida -que son medio
-   segundo de camara- un par de veces mas, porque `CIUDAD.vista()` no cambia hasta que termina. */
+/* ESPERAR A QUE LA CAMARA TERMINE, SIN ADIVINAR CUANTO TARDA (26-12-2026, por la noche).
+ *
+ * ESTO ESTABA MAL Y SE VIO PROBANDO. Hasta hace un rato, despues de tocar una casa se miraba la
+ * vista dos veces, a los 600 y a los 1000 ms, contando con que la camara tarda 520 + 340. Al
+ * volver a probarlo hoy el dibujo SI entraba -`vista()` decia 'dentro'- y el boton de salir se
+ * quedaba escondido para siempre: los dos plazos se habian cumplido antes de tiempo.
+ *
+ * EL PORQUE ESTA EN `urbanizacion.js` y es lo que no se vio ayer: la transicion no avanza con el
+ * reloj, avanza CUANDO SE PINTA (`pintar()` mira `Date.now()`, pero solo corre en cada fotograma).
+ * Si el navegador pinta despacio -la pestaña de fondo, el movil ahorrando bateria, el dibujo
+ * compartiendo el hilo con otra cosa- los 520 ms de camara son 520 ms DE DIBUJO, no de reloj, y
+ * pueden ser tres segundos de los de verdad. Un plazo fijo no puede acertar con eso.
+ *
+ * ASI QUE SE MIRA HASTA QUE PASE, en vez de adivinar: cada 120 ms, hasta cuatro segundos, y se
+ * para en cuanto la vista es la que se esperaba. Cuatro segundos es tope de seguridad, no de
+ * paciencia: si en cuatro segundos la camara no ha terminado, es que no va a terminar, y entonces
+ * se deja de mirar en vez de quedarse un temporizador corriendo toda la sesion. */
+function esperaLaVista(laQueToca) {
+  var intentos = 0;
+  (function otraVez() {
+    miraSiEstamosDentro();
+    var ahora = (CIUDAD && CIUDAD.vista) ? CIUDAD.vista() : null;
+    if (ahora === laQueToca) return;
+    if (++intentos > 33) return;
+    setTimeout(otraVez, 120);
+  })();
+}
+
+/* ENSEÑAR O ESCONDER EL BOTON DE SALIR, segun donde este el dibujo (26-12-2026). */
 function miraSiEstamosDentro() {
   if (!BOTON_SALIR_CASA) return;
   var dentro = !!(CIUDAD && CIUDAD.vista && CIUDAD.vista() === 'dentro');
@@ -1670,10 +1707,7 @@ function tocarUnaCasa(lienzo, porPlanta) {
     /* La casa que tiene interior se abre, y la pantalla no cambia. */
     if (E.dentro && CIUDAD.entrar) {
       CIUDAD.entrar(E);
-      /* `vista()` no dice 'dentro' hasta que acaba la camara (520 ms + 340 de aparecer), así que
-         se mira un par de veces en vez de fiarse de la primera. */
-      setTimeout(miraSiEstamosDentro, 600);
-      setTimeout(miraSiEstamosDentro, 1000);
+      esperaLaVista('dentro');
       return;
     }
     var mia = PLANTAS_AHORA[Number(E.planta)];
