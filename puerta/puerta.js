@@ -317,6 +317,10 @@ function monta() {
       '<div id="orbeFlotante" hidden>' +
         '<canvas id="orbeChico" class="elOrbeChico" width="240" height="240" ' +
                 'aria-label="Hablar con EYWA"></canvas>' +
+        /* EL ROTULO DEL RINCON (26-12-2026). Desde que el orbe pequeño escucha, hace falta: un
+           dibujo bonito que no dice si te esta oyendo no sirve de nada -lo mismo que ya estaba
+           escrito para el orbe grande-. Nace vacio y solo dice algo mientras anda en algo. */
+        '<p class="rotuloRincon" id="rotuloRincon" role="status"></p>' +
       '</div>' +
     '</div>';
   caraDe(PORTADA);
@@ -938,9 +942,65 @@ function orbeChico(si) {
   if (!ORBE) { caja.hidden = true; return; }
   caja.hidden = false;
   ORBE.mudate(lienzo);
-  /* Tocarlo lleva a la charla, que es donde se le habla y donde se lee lo que contesta. Se va por
-     el hash y no a mano: asi el boton de atras del movil devuelve a la pantalla de antes. */
-  lienzo.onclick = function () { location.hash = '#jarvis'; };
+  lienzo.onclick = tocarElOrbeDelRincon;
+}
+
+/* EL ORBE DEL RINCON ESCUCHA DONDE ESTES (26-12-2026).
+ *
+ * HASTA HOY ESTO ERA `location.hash = '#jarvis'`: tocarlo te llevaba a la charla, y era lo
+ * razonable mientras la portada tuviera su orbe grande con el cajon de escribir. Pero esta misma
+ * noche el orbe grande se fue de las portadas, y entonces hablarle pasaba a costar un cambio de
+ * pantalla: justo al reves de lo que Eric pidio. Sus palabras: *"el orbe en pequeño te va
+ * hablando si tienes el micro activo y se va moviendo por dentro según lo que le dices"*.
+ *
+ * ASI QUE AHORA ESCUCHA AQUI MISMO, sin salir de donde estas, y lee la respuesta en voz alta -por
+ * eso `true` en `preguntaleAJarvis`: se pregunto hablando-. La conversacion se apunta igual en
+ * CHARLA, asi que al entrar luego en "Hablar con EYWA" esta entera y escrita.
+ *
+ * SIN MICROFONO SE SIGUE YENDO A LA CHARLA, que es donde esta el cajon de escribir: un navegador
+ * sin reconocimiento de voz no puede quedarse sin forma de hablarle. Se va por el hash y no a
+ * mano, para que el boton de atras del movil devuelva a la pantalla de antes. */
+function tocarElOrbeDelRincon() {
+  var diQue = function (q) { var r = $('rotuloRincon'); if (r) r.textContent = q || ''; };
+  if (!VOZ && typeof montaVoz === 'function') VOZ = montaVoz();
+  if (!VOZ || !VOZ.puedeOir) { location.hash = '#jarvis'; return; }
+
+  /* Tocar mientras anda en algo es para pararlo, igual que en la charla. */
+  if (VOZ.escuchando()) { VOZ.para(); diQue(''); return; }
+  if (ORBE && ORBE.modo() === 'hablando') {
+    VOZ.callar(); ORBE.modo('listo'); diQue('');
+    return;
+  }
+  if (ORBE && ORBE.modo() === 'pensando') return;   // ya esta preguntando: dos veces, no
+
+  if (ORBE) ORBE.modo('oyendo');
+  diQue('Te escucho');
+  VOZ.escucha({
+    alOir: function () { if (ORBE) ORBE.golpe(0.25); },
+    alEntender: function (dicho) {
+      preguntaleAJarvis(dicho, true, function (que) {
+        if (que === 'pensando')   diQue('Pensando');
+        if (que === 'contestado') diQue('');
+        if (que === 'hablando')   diQue('Tocame para callarme');
+        if (que === 'listo')      diQue('');
+      });
+    },
+    alAcabar: function (dicho) {
+      if (!dicho) { if (ORBE) ORBE.modo('listo'); diQue('No te he oido'); setTimeout(function () { diQue(''); }, 2500); }
+    },
+    alFallar: function (porque) {
+      if (ORBE) ORBE.modo('listo');
+      /* SIN PERMISO NO SE INSISTE: se le lleva a la charla, donde puede escribirle. Quedarse
+         aqui diciendo "no me dejas" en un rotulo de dos lineas seria dejarle sin salida. */
+      if (porque === 'not-allowed' || porque === 'service-not-allowed') {
+        diQue('');
+        location.hash = '#jarvis';
+        return;
+      }
+      diQue('No te he podido oir');
+      setTimeout(function () { diQue(''); }, 2500);
+    }
+  });
 }
 
 /* Mientras el servidor contesta hay que decir que se esta esperando. Una pantalla quieta y en
@@ -4198,38 +4258,78 @@ function llenaJarvis(donde) {
     if (!dicho || enviando) return;
     enviando = true;
     manda.textContent = 'Pensando...';
-    if (ORBE) ORBE.modo('pensando');
-    diQueAnda('Pensando');
-    CHARLA.push({ quien: 'eric', texto: dicho });
     campo.value = '';
-    pintaCharla(hilo);
-
-    pide('charla_habla', { dicho: dicho }, function (r) {
-      enviando = false;
-      manda.textContent = 'Preguntar';
-      /* Lo que conteste va al hilo, y lo que falle TAMBIEN: un error que solo sale por consola
-         es un error que nadie ve, y aqui lo normal sera que falte la palabra de paso. */
-      var bien = !!(r && r.ok);
-      var texto = bien ? r.texto : ((r && r.dilo) || 'No he podido preguntarle.');
-      CHARLA.push({ quien: 'jarvis', texto: texto, mal: !bien });
-      pintaCharla(hilo);
-
-      /* SOLO SE LEE EN VOZ ALTA LO QUE SE PREGUNTO HABLANDO. Si uno escribe, es que no quiere
-         que el movil se ponga a hablar: puede estar en una reunion o en casa de un cliente. */
-      if (enVozAlta && bien && VOZ && VOZ.puedeHablar) {
-        VOZ.decir(texto, {
-          alEmpezar: function () { if (ORBE) ORBE.modo('hablando'); diQueAnda('Hablando. Tocame para callarme.'); },
-          alPalabra: function () { if (ORBE) ORBE.golpe(0.45); },
-          alAcabar:  function () { if (ORBE) ORBE.modo('listo'); diQueAnda('Tocame y hablame'); }
-        });
-      } else {
-        if (ORBE) ORBE.modo('listo');
-        diQueAnda(VOZ && VOZ.puedeOir ? 'Tocame y hablame' : '');
-      }
+    preguntaleAJarvis(dicho, enVozAlta, function (que) {
+      if (que === 'pensando')  { diQueAnda('Pensando'); pintaCharla(hilo); }
+      if (que === 'contestado') { enviando = false; manda.textContent = 'Preguntar'; pintaCharla(hilo); }
+      if (que === 'hablando')  diQueAnda('Hablando. Tocame para callarme.');
+      if (que === 'listo')     diQueAnda(VOZ && VOZ.puedeOir ? 'Tocame y hablame' : '');
     });
   }
 
   manda.onclick = function () { manda_(false); };
+}
+
+/* PREGUNTARLE, DESDE DONDE SEA (26-12-2026).
+ *
+ * Esto vivia dentro de `llenaJarvis`, porque hasta hoy solo se le hablaba desde la charla. Desde
+ * que el orbe del rincon escucha el solo hay DOS sitios que preguntan, y dos copias de esto
+ * acabarian diciendo cosas distintas: una apuntando en CHARLA y la otra no, una leyendo la
+ * respuesta en voz alta y la otra callada. Una conversacion, un sitio donde se manda.
+ *
+ * `avisa(que)` es lo unico que cambia entre los dos: 'pensando', 'contestado', 'hablando',
+ * 'listo'. Quien llama decide que hace con cada aviso -la charla repinta el hilo, el rincon solo
+ * cambia su rotulo-, y lo que es de todos (apuntar en CHARLA, el modo del orbe, leerlo en voz
+ * alta) se hace aqui una vez. */
+function preguntaleAJarvis(dicho, enVozAlta, avisa) {
+  dicho = (dicho || '').trim();
+  if (!dicho) return;
+  if (ORBE) ORBE.modo('pensando');
+  CHARLA.push({ quien: 'eric', texto: dicho });
+  avisa('pensando');
+
+  /* SI NO CONTESTA NADIE, NO SE PUEDE QUEDAR PENSANDO PARA SIEMPRE (26-12-2026).
+     Se vio probando esto: `pide()` avisa del fallo por su cuenta -pinta el cartel rojo de arriba-
+     pero NO llama a su `cuando`, asi que al caerse la red el orbe se quedaba girando en modo
+     'pensando' y el rotulo en "Pensando" hasta recargar la pagina. Con el cajon de escribir pasaba
+     lo mismo y se notaba menos; ahora el orbe esta en las 16 pantallas y se nota en todas.
+     Veinte segundos es tope de seguridad, no de paciencia: Apps Script tarda lo que tarda, pero si
+     en veinte no ha dicho nada, ya no va a decirlo. `yaEsta` es para que una respuesta que llegue
+     tarde no apunte la conversacion dos veces. */
+  var yaEsta = false;
+  var plazo = setTimeout(function () {
+    if (yaEsta) return;
+    yaEsta = true;
+    CHARLA.push({ quien: 'jarvis', texto: 'No he podido preguntarle: no contesta el servidor.', mal: true });
+    avisa('contestado');
+    if (ORBE) ORBE.modo('listo');
+    avisa('listo');
+  }, 20000);
+
+  pide('charla_habla', { dicho: dicho }, function (r) {
+    if (yaEsta) return;
+    yaEsta = true;
+    clearTimeout(plazo);
+    /* Lo que conteste va al hilo, y lo que falle TAMBIEN: un error que solo sale por consola
+       es un error que nadie ve, y aqui lo normal sera que falte la palabra de paso. */
+    var bien = !!(r && r.ok);
+    var texto = bien ? r.texto : ((r && r.dilo) || 'No he podido preguntarle.');
+    CHARLA.push({ quien: 'jarvis', texto: texto, mal: !bien });
+    avisa('contestado');
+
+    /* SOLO SE LEE EN VOZ ALTA LO QUE SE PREGUNTO HABLANDO. Si uno escribe, es que no quiere
+       que el movil se ponga a hablar: puede estar en una reunion o en casa de un cliente. */
+    if (enVozAlta && bien && VOZ && VOZ.puedeHablar) {
+      VOZ.decir(texto, {
+        alEmpezar: function () { if (ORBE) ORBE.modo('hablando'); avisa('hablando'); },
+        alPalabra: function () { if (ORBE) ORBE.golpe(0.45); },
+        alAcabar:  function () { if (ORBE) ORBE.modo('listo'); avisa('listo'); }
+      });
+    } else {
+      if (ORBE) ORBE.modo('listo');
+      avisa('listo');
+    }
+  });
 }
 
 function pintaCharla(hilo) {

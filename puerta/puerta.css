@@ -469,6 +469,25 @@ input:focus,select:focus{outline:none;border-color:var(--aviso)}
   color: var(--gris);
 }
 
+/* EL ROTULO DEL ORBE DEL RINCON (26-12-2026). Desde que ese orbe escucha, tiene que decir si te
+   esta oyendo. Va DEBAJO de el y alineado a la derecha, que es el canto al que esta pegado.
+   `max-width` y no un ancho fijo: "Tocame para callarme" cabe en dos lineas de 92 px y asi no se
+   mete por debajo del orbe de al lado ni empuja nada, porque todo esto va `fixed`.
+   Vacio no ocupa, y por eso no hace falta esconderlo: sin texto no hay caja que pintar. */
+.rotuloRincon {
+  margin: 5px 0 0;
+  max-width: 92px;
+  text-align: right;
+  font-size: 11px;
+  line-height: 1.25;
+  font-weight: 600;
+  color: var(--tinta);
+  /* La sombra es lo que lo deja legible encima de lo que haya debajo, que puede ser cualquier
+     cosa: una tarjeta clara, el dibujo de la ciudad o una foto. */
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .85);
+  pointer-events: none;
+}
+
 /* EL RESUMEN DE OBRAS, traido del panel (13-12-2026): cuatro cifras en fila, que en el movil
    se parten en dos y dos. Son CUENTAS DE PEDIDOS, nunca euros: esa hoja no trae dinero. */
 .cifrasResumen { display: flex; flex-wrap: wrap; gap: 14px 22px; }
