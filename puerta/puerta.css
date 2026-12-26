@@ -570,6 +570,20 @@ input:focus,select:focus{outline:none;border-color:var(--aviso)}
   backdrop-filter:blur(3px)}
 .salirDeLaCasa:hover{background:rgba(10,20,14,.95)}
 
+/* LA FICHA DE LA ESTANCIA (26-12-2026). Eric: *"aprieto en compras, almacen etc, y no me aparece
+   nada"*. Va DEBAJO del dibujo y no encima: son varias lineas y tapando la casa no se ve donde
+   has tocado. Se lee en el movil sin estirar nada. */
+.fichaEstancia{margin:8px 0 0;padding:12px 14px;border-radius:12px;
+  border:1px solid var(--linea);background:rgba(255,255,255,.04)}
+.estanciaNombre{margin:0;font-size:15px;font-weight:700;letter-spacing:.2px}
+.estanciaQuien{margin:5px 0 0;font-size:14px;font-weight:600;color:var(--tinta)}
+.estanciaBien{margin:3px 0 0;font-size:13px;color:var(--gris)}
+.estanciaMal{margin:3px 0 0;font-size:13px;font-weight:600;color:#E8A87C}
+.estanciaQue{margin:6px 0 0;font-size:13px;line-height:1.45}
+.estanciaDetalle{margin:5px 0 0;font-size:12.5px;line-height:1.45;color:#E8A87C}
+.estanciaBajo{margin:5px 0 0;font-size:12px;color:var(--gris)}
+.estanciaPista{margin:0;font-size:12.5px;line-height:1.45;color:var(--gris)}
+
 /* ------------------------------------------------------- las fichas del resto de la casa */
 .rotuloResto{color:var(--gris);font-size:12px;letter-spacing:.8px;text-transform:uppercase;
   margin:24px 0 11px}

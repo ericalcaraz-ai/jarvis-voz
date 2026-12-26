@@ -1336,6 +1336,10 @@ var LIENZO_DE_LA_CIUDAD = null;  /* el mismo lienzo en todas las visitas */
 var ciudadEscucha = false;       /* para no enganchar el toque dos veces al mismo lienzo */
 var PLANTAS_AHORA = {};          /* las empresas de la ultima vez que se pinto la torre */
 var BOTON_SALIR_CASA = null;     /* el mismo boton en todas las visitas, como el lienzo */
+var FICHA_ESTANCIA = null;       /* el cuadro de debajo del dibujo, donde se cuenta la estancia */
+var AGENTES_POR_SALA = null;     /* {idDeSala: el agente del servidor}, null mientras no han llegado */
+var agentesPedidos = false;      /* para no pedirlos en cada visita a La torre */
+var agentesFallaron = false;     /* para no decir "estoy mirando" cuando ya no se esta mirando */
 
 function pintaLaCiudad(cuerpo, porPlanta) {
   var caja = document.createElement('div');
@@ -1381,9 +1385,63 @@ function pintaLaCiudad(cuerpo, porPlanta) {
     });
   }
   caja.appendChild(BOTON_SALIR_CASA);
+
+  /* LA FICHA DE LA ESTANCIA (26-12-2026). Va DEBAJO del dibujo, no encima: lo que cuenta son
+     varias lineas y tapando la casa no se ve donde has tocado. Nace escondida. */
+  if (!FICHA_ESTANCIA) {
+    FICHA_ESTANCIA = document.createElement('div');
+    FICHA_ESTANCIA.className = 'fichaEstancia';
+    FICHA_ESTANCIA.id = 'fichaEstancia';
+    FICHA_ESTANCIA.hidden = true;
+    /* Que un lector de pantalla lo cante al cambiar, que si no el toque no dice nada. */
+    FICHA_ESTANCIA.setAttribute('role', 'status');
+  }
+  caja.appendChild(FICHA_ESTANCIA);
   cuerpo.appendChild(caja);
 
   arrancaLaCiudad(LIENZO_DE_LA_CIUDAD, porPlanta);
+}
+
+/* LOS AGENTES, PARA QUE LA CASA NO ESTE VACIA (26-12-2026).
+ * Eric, el 19-11: *"me gustaría ver también una mansión con sus agentes moviéndose y ver cómo
+ * trabajan, y si aprietas a cada 1 ves lo que está haciendo"*. En la aplicacion la casa salia
+ * vacia porque nadie le pasaba los agentes al dibujo: `datos.agentes` nacia en una lista vacia y
+ * `construir()` no colocaba a nadie.
+ *
+ * SE PIDEN UNA VEZ POR SESION, no en cada visita a La torre: son los mismos de la hoja y la
+ * pantalla "Los agentes" ya los pide por su cuenta cuando se abre.
+ *
+ * EL FORMATO QUE ESPERA EL DIBUJO NO ES EL DEL SERVIDOR, y por eso se traduce aqui:
+ *   agentes     [id, nombre, que, horario, donde, tipo, max]   tipo es 'Automático' o 'Manual'
+ *   ejecuciones [cuando, idAgente, estado, cuantos, detalle]
+ * Las ejecuciones se montan desde `r.agentes`, no desde `r.ultimas`: `ultimas` son solo las mas
+ * recientes del sistema entero, y asi habria agentes sin su ultima y el semaforo los pintaria
+ * como si nunca hubieran corrido. Cada agente ya trae la suya. */
+function traeLosAgentes() {
+  if (agentesPedidos) return;
+  agentesPedidos = true;
+  /* SI NO LLEGAN, HAY QUE DECIRLO. Sin esto la ficha se quedaba para siempre en "todavia estoy
+     mirando", que es mentira en cuanto la peticion ha fallado. Se vio al probar en la cara de
+     mentira, que no tiene servidor detras: 404 y el cuadro esperando eternamente. */
+  setTimeout(function () { if (AGENTES_POR_SALA === null) agentesFallaron = true; }, 12000);
+  pide('agentes_ver', {}, function (r) {
+    if (!r || !r.ok || !r.agentes) { agentesFallaron = true; return; }
+    AGENTES_POR_SALA = {};
+    var filas = [], ejec = [];
+    for (var i = 0; i < r.agentes.length; i++) {
+      var a = r.agentes[i];
+      AGENTES_POR_SALA[a.id] = a;
+      filas.push([a.id, a.nombre, a.que, a.horario, a.donde,
+                  a.aDemanda ? 'Manual' : 'Automático', a.maxHoras]);
+      if (a.ultima) ejec.push([a.ultima, a.id, a.estado, '', a.detalle]);
+    }
+    if (CIUDAD && CIUDAD.datos) {
+      CIUDAD.datos({ agentes: filas, ejecuciones: ejec });
+      /* Volver a construir es lo que los coloca en sus estancias. Si estamos dentro no pasa
+         nada: `construir()` no cambia de vista, solo rehace la lista de muñecos. */
+      if (CIUDAD.construir) CIUDAD.construir();
+    }
+  });
 }
 
 /* ENSEÑAR O ESCONDER EL BOTON DE SALIR, segun donde este el dibujo (26-12-2026).
@@ -1393,6 +1451,91 @@ function miraSiEstamosDentro() {
   if (!BOTON_SALIR_CASA) return;
   var dentro = !!(CIUDAD && CIUDAD.vista && CIUDAD.vista() === 'dentro');
   BOTON_SALIR_CASA.hidden = !dentro;
+  if (!dentro && FICHA_ESTANCIA) FICHA_ESTANCIA.hidden = true;
+  if (dentro && FICHA_ESTANCIA && FICHA_ESTANCIA.hidden) pistaDeLaCasa();
+}
+
+/* Lo que pone la ficha nada mas entrar, para que no quede un hueco mudo. */
+function pistaDeLaCasa() {
+  if (!FICHA_ESTANCIA) return;
+  FICHA_ESTANCIA.hidden = false;
+  FICHA_ESTANCIA.textContent = '';
+  var p = document.createElement('p');
+  p.className = 'estanciaPista';
+  p.textContent = 'Pulsa cualquier estancia y te cuento quien trabaja ahi, que hace y como acabo '
+                + 'la ultima vez.';
+  FICHA_ESTANCIA.appendChild(p);
+}
+
+/* LA FICHA DE UNA ESTANCIA (26-12-2026). Lo que sale aqui NO me lo he inventado: lo pidio Eric el
+ * 19-11-2026 (*"si aprietas a cada 1 ves lo que está haciendo"*) y es lo mismo que enseña su panel
+ * de presencia — quien, que hace, horario, cuando fue la ultima vez y como acabo.
+ *
+ * EL AGENTE DE UNA ESTANCIA SE SABE POR EL ID, no por el nombre: en el dibujo el id de la sala ES
+ * el id del agente ('retales' es el Almacen, 'pedido-equip' es Compras). Asi lo hizo el panel y
+ * asi se queda, porque cambiarlo aqui dejaria los dos sitios diciendo cosas distintas.
+ *
+ * LO QUE NO SE INVENTA, y es la mitad de esta funcion: una estancia sin agente lo dice; si los
+ * agentes todavia no han llegado del servidor, lo dice; y el centro de mando y la zona de descanso
+ * no son de nadie a proposito. Una ficha en blanco haria pensar que esta rota. */
+function cuentaLaEstancia(sala) {
+  if (!FICHA_ESTANCIA || !sala) return;
+  FICHA_ESTANCIA.hidden = false;
+  FICHA_ESTANCIA.textContent = '';
+
+  var tit = document.createElement('p');
+  tit.className = 'estanciaNombre';
+  tit.textContent = sala.nombre;
+  FICHA_ESTANCIA.appendChild(tit);
+
+  function linea(clase, texto) {
+    var p = document.createElement('p');
+    p.className = clase;
+    p.textContent = texto;
+    FICHA_ESTANCIA.appendChild(p);
+  }
+
+  /* Las dos que no son de ningun agente, y no es un fallo. */
+  if (sala.id === '__centro') {
+    linea('estanciaPista', 'De aqui salen los hilos a cada estancia. No trabaja nadie: es el '
+                         + 'centro desde el que Jarvis los llama.');
+    return;
+  }
+  if (sala.id === '__descanso') {
+    linea('estanciaPista', 'Aqui se ponen los agentes que estan parados, esperando a que se les '
+                         + 'pida algo.');
+    return;
+  }
+
+  if (AGENTES_POR_SALA === null) {
+    linea('estanciaPista', agentesFallaron
+      ? 'No he podido mirar quien trabaja aqui. Vuelve a entrar en La torre dentro de un rato.'
+      : 'Todavia estoy mirando quien trabaja aqui.');
+    return;
+  }
+
+  var a = AGENTES_POR_SALA[sala.id];
+  if (!a) {
+    linea('estanciaPista', 'Esta estancia no tiene ningun agente asignado en la hoja.');
+    return;
+  }
+
+  linea('estanciaQuien', a.nombre);
+
+  /* El estado, y lo que va mal primero. Mismo criterio que la pantalla "Los agentes", para que
+     las dos digan lo mismo del mismo agente. */
+  var est;
+  if (a.mal) est = 'Ha fallado · ' + cuandoCorto(a.ultima);
+  else if (a.tarde && !a.ultima) est = 'No ha corrido nunca';
+  else if (a.tarde) est = 'Sin noticias desde ' + cuandoCorto(a.ultima);
+  else if (a.aDemanda) est = 'A demanda · ' + cuandoCorto(a.ultima);
+  else est = 'Al dia · ' + cuandoCorto(a.ultima);
+  linea(a.mal || a.tarde ? 'estanciaMal' : 'estanciaBien', est);
+
+  if (a.que) linea('estanciaQue', a.que);
+  if (a.mal && a.detalle) linea('estanciaDetalle', a.detalle);
+  if (a.horario) linea('estanciaBajo', a.horario);
+  if (a.donde) linea('estanciaBajo', 'Corre en ' + a.donde);
 }
 
 function arrancaLaCiudad(lienzo, porPlanta) {
@@ -1455,6 +1598,7 @@ function montaLaCiudad(lienzo, porPlanta) {
     relojDeLaCiudad();
     /* Se vuelve a La torre siempre por fuera, así que el botón de salir empieza escondido. */
     miraSiEstamosDentro();
+    traeLosAgentes();
   } catch (e) {
     /* La leccion del 3-12: un catch vacio deja una cosa rota durante semanas sin que nadie se
        entere. Si el dibujo no puede, que se vea que no puede. */
@@ -1511,8 +1655,15 @@ function tocarUnaCasa(lienzo, porPlanta) {
     /* El lienzo se enseña escalado por el CSS: hay que llevar el toque a sus coordenadas. */
     var x = (ev.clientX - r.left) * (lienzo.width / r.width);
     var y = (ev.clientY - r.top) * (lienzo.height / r.height);
-    /* DENTRO NO MANDAMOS NOSOTROS: ahí el toque es de las estancias y lo atiende el dibujo. */
-    if (CIUDAD.vista && CIUDAD.vista() === 'dentro') { miraSiEstamosDentro(); return; }
+    /* DENTRO, EL TOQUE ES DE LAS ESTANCIAS. El dibujo sabe cual se ha tocado, pero la ficha que
+       lo cuenta vive en su pagina suelta y aqui no existe: por eso la pinta la aplicacion. */
+    if (CIUDAD.vista && CIUDAD.vista() === 'dentro') {
+      var S = null;
+      try { S = CIUDAD.salaEn ? CIUDAD.salaEn(x, y) : null; } catch (e) { S = null; }
+      if (S) cuentaLaEstancia(S);
+      miraSiEstamosDentro();
+      return;
+    }
     var E = null;
     try { E = CIUDAD.empresaEn(x, y); } catch (e) { return; }
     if (!E || !E.clave) return;
