@@ -315,6 +315,13 @@ function monta() {
            empresa se queda vacio, porque las ocho no son asunto suyo. Desde la tarde del 20-12
            aqui quedan los rotulos y las fichas: el circulo se fue arriba, al lado del orbe. */
         '<div id="inicioTorre"></div>' +
+        /* LOS NUMEROS DE LA EMPRESA (27-12-2026). Eric, probando la app: *"quiero que cuando
+           entro en cada empresa, ver todas las metricas, estadisticas, notificaciones
+           pendientes, etc"*. Va AQUI, entre el orbe y las fichas, porque es lo que pidio: verlo
+           al entrar, sin abrir nada. Debajo de las fichas habria que buscarlo, y entonces da
+           igual que este. Nace escondido: hasta que el servidor contesta no hay nada que enseñar,
+           y un hueco vacio empuja las fichas hacia abajo para nada. */
+        '<div id="resumen" hidden></div>' +
         '<p class="rotuloResto" id="rotuloResto" hidden>Y lo demás de la casa</p>' +
         /* SIN class="rejilla" AQUI, y es importante: las rejillas van DENTRO. Si este div fuera
            el grid, cada hijo ocuparia una celda y el rotulo "Todavia no esta hecho" se pondria
@@ -847,6 +854,166 @@ function pintaLasFichas(yo) {
   }
 }
 
+/* ======================================================= LOS NUMEROS DE LA PORTADA (27-12-2026)
+ *
+ * LO QUE PIDIO ERIC, probando la app en el movil el 26-12-2026: *"quiero que cuando entro en cada
+ * empresa, ver todas las metricas, estadisticas, notificaciones pendientes, etc"*. Era la tercera
+ * de las tres cosas de aquel mensaje; las otras dos se hicieron ese mismo dia.
+ *
+ * LAS CUATRO DECISIONES DE ESTE TROZO
+ *
+ * 1. EN LA HOLDING NO SALE. Eric lo dejo dicho el 23-12-2026: *"no tiene sentido que entremos en
+ *    eyght world, y salgan las obras, facturas etc, que eso es de las empresas, no de la
+ *    holding"*. EYGHT World no monta ni factura. Si el resumen saliera alli seria exactamente lo
+ *    que mando quitar, con otra forma. Se comprueba con `esLaHolding`, la misma funcion que ya
+ *    decide que fichas salen.
+ *
+ * 2. SE PIDE UNA VEZ POR CASA, NO CADA VEZ QUE SE VUELVE AL MENU. `menu()` corre al entrar, al
+ *    cambiar de empresa y CADA VEZ que se sale de una pantalla: sin esto, ir y volver de Facturas
+ *    tres veces serian tres peticiones de siete hojas cada una. Se guarda lo contestado en
+ *    `RESUMEN_DE` y se vuelve a pintar de memoria. Al cambiar de casa, se pide otra vez.
+ *
+ * 3. LA PORTADA NO ESPERA A ESTO. Las fichas se pintan antes y el resumen aparece cuando llega:
+ *    es un dato de mas, no la pantalla. Por eso mismo el hueco nace escondido, y si no hay nada
+ *    que enseñar se queda escondido en vez de dejar un cuadro vacio.
+ *
+ * 4. SI FALLA, SE DICE. El plazo y el "no" los pone `pide()` desde esta misma mañana, asi que
+ *    aqui basta con leer `r.ok`. Un resumen que se queda en "mirando..." para siempre es la misma
+ *    mentira que la ficha de las estancias del 26-12: hace creer que el dato viene.
+ */
+var RESUMEN_DE = null;      // la clave de la casa cuyos numeros ya tenemos
+var RESUMEN_LO = null;      // y lo que contesto el servidor, para repintarlo sin volver a pedirlo
+
+function pintaElResumen(yo) {
+  var caja = $('resumen');
+  if (!caja) return;
+  var casa = ESTOY_EN || (yo && yo.empresa) || {};
+  var clave = casa.clave || '';
+
+  /* EN LA HOLDING, NADA (ver la decision 1 de arriba). Se vacia ademas de esconderse: si no, al
+     bajar de KTORCE a EYGHT quedarian dentro los numeros de KTORCE, escondidos pero puestos, y
+     cualquier cosa que volviera a enseñar la caja los sacaria otra vez. */
+  if (esLaHolding(casa)) {
+    caja.hidden = true;
+    caja.textContent = '';
+    return;
+  }
+
+  if (RESUMEN_DE === clave && RESUMEN_LO) { dibujaElResumen(RESUMEN_LO); return; }
+
+  /* Casa nueva: se tira lo de la anterior ANTES de pedir, para que no se quede pintado lo de
+     KTORCE mientras llegan los de Lanette. */
+  RESUMEN_DE = clave;
+  RESUMEN_LO = null;
+  caja.textContent = '';
+  caja.hidden = false;
+  var esperando = document.createElement('p');
+  esperando.className = 'resumenEspera';
+  esperando.textContent = 'Mirando los números…';
+  caja.appendChild(esperando);
+
+  pide('resumen_empresa', {}, function (r) {
+    /* SI YA NO ESTAMOS EN ESA CASA, NO SE PINTA. Tocar una empresa y cambiar de idea antes de que
+       conteste el servidor es de lo mas normal en un movil, y sin esto los numeros de la primera
+       aterrizarian en la portada de la segunda. */
+    if (RESUMEN_DE !== clave) return;
+    RESUMEN_LO = r;
+    dibujaElResumen(r);
+  });
+}
+
+function dibujaElResumen(r) {
+  var caja = $('resumen');
+  if (!caja) return;
+  caja.textContent = '';
+
+  if (!r || !r.ok) {
+    /* UN "NO" SE DICE, PERO SIN ROBAR LA PANTALLA: una linea, no un cartel rojo. Lo que falla es
+       un resumen; las fichas de debajo funcionan igual y es lo que el usuario venia a usar.
+       `empresa_sin_datos` es la respuesta normal en las siete empresas que todavia no tienen
+       hojas (lo manda `idSinDatosAun_` en `identidad.js`): ahi no hay nada roto y la portada ya
+       lo explica con sus fichas apagadas, asi que no se dice nada y se esconde el hueco. El
+       nombre se copio de esa funcion, no de memoria: con uno inventado, Futurey enseñaria una
+       linea de error cada vez que se entra. */
+    if (r && r.porque === 'empresa_sin_datos') { caja.hidden = true; caja.textContent = ''; return; }
+    var mal = document.createElement('p');
+    mal.className = 'resumenEspera';
+    mal.textContent = (r && r.dilo) || 'No he podido traer los números.';
+    caja.appendChild(mal);
+    caja.hidden = false;
+    return;
+  }
+
+  var espera = r.espera || [];
+  var datos = r.datos || [];
+  if (!espera.length && !datos.length) { caja.hidden = true; caja.textContent = ''; return; }
+
+  /* LO QUE ESPERA, ARRIBA Y CON SU ROTULO. Son dos preguntas distintas -"¿tengo algo que hacer?"
+     y "¿como va la empresa?"- y mezclarlas obliga a leerse las doce pastillas para encontrar la
+     unica que pide algo. El rotulo solo sale si hay algo debajo: "Te esperan" sobre un hueco
+     vacio es peor que no decir nada. */
+  if (espera.length) {
+    caja.appendChild(rotuloDelResumen('Te esperan'));
+    caja.appendChild(rejillaDePastillas(espera));
+  }
+  if (datos.length) {
+    caja.appendChild(rotuloDelResumen(espera.length ? 'Y así va la casa' : 'Así va la casa'));
+    caja.appendChild(rejillaDePastillas(datos));
+  }
+  caja.hidden = false;
+}
+
+function rotuloDelResumen(texto) {
+  var p = document.createElement('p');
+  p.className = 'rotuloResto';         // el mismo que separa las rejillas del menu: una sola forma
+  p.textContent = texto;
+  return p;
+}
+
+function rejillaDePastillas(lista) {
+  var rej = document.createElement('div');
+  rej.className = 'rejillaPastillas';
+  for (var i = 0; i < lista.length; i++) rej.appendChild(pastilla(lista[i]));
+  return rej;
+}
+
+/* UNA PASTILLA. Se monta con `createElement` y `textContent`, nunca con innerHTML, y no es
+   casualidad: el rotulo y la letra pequeña los arma el servidor a partir de lo que hay escrito en
+   las hojas -nombres de obra, de proveedor, de persona-, o sea texto que escribe gente. Es la
+   misma regla que ya tienen las obras y la mesa.
+   LLEVA A SU PANTALLA SI LA TIENE. Un numero que pide atencion y no se puede tocar obliga a
+   buscar la ficha correspondiente ahi abajo; tocandolo se va derecho. Las que no llevan a ningun
+   sitio -las que no se pudieron leer- se montan como `div`, no como boton apagado: un boton que
+   no hace nada invita a pulsarlo. */
+function pastilla(c) {
+  var vista = String(c.vista || '');
+  var caja = document.createElement(vista ? 'button' : 'div');
+  if (vista) {
+    caja.type = 'button';
+    caja.onclick = function () { location.hash = '#' + vista; };
+  }
+  caja.className = 'pastilla' + (c.espera ? ' pastillaEspera' : '');
+  caja.style.setProperty('--tono', 'var(--' + (c.tono || 'cJarvis') + ')');
+
+  var v = document.createElement('span');
+  v.className = 'pastillaValor';
+  v.textContent = String(c.valor === undefined ? '' : c.valor);
+  caja.appendChild(v);
+
+  var q = document.createElement('span');
+  q.className = 'pastillaQue';
+  q.textContent = String(c.que || '');
+  caja.appendChild(q);
+
+  if (c.de) {
+    var d = document.createElement('span');
+    d.className = 'pastillaDe';
+    d.textContent = String(c.de);
+    caja.appendChild(d);
+  }
+  return caja;
+}
+
 /* Una ficha del resto de la casa: dibujo, nombre y para que sirve, con el color de su sitio.
    `apagada` son las que todavia no estan hechas: se enseñan igual, porque esconderlas seria
    prometer menos de lo que va a haber, pero no se pueden pulsar. */
@@ -924,6 +1091,10 @@ function menu() {
      pantalla lo fija el HTML de `monta()` -ahi estan `inicioJarvis`, `inicioTorre` y `puertas`, en
      ese orden-, no el orden en que se llenan. Cada una llena su hueco, y pueden ir como quieran. */
   if (YO) torreEnLaPortada(YO);
+  /* Y LOS NUMEROS DE LA CASA (27-12-2026). Va aqui, con las fichas y la torre, porque es parte de
+     la portada y tiene que cambiar cuando cambia la casa. Pedir no pide mas que la primera vez
+     por empresa: lo demas lo repinta de memoria (ver `pintaElResumen`). */
+  if (YO) pintaElResumen(YO);
 
   colocaElOrbe();
 }

@@ -666,6 +666,79 @@ input:focus,select:focus{outline:none;border-color:var(--aviso)}
   .fichaIcono{background:rgba(255,255,255,.06);border-color:var(--linea)}
 }
 
+/* ============================================ LOS NUMEROS DE LA PORTADA        (27-12-2026)
+   Eric, probando la app: *"quiero que cuando entro en cada empresa, ver todas las metricas,
+   estadisticas, notificaciones pendientes, etc"*.
+
+   POR QUE NO SON FICHAS, aunque se les parezcan y compartan `--tono`: una ficha es una PUERTA
+   -dice a donde vas- y una pastilla es un DATO -dice como estas-. Si fueran iguales, la portada
+   tendria dieciocho cuadros del mismo tamaño y ninguno destacaria. Asi que la pastilla es mas
+   baja (78 frente a 104), el numero manda sobre el rotulo, y no lleva icono: lo que tiene que
+   leerse de un vistazo es la cifra, no un dibujo al lado.
+
+   Y POR QUE SE LLAMAN `pastilla` Y NO `cifra`, QUE ERA EL NOMBRE OBVIO: porque `.cifraQue` y
+   `.cifras` YA EXISTEN desde el 12-12 (ahi arriba, en la linea 219), y los usan las cabeceras de
+   Obras, Facturas, Vacaciones y tres pantallas mas. La primera version de esto se llamaba
+   `.cifraQue` y les cambio la letra de 11 a 12,5 px y les quito las mayusculas a las seis sin
+   tocarlas: se vio en la maqueta, con los rotulos del resumen saliendo en MAYUSCULAS que nadie
+   habia pedido -las heredaba de la clase vieja-. Un nombre repetido en un CSS no da ningun error;
+   solo cambia pantallas que no estabas mirando.
+
+   LA MISMA REJILLA QUE LAS FICHAS (dos columnas, tres desde 560 px) para que la pantalla tenga
+   UNA retícula y no dos descuadradas una encima de otra.
+
+   EL NUMERO EN PALATINO, como los rotulos de las fichas, y NO en la de sistema: un "12.400 €" en
+   la tipografia de la casa es de la casa. El `font-variant-numeric: tabular-nums` es para que
+   todas las cifras ocupen igual y la columna no baile al cambiar un numero. */
+.rejillaPastillas{display:grid;grid-template-columns:repeat(2,1fr);gap:11px;grid-auto-rows:1fr}
+@media (min-width:560px){ .rejillaPastillas{grid-template-columns:repeat(3,1fr)} }
+
+.pastilla{--tono:var(--cJarvis);
+  position:relative;display:flex;flex-direction:column;gap:3px;align-items:flex-start;
+  min-height:78px;padding:13px 13px;text-align:left;font:inherit;
+  color:var(--tinta);border-radius:17px;overflow:hidden;
+  border:1px solid color-mix(in srgb, var(--tono) 28%, var(--linea));
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--tono) 11%, var(--papelAlto)) 0%,
+                            var(--papel) 62%);
+  transition:transform .1s ease, border-color .15s ease, box-shadow .2s ease}
+/* Solo las que llevan a una pantalla son `button`; las que no, `div`. Asi el dedo y el raton solo
+   reaccionan donde de verdad pasa algo (lo decide `pastilla()` en puerta.js). */
+button.pastilla{cursor:pointer}
+button.pastilla:hover{border-color:var(--tono);
+  box-shadow:0 8px 22px color-mix(in srgb, var(--tono) 16%, transparent)}
+button.pastilla:active{transform:scale(.975)}
+
+.pastillaValor{font:600 25px/1.1 "Palatino Linotype",Palatino,Georgia,serif;letter-spacing:.2px;
+  font-variant-numeric:tabular-nums}
+.pastillaQue{font-size:12.5px;line-height:1.25;font-weight:600;letter-spacing:.2px}
+.pastillaDe{color:var(--gris);font-size:11px;line-height:1.3}
+
+/* LO QUE ESPERA SE VE DISTINTO, Y ESA ES LA MITAD DEL ENCARGO ("notificaciones pendientes"). Si
+   las doce cifras tuvieran la misma cara habria que leerselas todas para encontrar la que pide
+   algo. Lleva el trazo de color arriba -el mismo recurso que las fichas- y el fondo algo mas
+   cargado; el numero toma el color del tono.
+   NO SE PONE ROJO NI PARPADEA: es lo mismo que ya decidio la señal de las fichas el 19-12-2026,
+   nadie se ha muerto porque haya una peticion esperando. */
+.pastillaEspera{border-color:color-mix(in srgb, var(--tono) 52%, var(--linea));
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--tono) 20%, var(--papelAlto)) 0%,
+                            var(--papel) 70%)}
+.pastillaEspera::after{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--tono);
+  opacity:.9}
+.pastillaEspera .pastillaValor{color:var(--tono)}
+
+/* "Mirando los números…", y tambien el "no he podido". Una linea gris y pequeña: lo que falla
+   aqui es un dato de mas, y las fichas de debajo -que es a lo que se entra- siguen enteras. */
+.resumenEspera{color:var(--gris);font-size:12px;margin:18px 0 0}
+
+/* Sin color-mix (moviles viejos), igual que las fichas: papel de siempre y nada de transparencias
+   calculadas. Lo que espera se distingue por el trazo de arriba, que no necesita color-mix. */
+@supports not (background: color-mix(in srgb, red 10%, blue)){
+  .pastilla{background:var(--papelAlto);border-color:var(--linea)}
+  .pastillaEspera{background:var(--papelAlto);border-color:var(--tono)}
+}
+
 /* AQUI ESTABAN LOS ESTILOS `.alCoche`, LA PASTILLA DEL ATAJO AL COCHE, Y SE BORRAN ENTEROS
    (16-12-2026). Primero se dejaron "unos dias por si vuelve", y lo canto el supervisor con
    razon: una promesa asi, sin nada que la recuerde, es como se hace el codigo muerto que nadie
