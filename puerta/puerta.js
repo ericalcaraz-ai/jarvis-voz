@@ -216,11 +216,22 @@ function pide(que, extra, cuando) {
   /* EL PLAZO, porque un fetch puede no acabar nunca. `catch` salta cuando la red falla, pero si
      la peticion sale y nadie contesta -el movil pierde cobertura con la peticion en el aire,
      Apps Script se queda colgado- la promesa no se resuelve ni se rompe, y sin esto volveriamos
-     al mismo "Un momento..." eterno por otro camino. Veinticinco segundos: Apps Script despierta
-     despacio la primera vez del dia y no se puede cortar a los cinco. */
+     al mismo "Un momento..." eterno por otro camino.
+
+     LO QUE ESTE PLAZO **NO** SABE, y hay que decirlo porque cambia lo que se le escribe a Eric:
+     si la peticion ESCRIBE -apuntar unas vacaciones, aprobar, marcar una tarea hecha- y se pasa
+     del plazo, aqui no hay forma de saber si el servidor la guardo o no. Lo unico que sabemos es
+     que no ha contestado. Por eso el aviso NO dice "no se ha hecho": dice que no contesta y que
+     se mire antes de repetir. Decir que no se hizo seria mentir la mitad de las veces, y la
+     mitad cara: Eric le daria otra vez y las vacaciones quedarian apuntadas dos veces.
+     Cuarenta segundos y no veinticinco, por lo mismo: Apps Script arranca en frio despacio, y
+     una escritura sobre una hoja grande se le puede ir. Cuanto mas largo el plazo, menos veces
+     se llega a esta duda. El precio es esperar mas cuando de verdad no hay nadie al otro lado,
+     y es un precio justo: esperar de mas molesta, duplicar una peticion se arregla a mano. */
   var plazo = setTimeout(function () {
-    falla('El servidor no contesta. Vuelve a probar en un momento.', 'sin_respuesta');
-  }, 25000);
+    falla('El servidor no contesta. Mira si se ha guardado antes de volver a darle.',
+          'sin_respuesta');
+  }, 40000);
 
   fetch(CONFIG.PORTAL, {
     method: 'POST',
