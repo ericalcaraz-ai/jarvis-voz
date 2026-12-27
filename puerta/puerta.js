@@ -170,10 +170,6 @@ function $(id) { return document.getElementById(id); }
 /* Hablar con el servidor. Una sola funcion para toda la aplicacion: antes cada pantalla tenia su
    copia, y una copia es un sitio donde arreglar el mismo fallo dos veces. */
 function pide(que, extra, cuando) {
-  if (!window.CONFIG || !CONFIG.PORTAL) {
-    problema('Falta configurar la direccion del portal en config.js.');
-    return;
-  }
   var cuerpo = { que: que, token: TOKEN };
   /* LA EMPRESA QUE SE ESTA MIRANDO va en TODAS las peticiones (14-12-2026). Desde que se elige
      empresa en la torre, el servidor tiene que saber en cual estas o te enseñaria los datos de
@@ -182,6 +178,50 @@ function pide(que, extra, cuando) {
      El servidor NO se fia de esto: comprueba que esa empresa sea de verdad una de las tuyas. */
   if (ESTOY_EN && ESTOY_EN.clave) cuerpo.empresa = ESTOY_EN.clave;
   for (var k in extra) if (extra.hasOwnProperty(k)) cuerpo[k] = extra[k];
+
+  /* CUANDO FALLA, TAMBIEN SE CONTESTA (27-12-2026). Hasta hoy esto pintaba el cartel rojo de
+   * arriba y se acababa ahi: `cuando` NO se llamaba nunca. Y `cuando` es quien apaga el
+   * "Un momento...", quien vuelve a encender el boton y quien saca al orbe de "pensando". Sin
+   * cobertura, cada una de las dieciseis pantallas se quedaba cargando para siempre y la unica
+   * salida era recargar. Se veia poco porque la red casi siempre va; en una obra, no.
+   * Ahora se contesta SIEMPRE, y se contesta como contesta el servidor cuando dice que no
+   * -`{ok:false, porque, dilo}`-, que es la forma que todas las pantallas ya saben leer. No hace
+   * falta tocarlas una a una: lo que ya hacen con un "no" del servidor vale igual para esto.
+   * EL CARTEL DE ARRIBA SE QUEDA. Son dos cosas distintas: el cartel dice que la aplicacion no
+   * habla con el servidor, y lo de la pantalla dice que ESTA accion no salio. Quitar el cartel
+   * dejaria sin aviso a las llamadas que no pintan nada (apuntar, borrar, marcar hecho).
+   * Y SE CONTESTA UNA SOLA VEZ, pase lo que pase: `contesta` se cierra con `yaEsta`. */
+  var yaEsta = false;
+  function contesta(r) {
+    if (yaEsta) return;
+    yaEsta = true;
+    if (typeof cuando === 'function') cuando(r);
+  }
+  function falla(dilo, porque) {
+    problema(dilo);
+    contesta({ ok: false, porque: porque || 'sin_respuesta', dilo: dilo });
+  }
+
+  /* SIN CONFIGURACION TAMBIEN SE CONTESTA, y esta salida se me habia pasado (27-12-2026). Estaba
+     arriba del todo con un `return` a secas: era el mismo fallo que el de la red, en la primera
+     linea de la funcion. Se vio al probarlo en la cara de mentira, que no lleva `config.js`: la
+     pantalla se quedaba en "Un momento..." para siempre, y aqui ni siquiera habia red que
+     culpar. En la aplicacion de verdad `config.js` esta, pero en un movil con mala cobertura
+     puede no llegar a cargar, y entonces pasa exactamente esto. */
+  if (!window.CONFIG || !CONFIG.PORTAL) {
+    falla('Falta configurar la direccion del portal en config.js.', 'sin_config');
+    return;
+  }
+
+  /* EL PLAZO, porque un fetch puede no acabar nunca. `catch` salta cuando la red falla, pero si
+     la peticion sale y nadie contesta -el movil pierde cobertura con la peticion en el aire,
+     Apps Script se queda colgado- la promesa no se resuelve ni se rompe, y sin esto volveriamos
+     al mismo "Un momento..." eterno por otro camino. Veinticinco segundos: Apps Script despierta
+     despacio la primera vez del dia y no se puede cortar a los cinco. */
+  var plazo = setTimeout(function () {
+    falla('El servidor no contesta. Vuelve a probar en un momento.', 'sin_respuesta');
+  }, 25000);
+
   fetch(CONFIG.PORTAL, {
     method: 'POST',
     /* Texto llano a proposito: con cualquier otro tipo el navegador pide permiso antes
@@ -190,13 +230,14 @@ function pide(que, extra, cuando) {
     body: JSON.stringify(cuerpo)
   })
     .then(function (r) { return r.json(); })
-    .then(cuando)
+    .then(function (r) { clearTimeout(plazo); contesta(r); })
     .catch(function (e) {
+      clearTimeout(plazo);
       /* El motivo de verdad casi siempre es que no hay cobertura, y eso se dice en castellano
          antes de soltar el mensaje tecnico. */
-      problema(navigator.onLine === false
+      falla(navigator.onLine === false
         ? 'No hay internet. Vuelve a probar cuando tengas cobertura.'
-        : 'No he podido hablar con el servidor: ' + (e.message || e));
+        : 'No he podido hablar con el servidor: ' + (e.message || e), 'sin_red');
     });
 }
 
@@ -4291,28 +4332,14 @@ function preguntaleAJarvis(dicho, enVozAlta, avisa) {
   CHARLA.push({ quien: 'eric', texto: dicho });
   avisa('pensando');
 
-  /* SI NO CONTESTA NADIE, NO SE PUEDE QUEDAR PENSANDO PARA SIEMPRE (26-12-2026).
-     Se vio probando esto: `pide()` avisa del fallo por su cuenta -pinta el cartel rojo de arriba-
-     pero NO llama a su `cuando`, asi que al caerse la red el orbe se quedaba girando en modo
-     'pensando' y el rotulo en "Pensando" hasta recargar la pagina. Con el cajon de escribir pasaba
-     lo mismo y se notaba menos; ahora el orbe esta en las 16 pantallas y se nota en todas.
-     Veinte segundos es tope de seguridad, no de paciencia: Apps Script tarda lo que tarda, pero si
-     en veinte no ha dicho nada, ya no va a decirlo. `yaEsta` es para que una respuesta que llegue
-     tarde no apunte la conversacion dos veces. */
-  var yaEsta = false;
-  var plazo = setTimeout(function () {
-    if (yaEsta) return;
-    yaEsta = true;
-    CHARLA.push({ quien: 'jarvis', texto: 'No he podido preguntarle: no contesta el servidor.', mal: true });
-    avisa('contestado');
-    if (ORBE) ORBE.modo('listo');
-    avisa('listo');
-  }, 20000);
-
+  /* AQUI HABIA UN PLAZO DE VEINTE SEGUNDOS, Y SE HA QUITADO (27-12-2026).
+     Lo puse el 26-12 porque `pide()` no llamaba a su `cuando` cuando fallaba la red, y el orbe se
+     quedaba girando en 'pensando' hasta recargar. Era un parche en una pantalla de dieciseis.
+     Hoy el arreglo esta donde tenia que estar: `pide()` contesta siempre, y con su propio plazo.
+     Dos plazos para lo mismo no es el doble de seguro, es la mitad de claro: el de aqui saltaba
+     antes y habria contestado el por el otro. Si algun dia hace falta esperar menos en la charla
+     que en el resto, se cambia el de `pide()` y se nota en las dieciseis a la vez. */
   pide('charla_habla', { dicho: dicho }, function (r) {
-    if (yaEsta) return;
-    yaEsta = true;
-    clearTimeout(plazo);
     /* Lo que conteste va al hilo, y lo que falle TAMBIEN: un error que solo sale por consola
        es un error que nadie ve, y aqui lo normal sera que falte la palabra de paso. */
     var bien = !!(r && r.ok);
