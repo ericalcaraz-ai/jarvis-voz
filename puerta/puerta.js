@@ -2975,7 +2975,8 @@ function cosasDichas(n) { return (n === 1 ? '1 cosa' : n + ' cosas'); }
  * hoja ("Dias de vacaciones al año", la pone Eric) y hay circuito entero:
  *   · EN "MIS VACACIONES": un boton para pedir y, en lo que todavia no te han contestado, otro
  *     para retirarlo.
- *   · EN "VACACIONES DE TODOS": sobre cada peticion que espera, dos botones -aprobar o denegar-.
+ *   · EN "VACACIONES" (la del jefe): sobre cada peticion que espera, dos botones -aprobar o
+ *     denegar-. Se llamaba "Vacaciones de todos" hasta el 26-12-2026.
  * `faltan_dias_al_ano` sigue viniendo del servidor, pero ahora quiere decir otra cosa: que a ESA
  * ficha le falta el numero, no que el programa no sepa restar.
  */
@@ -3929,7 +3930,9 @@ function fichar(boton) {
   });
 }
 
-/* ------------------------------------------------------------------- FICHAJES DE TODOS
+/* ---------------------------------------------------- FICHAJES (LA PANTALLA DEL JEFE)
+ *
+ * Se llamaba "Fichajes de todos" hasta el 26-12-2026; el rotulo es ahora "Fichajes" a secas.
  *
  * La otra cara de la pantalla de arriba: la del jefe. Hasta hoy Eric no veia los fichajes en la
  * app y los olvidos se arreglaban editando la hoja a mano, o sea pisando lo que habia escrito el
