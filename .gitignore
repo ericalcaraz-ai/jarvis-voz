@@ -6,4 +6,9 @@
 
 # La maqueta para mirar como queda un cambio de aspecto sin entrar con Google. Lleva datos de
 # mentira a proposito, pero publicarla seria colgar una puerta falsa al lado de la de verdad.
+#
+# YA NO VIVE AQUI (29-12-2026): se mudo a `web/puerta/prueba_cara.html`, que si entra en el
+# repositorio privado; aqui no la guardaba ninguno de los dos. ESTA LINEA SE QUEDA, y no es
+# cruft: es la red por si algun dia alguien la añade a la lista `PUERTA` de `publicar_web.js` o
+# copia la carpeta entera. Mientras el archivo no este, no hace nada.
 puerta/prueba_cara.html
